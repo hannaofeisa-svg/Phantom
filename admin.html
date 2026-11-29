@@ -1,40 +1,50 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
- <link rel="manifest" href="./manifest-admin.json">
+  <link rel="manifest" href="./manifest-admin.json">
+  <script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {})); }</script>
 
-<script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {})); }</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#09090b">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: #09090b; color: #f4f4f5; min-height: 100vh; }
+    .gold { color: #d4af37; }
+    .card { background: #141418; border: 1px solid #27272f; border-radius: 16px; padding: 16px; }
+    .card-header { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+    .card-body.collapsed { display: none; }
+    .btn { border: none; border-radius: 12px; padding: 10px 15px; font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn:active { transform: scale(0.97); }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 10px; }
+    .btn-primary { background: linear-gradient(135deg, #d4af37, #b38b22); color: #09090b; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-info { background: #0284c7; color: #fff; }
+    .btn-dark { background: #22222a; color: #e4e4e7; border: 1px solid #32323e; }
+    input, select, textarea { width: 100%; background: #0d0d11; border: 1px solid #2e2e38; color: #fff; padding: 10px 12px; border-radius: 12px; font-size: 14px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: #d4af37; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .table-chip { display:inline-flex; align-items:center; gap:4px; background:#1e1e26; border:1px solid #343442; color:#f4f4f5; padding:3px 8px; border-radius:8px; font-size:12px; font-weight:700; margin:2px; }
+    .table-chip.active-table { border-color:#d4af37; color:#d4af37; background:#241f10; }
+    .table-chip.transferred { border-color:#38bdf8; color:#38bdf8; background:#0c2230; }
+    .chip-del { background:none; border:none; color:#f87171; font-weight:900; cursor:pointer; padding:0 2px; font-size:13px; line-height:1; }
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#09090b">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
-<style>
-  * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
-  body { margin: 0; background: #09090b; color: #f4f4f5; min-height: 100vh; }
-  .gold { color: #d4af37; }
-  .card { background: #141418; border: 1px solid #27272f; border-radius: 16px; padding: 16px; }
-  .card-header { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
-  .card-body.collapsed { display: none; }
-  .btn { border: none; border-radius: 12px; padding: 10px 15px; font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-  .btn:active { transform: scale(0.97); }
-  .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 10px; }
-  .btn-primary { background: linear-gradient(135deg, #d4af37, #b38b22); color: #09090b; }
-  .btn-danger { background: #dc2626; color: #fff; }
-  .btn-success { background: #16a34a; color: #fff; }
-  .btn-info { background: #0284c7; color: #fff; }
-  .btn-dark { background: #22222a; color: #e4e4e7; border: 1px solid #32323e; }
-  input, select, textarea { width: 100%; background: #0d0d11; border: 1px solid #2e2e38; color: #fff; padding: 10px 12px; border-radius: 12px; font-size: 14px; outline: none; }
-  input:focus, select:focus, textarea:focus { border-color: #d4af37; }
-  .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-  .table-chip { display:inline-flex; align-items:center; gap:4px; background:#1e1e26; border:1px solid #343442; color:#f4f4f5; padding:3px 8px; border-radius:8px; font-size:12px; font-weight:700; margin:2px; }
-  .table-chip.active-table { border-color:#d4af37; color:#d4af37; background:#241f10; }
-  .table-chip.transferred { border-color:#38bdf8; color:#38bdf8; background:#0c2230; }
-  .chip-del { background:none; border:none; color:#f87171; font-weight:900; cursor:pointer; padding:0 2px; font-size:13px; line-height:1; }
-</style>
-<title>Phantom Club | الإدارة والسكاشن (1-12)</title>
+    /* تبويبات الأقسام الثلاثة المستقلة */
+    .main-tabs { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px; background:#111116; padding:8px; border-radius:16px; border:1px solid #27272f; }
+    .tab-btn { flex:1; min-width:170px; padding:11px 16px; border-radius:12px; border:1px solid transparent; background:transparent; color:#a1a1aa; font-weight:800; font-size:14px; cursor:pointer; transition:0.15s; display:flex; align-items:center; justify-content:center; gap:8px; }
+    .tab-btn:hover { color:#fff; background:#191921; }
+    .tab-btn.active { background:linear-gradient(135deg, #d4af37, #b38b22); color:#09090b; border-color:#d4af37; }
+    .tab-panel { display:none; }
+    .tab-panel.active { display:block; }
+
+    .price-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap:10px; margin-top:12px; }
+    .price-item { background:#0d0d11; border:1px solid #27272f; border-radius:12px; padding:10px; display:flex; flex-direction:column; gap:8px; }
+  </style>
+  <title>Phantom Club | الإدارة والسكاشن (1-12)</title>
 </head>
 <body>
 
@@ -48,7 +58,7 @@
 </div>
 
 <div id="mainApp" style="display:none; max-width:1240px; margin:0 auto; padding:16px;">
-  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; border-bottom:1px solid #27272f; padding-bottom:14px;">
+  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; border-bottom:1px solid #27272f; padding-bottom:14px;">
     <div>
       <h2 class="gold" style="margin:0;">PHANTOM CLUB — السكاشن والويترية والطاولات</h2>
       <div style="font-size:13px; color:#a1a1aa;">توقيت الإمارات: <span id="uaeClock" style="color:#fff; font-weight:700;"></span> | حالة النظام: <span id="clubStatusBadge"></span></div>
@@ -60,211 +70,243 @@
     </div>
   </div>
 
-  <!-- 0. تصفير وريستارت الصفحات والتنبيهات بعد انتهاء السهرة والمراجعة -->
-  <div class="card" style="margin-bottom:16px; border-color:#ef4444;">
-    <div class="card-header">
-      <div>
-        <h3 style="margin:0; color:#f87171;">🧹 تصفير وريستارت الصفحات والتنبيهات (يدوي متى شئت)</h3>
-        <div style="font-size:12px; color:#a1a1aa;">يُنفَّذ فقط عند الضغط بعد إنهاء المراجعة والتشيك. يزيل العناصر دفعة واحدة بدون حذف واحد بواحد.</div>
-      </div>
-      <button id="btn_clearAlertsCard" class="btn btn-dark btn-sm" onclick="toggleCard('clearAlertsCard')">📂 تصغير</button>
-    </div>
-    <div id="body_clearAlertsCard" class="card-body" style="margin-top:12px;">
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:10px;">
-        <button class="btn btn-danger" onclick="clearWaiterPage()">🍽️ تصفير صفحة الويتر (طلبات وتنبيهات)</button>
-        <button class="btn btn-danger" onclick="clearScreenPage()">📺 تصفير صفحة السكرين (تحيات وتنبيهات)</button>
-        <button class="btn btn-danger" onclick="clearDoorPage()">🚪 تصفير صفحة الباب (إشعارات وتنبيهات)</button>
-        <button class="btn btn-danger" onclick="clearGuestPage()">🥂 تصفير صفحة الزبون (إشعارات وطلبات)</button>
-        <button class="btn btn-primary" style="grid-column: 1 / -1;" onclick="resetAllPagesAndAlerts()">⚡ ريستارت شامل لجميع الصفحات والتنبيهات الآن</button>
-      </div>
-      <div id="adminClearFeedback" style="font-size:12px; color:#4ade80; margin-top:8px; min-height:18px;"></div>
-    </div>
+  <!-- شريط الأقسام الثلاثة المستقلة -->
+  <div class="main-tabs" role="tablist">
+    <button id="tabBtn_greetings" class="tab-btn active" onclick="switchAdminTab('greetings')">
+      ✨ 1. التحيات <span id="tabCount_greetings" class="badge" style="background:#27272f; color:#e4e4e7;">0</span>
+    </button>
+    <button id="tabBtn_tables" class="tab-btn" onclick="switchAdminTab('tables')">
+      🍾 2. الطاولات وأسعارها <span id="tabCount_tables" class="badge" style="background:#27272f; color:#e4e4e7;">0</span>
+    </button>
+    <button id="tabBtn_requests" class="tab-btn" onclick="switchAdminTab('requests')">
+      🔔 3. طلبات الزبائن <span id="tabCount_requests" class="badge" style="background:#27272f; color:#e4e4e7;">0</span>
+    </button>
   </div>
 
-  <!-- 1. إرسال تحية مباشرة إلى السكرين -->
-  <div class="card" style="margin-bottom:16px; border-color:#a855f7;">
-    <div class="card-header">
-      <div>
-        <h3 style="margin:0; color:#c084fc;">✨ إرسال تحية مباشرة إلى صفحة السكرين (screen.html)</h3>
-        <div style="font-size:12px; color:#a1a1aa;">تظهر التحية مباشرة في قائمة التحيات بصفحة السكرين مع إظهار مصدرها (الأدمن).</div>
-      </div>
-      <button id="btn_greetingCard" class="btn btn-dark btn-sm" onclick="toggleCard('greetingCard')">📂 تصغير</button>
-    </div>
-    <div id="body_greetingCard" class="card-body" style="margin-top:12px;">
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px; align-items:end;">
-        <div>
-          <label style="font-size:12px; color:#a1a1aa;">رقم الطاولة أو التسمية</label>
-          <input type="text" id="adminGreetingTable" list="adminTablesDatalist" placeholder="مثال: 12 أو VIP">
-          <datalist id="adminTablesDatalist"></datalist>
-        </div>
-        <div style="grid-column: span 2;">
-          <label style="font-size:12px; color:#a1a1aa;">نص التحية</label>
-          <input type="text" id="adminGreetingText" placeholder="اكتب نص التحية هنا...">
-        </div>
-        <button class="btn btn-primary" onclick="sendAdminGreeting()">✨ إرسال إلى السكرين</button>
-      </div>
-      <div id="adminGreetingFeedback" style="font-size:12px; color:#4ade80; margin-top:8px; min-height:18px;"></div>
-    </div>
-  </div>
-
-  <!-- 2. السكاشن وتوزيع الطاولات -->
-  <div class="card" style="margin-bottom:16px; border-color:#d4af37;">
-    <div class="card-header">
-      <div>
-        <h3 style="margin:0; color:#d4af37;">توزيع السكاشن والطاولات والويترية</h3>
-        <div style="font-size:12px; color:#a1a1aa;">عدّل السكشن، غيّر ويتره، وزّع طاولاته، واختر حفظ التعديل لليوم فقط أو بشكل دائم.</div>
-      </div>
-      <button id="btn_sectionsCard" class="btn btn-dark btn-sm" onclick="toggleCard('sectionsCard')">📂 تصغير</button>
-    </div>
-    <div id="body_sectionsCard" class="card-body" style="margin-top:12px;">
-      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:end; background:#0d0d11; padding:12px; border-radius:12px; border:1px solid #27272f; margin-bottom:14px;">
-        <div style="flex:1; min-width:160px;">
-          <label style="font-size:12px; color:#a1a1aa;">إضافة سكشن جديد (الاسم)</label>
-          <input type="text" id="newSectionName" placeholder="مثال: Section 13 أو Lounge">
-        </div>
-        <div style="flex:1; min-width:160px;">
-          <label style="font-size:12px; color:#a1a1aa;">طاولات السكشن (أرقام مفصولة بفاصلة)</label>
-          <input type="text" id="newSectionTables" placeholder="مثال: 101, 102">
-        </div>
-        <div style="min-width:150px;">
-          <label style="font-size:12px; color:#a1a1aa;">الويتر المسؤول</label>
-          <select id="newSectionWaiter"></select>
-        </div>
-        <div style="min-width:150px;">
-          <label style="font-size:12px; color:#a1a1aa;">مدة الحفظ</label>
-          <select id="newSectionScope">
-            <option value="today">لليوم فقط</option>
-            <option value="permanent">حفظ دائم</option>
-          </select>
-        </div>
-        <button class="btn btn-success" onclick="addNewSection()">➕ إضافة سكشن</button>
-      </div>
-
-      <div id="sectionsRosterGrid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap:12px;"></div>
-    </div>
-  </div>
-
-  <!-- 3. إضافة وحذف الطاولات وإدارة الويترية -->
-  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap:16px; margin-bottom:16px;">
-    <div class="card" style="border-color:#22c55e;">
+  <!-- ========================================================= -->
+  <!-- القسم الأول: التحيات (مستقل بالكامل)                       -->
+  <!-- ========================================================= -->
+  <div id="tabPanel_greetings" class="tab-panel active">
+    <div class="card" style="margin-bottom:16px; border-color:#a855f7;">
       <div class="card-header">
-        <h3 style="margin:0; color:#4ade80;">➕➖ إضافة أو إزالة طاولة</h3>
-        <button id="btn_tableManageCard" class="btn btn-dark btn-sm" onclick="toggleCard('tableManageCard')">📂 تصغير</button>
-      </div>
-      <div id="body_tableManageCard" class="card-body" style="margin-top:12px;">
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:10px;">
-          <div>
-            <label style="font-size:12px; color:#a1a1aa;">رقم الطاولة</label>
-            <input type="number" id="manageTableNumber" placeholder="مثال: 80" min="1">
-          </div>
-          <div>
-            <label style="font-size:12px; color:#a1a1aa;">السكشن المستهدف</label>
-            <select id="manageTableSection"></select>
-          </div>
+        <div>
+          <h3 style="margin:0; color:#c084fc;">✨ إرسال تحية مباشرة إلى صفحة السكرين (screen.html)</h3>
+          <div style="font-size:12px; color:#a1a1aa;">تظهر التحية مباشرة في قائمة التحيات بصفحة السكرين مع إظهار مصدرها (الأدمن).</div>
         </div>
-        <div style="margin-bottom:12px;">
-          <label style="font-size:12px; color:#a1a1aa;">نوع الحفظ</label>
-          <select id="manageTableScope">
-            <option value="today">لليوم فقط (يزول عند التصفير/الاستعادة)</option>
-            <option value="permanent">حفظ دائم في التوزيع الأساسي</option>
-          </select>
+        <button id="btn_greetingCard" class="btn btn-dark btn-sm" onclick="toggleCard('greetingCard')">📂 تصغير</button>
+      </div>
+      <div id="body_greetingCard" class="card-body" style="margin-top:12px;">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px; align-items:end;">
+          <div>
+            <label style="font-size:12px; color:#a1a1aa;">رقم الطاولة أو التسمية</label>
+            <input type="text" id="adminGreetingTable" list="adminTablesDatalist" placeholder="مثال: 12 أو VIP">
+            <datalist id="adminTablesDatalist"></datalist>
+          </div>
+          <div style="grid-column: span 2;">
+            <label style="font-size:12px; color:#a1a1aa;">نص التحية</label>
+            <input type="text" id="adminGreetingText" placeholder="اكتب نص التحية هنا...">
+          </div>
+          <button class="btn btn-primary" onclick="sendAdminGreeting()">✨ إرسال إلى السكرين</button>
+        </div>
+        <div id="adminGreetingFeedback" style="font-size:12px; color:#4ade80; margin-top:8px; min-height:18px;"></div>
+      </div>
+    </div>
+
+    <div class="card" style="border-color:#9333ea;">
+      <div class="card-header" style="margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0; color:#d8b4fe;">📜 التحيات المرسلة حالياً إلى الشاشة</h3>
+          <div style="font-size:12px; color:#a1a1aa;">إدارة وحذف التحيات بشكل مستقل عن الطاولات والطلبات.</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-danger btn-sm" onclick="clearGreetingsOnly()">🗑 مسح كل التحيات</button>
+          <button id="btn_greetingsListCard" class="btn btn-dark btn-sm" onclick="toggleCard('greetingsListCard')">📂 تصغير</button>
+        </div>
+      </div>
+      <div id="body_greetingsListCard" class="card-body">
+        <div id="adminGreetingsList" style="max-height:360px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- القسم الثاني: الطاولات وأسعارها (مستقل بالكامل)            -->
+  <!-- ========================================================= -->
+  <div id="tabPanel_tables" class="tab-panel">
+    <!-- أسعار الطاولات وحالتها -->
+    <div class="card" style="margin-bottom:16px; border-color:#d4af37;">
+      <div class="card-header">
+        <div>
+          <h3 style="margin:0; color:#d4af37;">💰 أسعار الطاولات وحالة فتحها لليوم</h3>
+          <div style="font-size:12px; color:#a1a1aa;">حدّد سعر الطاولة، كود الدخول، وحالتها (مفتوحة / متاحة / مغلقة) ليظهر مباشرة للويترية.</div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-success" style="flex:1;" onclick="addTableToSection()">➕ إضافة طاولة</button>
-          <button class="btn btn-danger" style="flex:1;" onclick="removeTableFromSystem()">➖ إزالة طاولة</button>
+          <button class="btn btn-success btn-sm" onclick="saveAllTablePrices()">💾 حفظ كل الأسعار</button>
+          <button id="btn_tablePricesCard" class="btn btn-dark btn-sm" onclick="toggleCard('tablePricesCard')">📂 تصغير</button>
         </div>
+      </div>
+      <div id="body_tablePricesCard" class="card-body" style="margin-top:12px;">
+        <div id="tablesPricesGrid" class="price-grid"></div>
       </div>
     </div>
 
-    <div class="card" style="border-color:#f59e0b;">
+    <!-- السكاشن وتوزيع الطاولات -->
+    <div class="card" style="margin-bottom:16px; border-color:#d4af37;">
       <div class="card-header">
-        <h3 style="margin:0; color:#fbbf24;">👤 إضافة أو إزالة ويتر</h3>
-        <button id="btn_waiterManageCard" class="btn btn-dark btn-sm" onclick="toggleCard('waiterManageCard')">📂 تصغير</button>
+        <div>
+          <h3 style="margin:0; color:#d4af37;">توزيع السكاشن والطاولات والويترية</h3>
+          <div style="font-size:12px; color:#a1a1aa;">عدّل السكشن، غيّر ويتره، وزّع طاولاته، واختر حفظ التعديل لليوم فقط أو بشكل دائم.</div>
+        </div>
+        <button id="btn_sectionsCard" class="btn btn-dark btn-sm" onclick="toggleCard('sectionsCard')">📂 تصغير</button>
       </div>
-      <div id="body_waiterManageCard" class="card-body" style="margin-top:12px;">
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:10px;">
+      <div id="body_sectionsCard" class="card-body" style="margin-top:12px;">
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:end; background:#0d0d11; padding:12px; border-radius:12px; border:1px solid #27272f; margin-bottom:14px;">
+          <div style="flex:1; min-width:160px;">
+            <label style="font-size:12px; color:#a1a1aa;">إضافة سكشن جديد (الاسم)</label>
+            <input type="text" id="newSectionName" placeholder="مثال: Section 13 أو Lounge">
+          </div>
+          <div style="flex:1; min-width:160px;">
+            <label style="font-size:12px; color:#a1a1aa;">طاولات السكشن (أرقام مفصولة بفاصلة)</label>
+            <input type="text" id="newSectionTables" placeholder="مثال: 101, 102">
+          </div>
+          <div style="min-width:150px;">
+            <label style="font-size:12px; color:#a1a1aa;">الويتر المسؤول</label>
+            <select id="newSectionWaiter"></select>
+          </div>
+          <div style="min-width:150px;">
+            <label style="font-size:12px; color:#a1a1aa;">مدة الحفظ</label>
+            <select id="newSectionScope">
+              <option value="today">لليوم فقط</option>
+              <option value="permanent">حفظ دائم</option>
+            </select>
+          </div>
+          <button class="btn btn-success" onclick="addNewSection()">➕ إضافة سكشن</button>
+        </div>
+
+        <div id="sectionsRosterGrid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap:12px;"></div>
+      </div>
+    </div>
+
+    <!-- إضافة وحذف الطاولات وإدارة الويترية -->
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap:16px; margin-bottom:16px;">
+      <div class="card" style="border-color:#22c55e;">
+        <div class="card-header">
+          <h3 style="margin:0; color:#4ade80;">➕➖ إضافة أو إزالة طاولة</h3>
+          <button id="btn_tableManageCard" class="btn btn-dark btn-sm" onclick="toggleCard('tableManageCard')">📂 تصغير</button>
+        </div>
+        <div id="body_tableManageCard" class="card-body" style="margin-top:12px;">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:10px;">
+            <div>
+              <label style="font-size:12px; color:#a1a1aa;">رقم الطاولة</label>
+              <input type="number" id="manageTableNumber" placeholder="مثال: 80" min="1">
+            </div>
+            <div>
+              <label style="font-size:12px; color:#a1a1aa;">السكشن المستهدف</label>
+              <select id="manageTableSection"></select>
+            </div>
+          </div>
+          <div style="margin-bottom:12px;">
+            <label style="font-size:12px; color:#a1a1aa;">نوع الحفظ</label>
+            <select id="manageTableScope">
+              <option value="today">لليوم فقط (يزول عند التصفير/الاستعادة)</option>
+              <option value="permanent">حفظ دائم في التوزيع الأساسي</option>
+            </select>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-success" style="flex:1;" onclick="addTableToSection()">➕ إضافة طاولة</button>
+            <button class="btn btn-danger" style="flex:1;" onclick="removeTableFromSystem()">➖ إزالة طاولة</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="border-color:#f59e0b;">
+        <div class="card-header">
+          <h3 style="margin:0; color:#fbbf24;">👤 إضافة أو إزالة ويتر</h3>
+          <button id="btn_waiterManageCard" class="btn btn-dark btn-sm" onclick="toggleCard('waiterManageCard')">📂 تصغير</button>
+        </div>
+        <div id="body_waiterManageCard" class="card-body" style="margin-top:12px;">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:10px;">
+            <div>
+              <label style="font-size:12px; color:#a1a1aa;">اسم الويتر الجديد</label>
+              <input type="text" id="newWaiterName" placeholder="مثال: Rami">
+            </div>
+            <div>
+              <label style="font-size:12px; color:#a1a1aa;">إسناد إلى سكشن (اختياري)</label>
+              <select id="newWaiterSection"></select>
+            </div>
+          </div>
+          <button class="btn btn-primary" style="width:100%; margin-bottom:12px;" onclick="addNewWaiter()">➕ إضافة ويتر جديد</button>
+
+          <div style="border-top:1px solid #27272f; padding-top:10px; display:flex; gap:8px; align-items:end;">
+            <div style="flex:1;">
+              <label style="font-size:12px; color:#a1a1aa;">إزالة ويتر موجود</label>
+              <select id="removeWaiterSelect"></select>
+            </div>
+            <button class="btn btn-danger" onclick="deleteSelectedWaiter()">🗑 إزالة ويتر</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- نقل طاولة محددة بين الويترية -->
+    <div class="card" style="margin-bottom:16px; border-color:#38bdf8;">
+      <div class="card-header">
+        <h3 style="margin:0; color:#38bdf8;">نقل طاولة محددة من ويتر إلى ويتر آخر</h3>
+        <button id="btn_transferCard" class="btn btn-dark btn-sm" onclick="toggleCard('transferCard')">📂 تصغير</button>
+      </div>
+      <div id="body_transferCard" class="card-body" style="margin-top:12px;">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:12px; align-items:end;">
           <div>
-            <label style="font-size:12px; color:#a1a1aa;">اسم الويتر الجديد</label>
-            <input type="text" id="newWaiterName" placeholder="مثال: Rami">
+            <label style="font-size:12px; color:#a1a1aa;">اختر رقم الطاولة</label>
+            <select id="transferTableSelect" onchange="syncTransferSourcePreview()"></select>
           </div>
           <div>
-            <label style="font-size:12px; color:#a1a1aa;">إسناد إلى سكشن (اختياري)</label>
-            <select id="newWaiterSection"></select>
+            <label style="font-size:12px; color:#a1a1aa;">الويتر الحالي للطاولة</label>
+            <input type="text" id="currentTableWaiterPreview" readonly style="background:#09090b; color:#d4af37; font-weight:700;">
           </div>
-        </div>
-        <button class="btn btn-primary" style="width:100%; margin-bottom:12px;" onclick="addNewWaiter()">➕ إضافة ويتر جديد</button>
-
-        <div style="border-top:1px solid #27272f; padding-top:10px; display:flex; gap:8px; align-items:end;">
-          <div style="flex:1;">
-            <label style="font-size:12px; color:#a1a1aa;">إزالة ويتر موجود</label>
-            <select id="removeWaiterSelect"></select>
+          <div>
+            <label style="font-size:12px; color:#a1a1aa;">نقل الطاولة إلى الويتر</label>
+            <select id="targetWaiterSelect"></select>
           </div>
-          <button class="btn btn-danger" onclick="deleteSelectedWaiter()">🗑 إزالة ويتر</button>
+          <button class="btn btn-info" onclick="executeTableTransfer()">نقل الطاولة الآن</button>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- 4. نقل طاولة محددة بين الويترية -->
-  <div class="card" style="margin-bottom:16px; border-color:#38bdf8;">
-    <div class="card-header">
-      <h3 style="margin:0; color:#38bdf8;">نقل طاولة محددة من ويتر إلى ويتر آخر</h3>
-      <button id="btn_transferCard" class="btn btn-dark btn-sm" onclick="toggleCard('transferCard')">📂 تصغير</button>
-    </div>
-    <div id="body_transferCard" class="card-body" style="margin-top:12px;">
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:12px; align-items:end;">
-        <div>
-          <label style="font-size:12px; color:#a1a1aa;">اختر رقم الطاولة</label>
-          <select id="transferTableSelect" onchange="syncTransferSourcePreview()"></select>
+    <!-- التحكم بالتوقيت والرموز -->
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header">
+        <h3 style="margin:0; color:#d4af37;">التحكم بالتوقيت والرموز (الإدارة • الباب • الويتر)</h3>
+        <button id="btn_settingsCard" class="btn btn-dark btn-sm" onclick="toggleCard('settingsCard')">📂 تصغير</button>
+      </div>
+      <div id="body_settingsCard" class="card-body" style="margin-top:12px;">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:12px; align-items:end;">
+          <div>
+            <label style="font-size:12px; color:#a1a1aa;">وضع التشغيل</label>
+            <select id="forceModeSelect" onchange="updateMode()">
+              <option value="auto">تلقائي (11:30 م - 3:20 ص)</option>
+              <option value="open">مفتوح إجباري الآن (للتجربة)</option>
+              <option value="closed">مغلق إجباري الآن</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:12px; color:#a1a1aa;">رمز دخول الإدارة</label>
+            <input type="text" id="newAdminPin" placeholder="0000">
+          </div>
+          <div>
+            <label style="font-size:12px; color:#a1a1aa;">رمز دخول صفحة الباب</label>
+            <input type="text" id="newDoorPin" placeholder="1111">
+          </div>
+          <div>
+            <label style="font-size:12px; color:#a1a1aa;">رمز تغيير الويتر على الأجهزة</label>
+            <input type="text" id="newWaiterPin" placeholder="9999">
+          </div>
+          <button class="btn btn-primary" onclick="savePins()">حفظ الرموز</button>
         </div>
-        <div>
-          <label style="font-size:12px; color:#a1a1aa;">الويتر الحالي للطاولة</label>
-          <input type="text" id="currentTableWaiterPreview" readonly style="background:#09090b; color:#d4af37; font-weight:700;">
-        </div>
-        <div>
-          <label style="font-size:12px; color:#a1a1aa;">نقل الطاولة إلى الويتر</label>
-          <select id="targetWaiterSelect"></select>
-        </div>
-        <button class="btn btn-info" onclick="executeTableTransfer()">نقل الطاولة الآن</button>
       </div>
     </div>
-  </div>
 
-  <!-- 5. التحكم بالتوقيت والرموز -->
-  <div class="card" style="margin-bottom:16px;">
-    <div class="card-header">
-      <h3 style="margin:0; color:#d4af37;">التحكم بالتوقيت والرموز (الإدارة • الباب • الويتر)</h3>
-      <button id="btn_settingsCard" class="btn btn-dark btn-sm" onclick="toggleCard('settingsCard')">📂 تصغير</button>
-    </div>
-    <div id="body_settingsCard" class="card-body" style="margin-top:12px;">
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:12px; align-items:end;">
-        <div>
-          <label style="font-size:12px; color:#a1a1aa;">وضع التشغيل</label>
-          <select id="forceModeSelect" onchange="updateMode()">
-            <option value="auto">تلقائي (11:30 م - 3:20 ص)</option>
-            <option value="open">مفتوح إجباري الآن (للتجربة)</option>
-            <option value="closed">مغلق إجباري الآن</option>
-          </select>
-        </div>
-        <div>
-          <label style="font-size:12px; color:#a1a1aa;">رمز دخول الإدارة</label>
-          <input type="text" id="newAdminPin" placeholder="0000">
-        </div>
-        <div>
-          <label style="font-size:12px; color:#a1a1aa;">رمز دخول صفحة الباب</label>
-          <input type="text" id="newDoorPin" placeholder="1111">
-        </div>
-        <div>
-          <label style="font-size:12px; color:#a1a1aa;">رمز تغيير الويتر على الأجهزة</label>
-          <input type="text" id="newWaiterPin" placeholder="9999">
-        </div>
-        <button class="btn btn-primary" onclick="savePins()">حفظ الرموز</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 6. قائمة الويترية والمراقبة المباشرة -->
-  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:16px;">
+    <!-- قائمة الويترية -->
     <div class="card">
       <div class="card-header" style="margin-bottom:10px;">
         <h3 style="margin:0; color:#d4af37;">قائمة الويترية وطاولاتهم اليوم</h3>
@@ -274,14 +316,42 @@
         <div id="waitersList" style="max-height:360px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
       </div>
     </div>
+  </div>
 
-    <div class="card">
+  <!-- ========================================================= -->
+  <!-- القسم الثالث: طلبات الزبائن (مستقل بالكامل)                -->
+  <!-- ========================================================= -->
+  <div id="tabPanel_requests" class="tab-panel">
+    <div class="card" style="margin-bottom:16px; border-color:#ef4444;">
+      <div class="card-header">
+        <div>
+          <h3 style="margin:0; color:#f87171;">🧹 تصفير وريستارت الصفحات والتنبيهات (يدوي متى شئت)</h3>
+          <div style="font-size:12px; color:#a1a1aa;">يُنفَّذ فقط عند الضغط بعد إنهاء المراجعة والتشيك. يزيل العناصر دفعة واحدة بدون حذف واحد بواحد.</div>
+        </div>
+        <button id="btn_clearAlertsCard" class="btn btn-dark btn-sm" onclick="toggleCard('clearAlertsCard')">📂 تصغير</button>
+      </div>
+      <div id="body_clearAlertsCard" class="card-body" style="margin-top:12px;">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:10px;">
+          <button class="btn btn-danger" onclick="clearWaiterPage()">🍽️ تصفير صفحة الويتر (طلبات وتنبيهات)</button>
+          <button class="btn btn-danger" onclick="clearScreenPage()">📺 تصفير صفحة السكرين (تحيات وتنبيهات)</button>
+          <button class="btn btn-danger" onclick="clearDoorPage()">🚪 تصفير صفحة الباب (إشعارات وتنبيهات)</button>
+          <button class="btn btn-danger" onclick="clearGuestPage()">🥂 تصفير صفحة الزبون (إشعارات وطلبات)</button>
+          <button class="btn btn-primary" style="grid-column: 1 / -1;" onclick="resetAllPagesAndAlerts()">⚡ ريستارت شامل لجميع الصفحات والتنبيهات الآن</button>
+        </div>
+        <div id="adminClearFeedback" style="font-size:12px; color:#4ade80; margin-top:8px; min-height:18px;"></div>
+      </div>
+    </div>
+
+    <div class="card" style="border-color:#22c55e;">
       <div class="card-header" style="margin-bottom:10px;">
-        <h3 style="margin:0; color:#d4af37;">مراقبة الطلبات والتحويلات المباشرة</h3>
+        <div>
+          <h3 style="margin:0; color:#4ade80;">🔔 مراقبة الطلبات والتحويلات المباشرة</h3>
+          <div style="font-size:12px; color:#a1a1aa;">عرض كافة طلبات واستدعاءات الزبائن وتحديث حالتها مباشرة.</div>
+        </div>
         <button id="btn_requestsCard" class="btn btn-dark btn-sm" onclick="toggleCard('requestsCard')">📂 تصغير</button>
       </div>
       <div id="body_requestsCard" class="card-body">
-        <div id="liveRequestsList" style="max-height:360px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
+        <div id="liveRequestsList" style="max-height:460px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
       </div>
     </div>
   </div>
@@ -534,7 +604,7 @@
       getAllConfiguredTables().forEach(tNum => {
         const k = String(tNum);
         const sec = this.getSectionForTable(tNum);
-        const existing = window.PhantomState.tables[k] || { table: k, status: 'idle' };
+        const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
         window.PhantomState.tables[k] = { ...existing, table: k, waiterId: sec ? sec.waiterId : '', sectionId: sec ? sec.id : '', manualTransfer: false, transferredFrom: '' };
       });
       saveLocal(true);
@@ -572,6 +642,7 @@
             isTransferred: Boolean(tObj && tObj.waiterId && sec && tObj.waiterId !== sec.waiterId),
             transferredFrom: (tObj && tObj.transferredFrom) || '',
             code: (tObj && tObj.status === 'active') ? tObj.code : '',
+            price: (tObj && tObj.price) || '',
             status: (tObj && tObj.status) || 'idle'
           });
         }
@@ -586,7 +657,7 @@
       if (alsoUpdateActiveTables && Array.isArray(sec.tables)) {
         sec.tables.forEach(tNum => {
           const k = String(tNum);
-          const existing = window.PhantomState.tables[k] || { table: k, status: 'idle' };
+          const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
           if (!existing.manualTransfer) {
             window.PhantomState.tables[k] = { ...existing, table: k, waiterId, sectionId, updatedAt: Date.now() };
           }
@@ -605,7 +676,7 @@
       window.PhantomState.sections[sectionId] = updatedSec;
       cleanTables.forEach(tNum => {
         const k = String(tNum);
-        const existing = window.PhantomState.tables[k] || { table: k, status: 'idle' };
+        const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
         window.PhantomState.tables[k] = {
           ...existing,
           table: k,
@@ -623,7 +694,7 @@
       const k = String(tableNum);
       const prevWaiterId = this.getEffectiveWaiterId(tableNum);
       const sec = this.getSectionForTable(Number(tableNum));
-      const existing = window.PhantomState.tables[k] || { table: k, status: 'idle' };
+      const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
       const patched = {
         ...existing,
         table: k,
@@ -665,7 +736,9 @@
     resetNight() {
       Object.keys(window.PhantomState.tables).forEach(k => {
         const sec = this.getSectionForTable(Number(k));
+        const prev = window.PhantomState.tables[k] || {};
         const closedObj = {
+          ...prev,
           table: k,
           code: '',
           waiterId: sec ? sec.waiterId : '',
@@ -714,9 +787,12 @@
 <script>
   const tTransferSel = document.getElementById('transferTableSelect');
   const COLLAPSE_KEY = 'phantom_admin_all_cards_collapse_v2';
+  const ACTIVE_TAB_KEY = 'phantom_admin_active_tab_v1';
   const ALL_CARD_IDS = [
     'clearAlertsCard',
     'greetingCard',
+    'greetingsListCard',
+    'tablePricesCard',
     'sectionsCard',
     'tableManageCard',
     'waiterManageCard',
@@ -725,6 +801,25 @@
     'waitersListCard',
     'requestsCard'
   ];
+
+  function switchAdminTab(tabName) {
+    ['greetings', 'tables', 'requests'].forEach(t => {
+      const btn = document.getElementById('tabBtn_' + t);
+      const panel = document.getElementById('tabPanel_' + t);
+      if (btn) btn.classList.toggle('active', t === tabName);
+      if (panel) panel.classList.toggle('active', t === tabName);
+    });
+    try { localStorage.setItem(ACTIVE_TAB_KEY, tabName); } catch(e) {}
+  }
+
+  function restoreActiveAdminTab() {
+    try {
+      const saved = localStorage.getItem(ACTIVE_TAB_KEY);
+      if (saved && ['greetings', 'tables', 'requests'].includes(saved)) {
+        switchAdminTab(saved);
+      }
+    } catch(e) {}
+  }
 
   function toggleCard(cardId) {
     const body = document.getElementById('body_' + cardId);
@@ -788,6 +883,78 @@
     }
   }
 
+  function deleteGreetingItem(grId) {
+    delete window.PhantomState.greetings[grId];
+    fbRemoveItem('greetings', grId);
+    saveLocal(true);
+    if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
+  }
+
+  function clearGreetingsOnly() {
+    if (!confirm('حذف جميع التحيات الحالية من الشاشة والأدمن؟')) return;
+    window.PhantomState.greetings = {};
+    fbRoomRef.child('greetings').remove();
+    saveLocal(true);
+    if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
+  }
+
+  function saveSingleTablePrice(tNum) {
+    const k = String(tNum);
+    const priceInput = document.getElementById('tblPrice_' + k);
+    const statusSelect = document.getElementById('tblStatus_' + k);
+    const codeInput = document.getElementById('tblCode_' + k);
+    const sec = window.PhantomAPI.getSectionForTable(Number(tNum));
+    const prev = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
+    const patched = {
+      ...prev,
+      table: k,
+      sectionId: sec ? sec.id : (prev.sectionId || ''),
+      waiterId: window.PhantomAPI.getEffectiveWaiterId(Number(tNum)),
+      price: priceInput ? priceInput.value.trim() : (prev.price || ''),
+      status: statusSelect ? statusSelect.value : (prev.status || 'idle'),
+      code: codeInput ? codeInput.value.trim() : (prev.code || ''),
+      updatedAt: Date.now()
+    };
+    window.PhantomState.tables[k] = patched;
+    fbSetItem('tables', k, patched);
+    saveLocal(true);
+    if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
+  }
+
+  function saveAllTablePrices() {
+    const allTables = window.PhantomAPI.getAllTables();
+    allTables.forEach(tNum => {
+      const k = String(tNum);
+      const priceInput = document.getElementById('tblPrice_' + k);
+      const statusSelect = document.getElementById('tblStatus_' + k);
+      const codeInput = document.getElementById('tblCode_' + k);
+      const sec = window.PhantomAPI.getSectionForTable(Number(tNum));
+      const prev = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
+      window.PhantomState.tables[k] = {
+        ...prev,
+        table: k,
+        sectionId: sec ? sec.id : (prev.sectionId || ''),
+        waiterId: window.PhantomAPI.getEffectiveWaiterId(Number(tNum)),
+        price: priceInput ? priceInput.value.trim() : (prev.price || ''),
+        status: statusSelect ? statusSelect.value : (prev.status || 'idle'),
+        code: codeInput ? codeInput.value.trim() : (prev.code || ''),
+        updatedAt: Date.now()
+      };
+    });
+    saveLocal(true);
+    fbSyncFullState();
+    if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
+    alert('تم حفظ أسعار وحالة جميع الطاولات بنجاح.');
+  }
+
+  function updateRequestStatus(reqId, newStatus) {
+    if (!window.PhantomState.requests[reqId]) return;
+    window.PhantomState.requests[reqId].status = newStatus;
+    fbPatchItem('requests', reqId, { status: newStatus });
+    saveLocal(true);
+    if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
+  }
+
   function addNewSection() {
     const name = document.getElementById('newSectionName').value.trim();
     const rawTbls = document.getElementById('newSectionTables').value.trim();
@@ -806,7 +973,7 @@
     tables.forEach(tNum => {
       const k = String(tNum);
       window.PhantomState.tables[k] = {
-        ...(window.PhantomState.tables[k] || { table: k, status: 'idle' }),
+        ...(window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' }),
         table: k,
         sectionId: id,
         waiterId,
@@ -861,7 +1028,7 @@
     const targetSec = window.PhantomState.sections[secId];
     targetSec.tables = [...new Set([...(targetSec.tables || []).map(Number), tNum])].sort((a,b) => a - b);
     window.PhantomState.tables[String(tNum)] = {
-      ...(window.PhantomState.tables[String(tNum)] || { table: String(tNum), status: 'idle' }),
+      ...(window.PhantomState.tables[String(tNum)] || { table: String(tNum), status: 'idle', price: '' }),
       table: String(tNum),
       sectionId: secId,
       waiterId: targetSec.waiterId,
@@ -947,6 +1114,7 @@
     if (val === (window.PhantomState.settings.adminPin || '0000')) {
       document.getElementById('loginBox').style.display = 'none';
       document.getElementById('mainApp').style.display = 'block';
+      restoreActiveAdminTab();
       restoreAllCardStates();
       window.onPhantomUpdate();
     } else {
@@ -992,7 +1160,7 @@
       if (Array.isArray(sec.tables)) {
         sec.tables.forEach(tNum => {
           const k = String(tNum);
-          const existing = window.PhantomState.tables[k] || { table: k, status: 'idle' };
+          const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
           window.PhantomState.tables[k] = { ...existing, waiterId: nextWaiterId, sectionId: sec.id, manualTransfer: false, transferredFrom: '' };
         });
       }
@@ -1052,6 +1220,76 @@
     const allWaiters = Object.values(window.PhantomState.waiters);
     const activeWaiters = allWaiters.filter(w => w.active);
     const sortedSections = Object.values(window.PhantomState.sections).sort((a,b) => Number(a.num) - Number(b.num));
+    const allTables = window.PhantomAPI.getAllTables();
+    const greetingsArr = Object.values(window.PhantomState.greetings || {}).sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+    const reqs = Object.values(window.PhantomState.requests || {}).sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+    // تحديث عدادات التبويبات الثلاثة
+    const cGr = document.getElementById('tabCount_greetings');
+    const cTb = document.getElementById('tabCount_tables');
+    const cRq = document.getElementById('tabCount_requests');
+    if (cGr) cGr.innerText = greetingsArr.length;
+    if (cTb) cTb.innerText = allTables.length;
+    if (cRq) cRq.innerText = reqs.filter(r => r.status === 'pending').length;
+
+    // 1. قائمة التحيات (في قسم التحيات)
+    const grList = document.getElementById('adminGreetingsList');
+    if (grList) {
+      grList.innerHTML = greetingsArr.length ? '' : '<div style="color:#71717a; font-size:13px;">لا توجد تحيات حالياً.</div>';
+      greetingsArr.forEach(gr => {
+        grList.innerHTML += `
+          <div style="background:#0d0d11; padding:10px 12px; border-radius:10px; border-right:4px solid #c084fc; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+            <div>
+              <div style="font-size:13px;">
+                <strong style="color:#d8b4fe;">طاولة/تسمية: ${gr.table || '—'}</strong>
+                <span style="color:#a1a1aa; margin-right:8px;">(${gr.senderLabel || 'تحية'})</span>
+                <span style="color:#71717a; font-size:11px; margin-right:8px;">${gr.timeStr || ''}</span>
+              </div>
+              <div style="font-size:14px; margin-top:4px; color:#fff;">${gr.text || ''}</div>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="deleteGreetingItem('${gr.id}')">حذف</button>
+          </div>`;
+      });
+    }
+
+    // 2. شبكة أسعار وحالة الطاولات (في قسم الطاولات وأسعارها)
+    const pricesGrid = document.getElementById('tablesPricesGrid');
+    if (pricesGrid) {
+      pricesGrid.innerHTML = '';
+      allTables.forEach(tNum => {
+        const k = String(tNum);
+        const tObj = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '', code: '' };
+        const sec = window.PhantomAPI.getSectionForTable(tNum);
+        const wId = window.PhantomAPI.getEffectiveWaiterId(tNum);
+        const wName = (window.PhantomState.waiters[wId] || {}).name || '—';
+        pricesGrid.innerHTML += `
+          <div class="price-item">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong class="gold">#${tNum}</strong>
+              <span style="font-size:11px; color:#a1a1aa;">${sec ? sec.name : ''} • ${wName}</span>
+            </div>
+            <div>
+              <label style="font-size:11px; color:#a1a1aa;">السعر (AED)</label>
+              <input id="tblPrice_${k}" type="text" value="${tObj.price || ''}" placeholder="مثال: 1500" style="padding:6px 9px; font-size:13px;">
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
+              <div>
+                <label style="font-size:11px; color:#a1a1aa;">الحالة</label>
+                <select id="tblStatus_${k}" style="padding:6px 6px; font-size:12px;">
+                  <option value="idle" ${tObj.status === 'idle' ? 'selected' : ''}>متاحة</option>
+                  <option value="active" ${tObj.status === 'active' ? 'selected' : ''}>مفتوحة</option>
+                  <option value="closed" ${tObj.status === 'closed' ? 'selected' : ''}>مغلقة</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:11px; color:#a1a1aa;">الكود</label>
+                <input id="tblCode_${k}" type="text" value="${tObj.code || ''}" placeholder="كود" style="padding:6px 8px; font-size:12px;">
+              </div>
+            </div>
+            <button class="btn btn-dark btn-sm" style="width:100%; border-color:#d4af37; color:#d4af37;" onclick="saveSingleTablePrice(${tNum})">💾 حفظ الطاولة</button>
+          </div>`;
+      });
+    }
 
     const fillSelect = (elId, items, keepVal) => {
       const el = document.getElementById(elId);
@@ -1080,7 +1318,8 @@
         const isActive = Boolean(tObj && tObj.status === 'active');
         const cls = isTransferred ? 'table-chip transferred' : (isActive ? 'table-chip active-table' : 'table-chip');
         const extra = isTransferred ? ` ⇄ ${(window.PhantomState.waiters[tObj.waiterId]||{}).name||''}` : '';
-        return `<span class="${cls}">#${tNum}${extra}<button class="chip-del" title="إزالة الطاولة من السكشن" onclick="removeTableFromSectionChip('${sec.id}', ${tNum})">×</button></span>`;
+        const priceBadge = (tObj && tObj.price) ? ` (${tObj.price})` : '';
+        return `<span class="${cls}">#${tNum}${priceBadge}${extra}<button class="chip-del" title="إزالة الطاولة من السكشن" onclick="removeTableFromSectionChip('${sec.id}', ${tNum})">×</button></span>`;
       }).join('');
 
       secGrid.innerHTML += `
@@ -1125,19 +1364,25 @@
         </div>`;
     });
 
+    // 3. قائمة طلبات الزبائن (في قسم طلبات الزبائن)
     const rList = document.getElementById('liveRequestsList');
     rList.innerHTML = '';
-    const reqs = Object.values(window.PhantomState.requests).sort((a,b) => b.createdAt - a.createdAt);
     reqs.forEach(r => {
       const wName = (window.PhantomState.waiters[r.waiterId] || {}).name || r.waiterId;
       const sec = window.PhantomAPI.getSectionForTable(Number(r.table));
       rList.innerHTML += `
         <div style="background:#0d0d11; padding:10px; border-radius:10px; border-right:4px solid ${r.status === 'pending' ? '#ef4444' : '#22c55e'};">
-          <div style="display:flex; justify-content:space-between; font-size:13px;">
-            <strong>طاولة #${r.table} (${sec ? sec.name : ''}) → ${wName}</strong>
-            <span style="color:#a1a1aa;">${r.timeStr || ''}</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px;">
+            <div>
+              <strong>طاولة #${r.table} (${sec ? sec.name : ''}) → ${wName}</strong>
+              <span class="badge" style="background:${r.status === 'pending' ? '#7f1d1d' : '#14532d'}; color:#fff; margin-right:6px;">${r.status || 'pending'}</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span style="color:#a1a1aa; font-size:12px;">${r.timeStr || ''}</span>
+              ${r.status === 'pending' ? `<button class="btn btn-success btn-sm" onclick="updateRequestStatus('${r.id}', 'done')">إنجاز</button>` : ''}
+            </div>
           </div>
-          <div style="font-size:14px; margin-top:4px;">${r.type === 'call' ? '🔔 استدعاء ويتر' : r.type === 'greeting' ? '✨ تحية: ' + r.text : '🍾 طلب: ' + r.text}</div>
+          <div style="font-size:14px; margin-top:4px;">${r.type === 'call' ? '🔔 استدعاء ويتر' : r.type === 'greeting' ? '✨ تحية: ' + (r.text || '') : '🍾 طلب: ' + (r.text || '')}</div>
         </div>`;
     });
   };
