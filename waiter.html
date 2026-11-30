@@ -3,7 +3,13 @@
 <head>
  <link rel="manifest" href="./manifest-waiter.json">
 
-<script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {})); }</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+    });
+  }
+</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -52,9 +58,10 @@
       <div style="font-size:12px; color:#a1a1aa;">PHANTOM CLUB — جهاز الخدمة • Service Device</div>
       <div style="font-size:18px; font-weight:900; color:#d4af37;" id="currentWaiterTitle"></div>
       <div style="font-size:12px; color:#38bdf8;" id="currentSectionSubtitle"></div>
+      <div style="font-size:11px; color:#a1a1aa; margin-top:2px;" id="wakeLockStatus">💡 وضع الشاشة: جارٍ التحقق...</div>
     </div>
-    <div style="display:flex; gap:8px;">
-      <button class="btn btn-dark" style="padding:8px 10px; font-size:12px;" onclick="enableAudio()">🔊 الصوت / Sound</button>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-dark" style="padding:8px 10px; font-size:12px;" onclick="enableAudioAndAlerts()">🔊 التنبيهات / Alerts</button>
       <button class="btn btn-dark" style="padding:8px 10px; font-size:12px;" onclick="changeWaiterPrompt()">تبديل / Switch</button>
     </div>
   </div>
@@ -260,18 +267,77 @@
   let assignedWaiterId = localStorage.getItem('phantom_kiosk_waiter_id') || '';
   let audioCtx = null;
   let alarmInterval = null;
+  let wakeLockSentinel = null;
+  let notifiedRequestIds = new Set();
 
-  function enableAudio() {
+  function updateWakeLockLabel(text, color = '#a1a1aa') {
+    const el = document.getElementById('wakeLockStatus');
+    if (el) {
+      el.innerText = text;
+      el.style.color = color;
+    }
+  }
+
+  async function requestScreenWakeLock() {
+    if (!('wakeLock' in navigator)) {
+      updateWakeLockLabel('💡 وضع الشاشة: اضبط مهلة الشاشة من إعدادات الهاتف', '#fbbf24');
+      return;
+    }
+    try {
+      wakeLockSentinel = await navigator.wakeLock.request('screen');
+      updateWakeLockLabel('💡 الشاشة مضاءة أثناء فتح الصفحة • Wake Lock ON', '#4ade80');
+      wakeLockSentinel.addEventListener('release', () => {
+        if (document.visibilityState === 'visible') {
+          updateWakeLockLabel('💡 الشاشة: إعادة تفعيل وضع الإضاءة...', '#fbbf24');
+        }
+      });
+    } catch (err) {
+      updateWakeLockLabel('💡 وضع الشاشة: اضبط مهلة الشاشة من إعدادات الهاتف', '#fbbf24');
+    }
+  }
+
+  async function requestNotificationPermission() {
+    if (!('Notification' in window)) return;
+    if (Notification.permission === 'default') {
+      try {
+        await Notification.requestPermission();
+      } catch(e) {}
+    }
+  }
+
+  function triggerSystemNotification(title, body, tag) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+        navigator.serviceWorker.ready.then(reg => {
+          reg.showNotification(title, {
+            body,
+            tag: tag || 'phantom-waiter-alert',
+            renotify: true,
+            requireInteraction: true,
+            vibrate: [600, 200, 600, 200, 600]
+          }).catch(() => {});
+        });
+      }
+    } catch(e) {}
+  }
+
+  async function enableAudioAndAlerts() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx.state === 'suspended') {
+      try { await audioCtx.resume(); } catch(e) {}
+    }
+    await requestNotificationPermission();
+    await requestScreenWakeLock();
     playBeep();
     if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
-    alert('تم تفعيل الصوت والاهتزاز • Sound & Vibration Enabled');
+    alert('تم تفعيل الصوت والاهتزاز والإشعارات وإبقاء الشاشة • Alerts & Screen Enabled');
   }
 
   function playBeep() {
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'sawtooth';
@@ -288,6 +354,8 @@
   function startDangerAlarm() {
     document.getElementById('waiterBody').classList.add('danger-alarm-bg');
     if (alarmInterval) return;
+    playBeep();
+    if (navigator.vibrate) navigator.vibrate([600, 200, 600]);
     alarmInterval = setInterval(() => {
       playBeep();
       if (navigator.vibrate) navigator.vibrate([600, 200, 600]);
@@ -308,7 +376,7 @@
     if (!wId) return;
     assignedWaiterId = wId;
     localStorage.setItem('phantom_kiosk_waiter_id', wId);
-    enableAudio();
+    enableAudioAndAlerts();
     window.onPhantomUpdate();
   }
 
@@ -412,6 +480,16 @@
     return `🍾 طلب • Order: ${r.text}`;
   }
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      if (assignedWaiterId) requestScreenWakeLock();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
+    }
+  });
+
   window.onPhantomUpdate = function() {
     const sel = document.getElementById('deviceWaiterSelect');
     const activeWaiters = Object.values(window.PhantomState.waiters || {}).filter(w => w.active);
@@ -458,7 +536,6 @@
         </div>`;
     });
 
-    // تعبئة قائمة الطاولات للتحية المباشرة (طاولات الويتر أولاً ثم باقي الطاولات إن وجدت)
     const directTableSel = document.getElementById('directGreetingTableSelect');
     if (directTableSel) {
       const prevTableVal = directTableSel.value;
@@ -490,6 +567,17 @@
       .sort((a,b) => b.createdAt - a.createdAt);
 
     const pendingReqs = myReqs.filter(r => r.status === 'pending');
+    pendingReqs.forEach(r => {
+      if (!notifiedRequestIds.has(r.id)) {
+        notifiedRequestIds.add(r.id);
+        triggerSystemNotification(
+          `Phantom Club • طاولة #${r.table}`,
+          formatRequestLine(r),
+          `req_${r.id}`
+        );
+      }
+    });
+
     const alarmBanner = document.getElementById('alarmBanner');
 
     if (pendingReqs.length > 0) {
@@ -553,6 +641,10 @@
     });
   };
 
+  if (assignedWaiterId) {
+    requestScreenWakeLock();
+    requestNotificationPermission();
+  }
   window.onPhantomUpdate();
 </script>
 </body>
