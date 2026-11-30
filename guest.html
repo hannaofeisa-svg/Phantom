@@ -17,12 +17,14 @@
   .gold { color: #d4af37; }
   .card { background: #141418; border: 1px solid #27272f; border-radius: 16px; padding: 16px; }
   .btn { border: none; border-radius: 12px; padding: 11px 16px; font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-  .btn:active { transform: scale(0.97); }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
   .btn-primary { background: linear-gradient(135deg, #d4af37, #b38b22); color: #09090b; }
   .btn-dark { background: #22222a; color: #e4e4e7; border: 1px solid #32323e; }
   input, select, textarea { width: 100%; background: #0d0d11; border: 1px solid #2e2e38; color: #fff; padding: 11px 12px; border-radius: 12px; font-size: 15px; outline: none; }
   input:focus, select:focus, textarea:focus { border-color: #d4af37; }
   .en-sub { display: block; font-size: 12px; color: #a1a1aa; font-weight: 600; direction: ltr; }
+  .cooldown-note { font-size: 12px; color: #fbbf24; text-align: center; margin-top: 8px; min-height: 18px; font-weight: 700; }
 </style>
 <title>Phantom Club | خدمة الطاولات • Table Service</title>
 </head>
@@ -89,7 +91,7 @@
 
     <!-- استدعاء الويتر -->
     <div class="card" style="text-align:center; margin-bottom:14px; border-color:#d4af37;">
-      <button class="btn btn-primary" style="width:100%; padding:18px; font-size:18px; border-radius:16px; flex-direction:column; gap:2px;" onclick="sendCallWaiter()">
+      <button id="callWaiterBtn" class="btn btn-primary" style="width:100%; padding:18px; font-size:18px; border-radius:16px; flex-direction:column; gap:2px;" onclick="sendCallWaiter()">
         <span>🔔 استدعاء الويتر الآن</span>
         <span style="font-size:14px; font-weight:800;">Call Waiter Now</span>
       </button>
@@ -97,13 +99,14 @@
         سيصل تنبيه فوري للويتر المسؤول عن طاولتك<br>
         <span dir="ltr">An instant alert will be sent to your table's waiter</span>
       </div>
+      <div id="cooldownStatusText" class="cooldown-note"></div>
     </div>
 
     <!-- إرسال طلب -->
     <div class="card" style="margin-bottom:14px;">
       <h3 style="margin:0 0 8px; font-size:15px; color:#d4af37;">🍾 إرسال طلب محدد • Send a Specific Order</h3>
       <textarea id="orderText" rows="2" placeholder="اكتب طلبك هنا (ثلج، مشروب، حساب...) / Type your order here (Ice, Drink, Bill...)"></textarea>
-      <button class="btn btn-dark" style="width:100%; margin-top:10px; border-color:#d4af37; color:#d4af37;" onclick="sendOrder()">
+      <button id="sendOrderBtn" class="btn btn-dark" style="width:100%; margin-top:10px; border-color:#d4af37; color:#d4af37;" onclick="sendOrder()">
         إرسال الطلب للويتر • Send Order to Waiter
       </button>
     </div>
@@ -112,7 +115,7 @@
     <div class="card">
       <h3 style="margin:0 0 8px; font-size:15px; color:#38bdf8;">✨ إرسال تحية للشاشات • Send Greeting to Screens</h3>
       <textarea id="greetingText" rows="2" placeholder="اكتب نص التحية لعرضها على شاشات النادي / Write your greeting for the club screens..."></textarea>
-      <button class="btn btn-dark" style="width:100%; margin-top:10px; border-color:#38bdf8; color:#38bdf8;" onclick="sendGreeting()">
+      <button id="sendGreetingBtn" class="btn btn-dark" style="width:100%; margin-top:10px; border-color:#38bdf8; color:#38bdf8;" onclick="sendGreeting()">
         إرسال التحية • Send Greeting
       </button>
     </div>
@@ -126,6 +129,7 @@
 <script>
   const PHANTOM_ROOM = 'phantom_club_abudhabi_live_v3_roster12_2026';
   const GUEST_SESSION_KEY = 'phantom_guest_session_persistent_v1';
+  const GUEST_COOLDOWN_MS = 45 * 1000;
   const FIREBASE_CONFIG = {
     databaseURL: 'https://phantom-e79ca-default-rtdb.firebaseio.com'
   };
@@ -136,6 +140,59 @@
   const fbDb = firebase.database();
   const fbRoomRef = fbDb.ref('phantom_club_state');
   const bc = new BroadcastChannel(PHANTOM_ROOM);
+
+  function getCooldownStorageKey(tableNum) {
+    return `phantom_guest_last_alert_ts_t_${String(tableNum || 'default')}`;
+  }
+
+  function getRemainingCooldownSeconds(tableNum) {
+    try {
+      const raw = localStorage.getItem(getCooldownStorageKey(tableNum));
+      const lastTs = Number(raw || 0);
+      if (!lastTs) return 0;
+      const elapsed = Date.now() - lastTs;
+      const remMs = GUEST_COOLDOWN_MS - elapsed;
+      return remMs > 0 ? Math.ceil(remMs / 1000) : 0;
+    } catch(e) {
+      return 0;
+    }
+  }
+
+  function startGuestCooldown(tableNum) {
+    try {
+      localStorage.setItem(getCooldownStorageKey(tableNum), String(Date.now()));
+    } catch(e) {}
+    updateCooldownUI(tableNum);
+  }
+
+  function updateCooldownUI(tableNum) {
+    const rem = getRemainingCooldownSeconds(tableNum);
+    const callBtn = document.getElementById('callWaiterBtn');
+    const orderBtn = document.getElementById('sendOrderBtn');
+    const greetBtn = document.getElementById('sendGreetingBtn');
+    const noteEl = document.getElementById('cooldownStatusText');
+
+    const locked = rem > 0;
+    if (callBtn) callBtn.disabled = locked;
+    if (orderBtn) orderBtn.disabled = locked;
+    if (greetBtn) greetBtn.disabled = locked;
+
+    if (noteEl) {
+      noteEl.innerText = locked
+        ? `⏳ يرجى الانتظار ${rem} ثانية قبل إرسال تنبيه أو طلب آخر • Please wait ${rem}s`
+        : '';
+    }
+  }
+
+  function canSendGuestAlert(tableNum) {
+    const rem = getRemainingCooldownSeconds(tableNum);
+    if (rem > 0) {
+      showToast(`⏳ انتظر ${rem} ثانية قبل إرسال تنبيه آخر • Wait ${rem}s`);
+      updateCooldownUI(tableNum);
+      return false;
+    }
+    return true;
+  }
 
   function readSavedGuestSession() {
     try {
@@ -381,7 +438,6 @@
     if (!session || !session.table || !session.code) return null;
     const tObj = (window.PhantomState.tables || {})[String(session.table)];
 
-    // إذا لم تصل بيانات الطاولة بعد من Firebase ولكن يوجد كود محفوظ في الجلسة المحلية نُبقي الجلسة لحين وصول التحديث
     if (!tObj) {
       return {
         table: String(session.table),
@@ -391,7 +447,6 @@
       };
     }
 
-    // إذا أغلقت الطاولة نهائياً أو تغير الكود أو انتهت صلاحيته
     if (tObj.status === 'closed' || !tObj.code || String(tObj.code).trim() !== String(session.code).trim() || isTableCodeExpired(tObj)) {
       logoutGuest();
       return null;
@@ -403,6 +458,8 @@
   function sendCallWaiter() {
     const tObj = getActiveTableObj();
     if (!tObj) return;
+    if (!canSendGuestAlert(tObj.table)) return;
+    startGuestCooldown(tObj.table);
     window.PhantomAPI.addRequest({
       id: 'REQ_' + Date.now(), table: tObj.table, waiterId: window.PhantomAPI.getEffectiveWaiterId(tObj.table),
       type: 'call', text: 'استدعاء ويتر عاجل • Urgent Waiter Call',
@@ -417,6 +474,8 @@
     if (!tObj) return;
     const text = document.getElementById('orderText').value.trim();
     if (!text) return alert('يرجى كتابة الطلب أولاً • Please write your order first');
+    if (!canSendGuestAlert(tObj.table)) return;
+    startGuestCooldown(tObj.table);
     window.PhantomAPI.addRequest({
       id: 'REQ_' + Date.now(), table: tObj.table, waiterId: window.PhantomAPI.getEffectiveWaiterId(tObj.table),
       type: 'order', text,
@@ -432,6 +491,8 @@
     if (!tObj) return;
     const text = document.getElementById('greetingText').value.trim();
     if (!text) return alert('يرجى كتابة نص التحية أولاً • Please write your greeting first');
+    if (!canSendGuestAlert(tObj.table)) return;
+    startGuestCooldown(tObj.table);
     window.PhantomAPI.addRequest({
       id: 'REQ_' + Date.now(), table: tObj.table, waiterId: window.PhantomAPI.getEffectiveWaiterId(tObj.table),
       type: 'greeting', text,
@@ -468,6 +529,7 @@
       const effW = window.PhantomAPI.getEffectiveWaiterId(tObj.table);
       const wName = (window.PhantomState.waiters[effW] || {}).name || effW || '---';
       document.getElementById('activeWaiterName').innerText = wName;
+      updateCooldownUI(tObj.table);
 
       const noticesEl = document.getElementById('guestNoticesBox');
       const gNotifs = Object.values(window.PhantomState.guestNotifications || {})
