@@ -131,6 +131,30 @@
     return ka.localeCompare(kb, 'en', { numeric: true });
   }
 
+  function isFreeSectionItem(sec) {
+    return Boolean(sec && (sec.isFree === true || sec.type === 'free' || String(sec.id || '').startsWith('FS')));
+  }
+
+  function getWaiterMode(w) {
+    if (!w) return 'regular';
+    return (w.mode === 'free' || w.type === 'free' || w.isFree === true) ? 'free' : 'regular';
+  }
+
+  function getTableSessionMode(tObj) {
+    if (!tObj) return 'paid';
+    return (tObj.sessionMode === 'free' || tObj.isFree === true) ? 'free' : 'paid';
+  }
+
+  function getCurrentNightKey() {
+    const now = new Date();
+    const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+    const uae = new Date(utc + (3600000 * 4));
+    const mins = uae.getHours() * 60 + uae.getMinutes();
+    const shift = new Date(uae.getTime());
+    if (mins < 210) shift.setDate(shift.getDate() - 1);
+    return `${shift.getFullYear()}-${String(shift.getMonth() + 1).padStart(2, '0')}-${String(shift.getDate()).padStart(2, '0')}`;
+  }
+
   const BILINGUAL_WAITER_NAMES = {
     'W1': 'Amira • أميرة',
     'W2': 'Hussen • حسين',
@@ -144,23 +168,25 @@
     'W10': 'Rita • ريتا',
     'W11': 'Somar • سومر',
     'W12': 'Karim • كريم',
-    'F_W1': 'Abeba • أبيبا (Free)',
-    'F_W2': 'Zinat • زينات (Free)',
-    'F_W3': 'Abel • أبل (Free)',
-    'F_W4': 'Mahi • ماهي (Free)',
-    'F_W5': 'Salam • سلام (Free)'
+    'FW1': 'Abeba • أبيبا (Free)',
+    'FW2': 'Zinat • زينات (Free)',
+    'FW3': 'Abel • أبل (Free)',
+    'FW4': 'Mahi • ماهي (Free)',
+    'FW5': 'Salam • سلام (Free)'
   };
 
   function formatWaiterLabel(wId, fallbackName = '') {
     const key = String(wId || '');
     if (BILINGUAL_WAITER_NAMES[key]) return BILINGUAL_WAITER_NAMES[key];
     const wObj = (window.PhantomState.waiters || {})[key];
-    return (wObj && wObj.name) ? wObj.name : (fallbackName || key || '---');
+    const modeTag = getWaiterMode(wObj) === 'free' ? ' (Free)' : '';
+    return (wObj && wObj.name) ? (wObj.name + modeTag) : (fallbackName || key || '---');
   }
 
   function getAllConfiguredTables() {
     const set = new Set();
     Object.values(window.PhantomState.sections || {}).forEach(sec => {
+      if (!sec || sec.active === false) return;
       (sec.tables || []).forEach(t => {
         const k = normalizeTableId(t);
         if (k) set.add(k);
@@ -174,7 +200,7 @@
   }
 
   window.PhantomState = {
-    settings: { adminPin: '0000', waiterPin: '9999' },
+    settings: { adminPin: '0000', waiterPin: '9999', freeSectionsRotatedNight: '' },
     waiters: {},
     sections: {},
     tables: {},
@@ -202,9 +228,33 @@
   function fbSetItem(col, key, val) { fbRoomRef.child(col).child(String(key)).set(val); }
   function fbPatchItem(col, key, patch) { fbRoomRef.child(col).child(String(key)).update(patch); }
 
+  function autoRotateFreeSectionsIfNewNight() {
+    const nightKey = getCurrentNightKey();
+    if (!window.PhantomState.settings) window.PhantomState.settings = {};
+    if (window.PhantomState.settings.freeSectionsRotatedNight === nightKey) return;
+
+    const freeSecs = Object.values(window.PhantomState.sections || {})
+      .filter(s => s && isFreeSectionItem(s) && s.active !== false)
+      .sort((a,b) => (Number(a.num) || 0) - (Number(b.num) || 0));
+
+    if (freeSecs.length >= 2) {
+      const prevWaiters = freeSecs.map(s => s.waiterId || '');
+      freeSecs.forEach((sec, idx) => {
+        const prevIdx = (idx - 1 + freeSecs.length) % freeSecs.length;
+        const nextW = prevWaiters[prevIdx];
+        window.PhantomState.sections[sec.id].waiterId = nextW;
+        fbPatchItem('sections', sec.id, { waiterId: nextW });
+      });
+      window.PhantomState.settings.freeSectionsRotatedNight = nightKey;
+      fbRoomRef.child('settings').update({ freeSectionsRotatedNight: nightKey });
+      saveLocal(true);
+    }
+  }
+
   bc.onmessage = (ev) => {
     if (ev.data && ev.data.type === 'SYNC') {
       window.PhantomState = ev.data.state;
+      autoRotateFreeSectionsIfNewNight();
       if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
     }
   };
@@ -219,52 +269,119 @@
     window.PhantomState.requests = remote.requests || {};
     window.PhantomState.greetings = remote.greetings || {};
     window.PhantomState.screenAlerts = remote.screenAlerts || {};
+    autoRotateFreeSectionsIfNewNight();
     saveLocal(false);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   });
 
   window.PhantomAPI = {
-    getSectionForTable(tableId) {
+    getSectionForTable(tableId, preferFree = false) {
       const target = normalizeTableId(tableId);
       if (!target) return null;
-      for (const sec of Object.values(window.PhantomState.sections || {})) {
+      const list = Object.values(window.PhantomState.sections || {}).filter(s => s && s.active !== false);
+      if (preferFree) {
+        for (const sec of list) {
+          if (!isFreeSectionItem(sec)) continue;
+          const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
+          if (arr.includes(target)) return sec;
+        }
+      }
+      for (const sec of list) {
+        if (isFreeSectionItem(sec)) continue;
+        const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
+        if (arr.includes(target)) return sec;
+      }
+      for (const sec of list) {
         const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
         if (arr.includes(target)) return sec;
       }
       return null;
     },
-    getEffectiveWaiterId(tableId) {
+    getEffectiveWaiterId(tableId, sessionModeOverride = null) {
       const k = normalizeTableId(tableId);
       if (!k) return '';
-      const tObj = (window.PhantomState.tables || {})[k];
-      if (tObj && tObj.waiterId) return String(tObj.waiterId);
-      const sec = this.getSectionForTable(k);
-      return sec ? String(sec.waiterId || '') : '';
+      const tObj = (window.PhantomState.tables || {})[k] || {};
+      const mode = sessionModeOverride || getTableSessionMode(tObj);
+      const waiters = window.PhantomState.waiters || {};
+      const allSecs = Object.values(window.PhantomState.sections || {}).filter(s => s && s.active !== false);
+
+      if (mode === 'free') {
+        for (const sec of allSecs) {
+          if (!isFreeSectionItem(sec)) continue;
+          const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
+          if (arr.includes(k) && sec.waiterId && waiters[sec.waiterId] && waiters[sec.waiterId].active !== false) {
+            return String(sec.waiterId);
+          }
+        }
+        return '';
+      }
+
+      if (tObj.waiterId && waiters[tObj.waiterId] && waiters[tObj.waiterId].active !== false) {
+        return String(tObj.waiterId);
+      }
+      for (const sec of allSecs) {
+        if (isFreeSectionItem(sec)) continue;
+        const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
+        if (arr.includes(k) && sec.waiterId) return String(sec.waiterId);
+      }
+      return '';
     },
     getTablePrice(tableId) {
       const k = normalizeTableId(tableId);
       const tObj = (window.PhantomState.tables || {})[k];
-      return (tObj && Number(tObj.tablePrice) > 0) ? Number(tObj.tablePrice) : 0;
+      if (!tObj || getTableSessionMode(tObj) === 'free') return 0;
+      return (Number(tObj.tablePrice) > 0) ? Number(tObj.tablePrice) : 0;
     },
     getTablesForWaiter(waiterId) {
       const wId = String(waiterId || '');
       const result = [];
-      getAllConfiguredTables().forEach(tId => {
-        const k = normalizeTableId(tId);
-        const tObj = (window.PhantomState.tables || {})[k];
-        const sec = this.getSectionForTable(k);
-        const effectiveW = (tObj && tObj.waiterId) ? String(tObj.waiterId) : (sec ? String(sec.waiterId || '') : '');
-        if (effectiveW === wId) {
+      const wObj = (window.PhantomState.waiters || {})[wId];
+      const wMode = getWaiterMode(wObj);
+
+      Object.values(window.PhantomState.sections || {}).forEach(sec => {
+        if (!sec || sec.active === false) return;
+        const isFreeSec = isFreeSectionItem(sec);
+        if (String(sec.waiterId || '') !== wId) return;
+
+        (sec.tables || []).forEach(t => {
+          const k = normalizeTableId(t);
+          if (!k) return;
+          const tObj = (window.PhantomState.tables || {})[k] || {};
+          const sMode = getTableSessionMode(tObj);
+          if (isFreeSec && sMode !== 'free') return;
+          if (!isFreeSec && sMode === 'free' && wMode !== 'free') return;
+
           result.push({
             table: k,
-            sectionId: sec ? sec.id : '',
-            sectionName: sec ? sec.name : 'No Section • بدون سكشن',
-            tablePrice: (tObj && Number(tObj.tablePrice) > 0) ? Number(tObj.tablePrice) : 0,
-            code: (tObj && tObj.status === 'active') ? tObj.code : '',
-            status: (tObj && tObj.status) || 'idle'
+            sectionId: sec.id,
+            sectionName: sec.name,
+            isFreeSection: isFreeSec,
+            sessionMode: sMode,
+            tablePrice: sMode === 'free' ? 0 : ((Number(tObj.tablePrice) > 0) ? Number(tObj.tablePrice) : 0),
+            code: tObj.status === 'active' ? tObj.code : '',
+            status: tObj.status || 'idle'
           });
-        }
+        });
       });
+
+      Object.entries(window.PhantomState.tables || {}).forEach(([key, tObj]) => {
+        const k = normalizeTableId(tObj && tObj.table ? tObj.table : key);
+        if (!k || String(tObj.waiterId || '') !== wId) return;
+        if (result.some(item => item.table === k)) return;
+        const sMode = getTableSessionMode(tObj);
+        const sec = this.getSectionForTable(k, sMode === 'free');
+        result.push({
+          table: k,
+          sectionId: sec ? sec.id : '',
+          sectionName: sec ? sec.name : 'No Section • بدون سكشن',
+          isFreeSection: sec ? isFreeSectionItem(sec) : false,
+          sessionMode: sMode,
+          tablePrice: sMode === 'free' ? 0 : ((Number(tObj.tablePrice) > 0) ? Number(tObj.tablePrice) : 0),
+          code: tObj.status === 'active' ? tObj.code : '',
+          status: tObj.status || 'idle'
+        });
+      });
+
       return result;
     },
     updateRequest(id, patch) {
@@ -432,8 +549,11 @@
 
   function acknowledgeAllPending() {
     Object.values(window.PhantomState.requests).forEach(r => {
-      const effW = window.PhantomAPI.getEffectiveWaiterId(r.table) || r.waiterId;
-      if (effW === assignedWaiterId && r.status === 'pending') {
+      const k = normalizeTableId(r.table);
+      const tObj = (window.PhantomState.tables || {})[k] || {};
+      const rMode = r.sessionMode || getTableSessionMode(tObj);
+      const effW = window.PhantomAPI.getEffectiveWaiterId(k, rMode) || String(r.waiterId || '');
+      if (effW === String(assignedWaiterId) && r.status === 'pending') {
         window.PhantomAPI.updateRequest(r.id, { status: 'done' });
       }
     });
@@ -528,6 +648,8 @@
   });
 
   window.onPhantomUpdate = function() {
+    autoRotateFreeSectionsIfNewNight();
+
     const sel = document.getElementById('deviceWaiterSelect');
     const activeWaiters = Object.values(window.PhantomState.waiters || {}).filter(w => w.active);
     const prevSel = sel.value;
@@ -555,7 +677,9 @@
     document.getElementById('kioskScreen').style.display = 'block';
     document.getElementById('currentWaiterTitle').innerText = formatWaiterLabel(assignedWaiterId);
 
-    const mySecs = Object.values(window.PhantomState.sections || {}).filter(s => String(s.waiterId || '') === String(assignedWaiterId)).map(s => s.name);
+    const mySecs = Object.values(window.PhantomState.sections || {})
+      .filter(s => s && s.active !== false && String(s.waiterId || '') === String(assignedWaiterId))
+      .map(s => s.name);
     document.getElementById('currentSectionSubtitle').innerText = mySecs.length > 0
       ? 'السكشن • Section: ' + mySecs.join('، ')
       : 'طاولات مخصصة • Assigned Tables';
@@ -572,14 +696,17 @@
       const badge = item.status === 'active'
         ? '<span class="badge" style="background:#16a34a; color:#fff;">مفعّلة • Active</span>'
         : '<span class="badge" style="background:#27272f; color:#a1a1aa;">فارغة • Idle</span>';
-      const priceBadge = item.tablePrice > 0
+      const modeBadge = item.sessionMode === 'free'
+        ? '<span class="badge" style="background:#0c4a6e; color:#7dd3fc;">FREE</span>'
+        : '<span class="badge" style="background:#27272f; color:#e4e4e7;">PAID</span>';
+      const priceBadge = (item.sessionMode !== 'free' && item.tablePrice > 0)
         ? `<span class="badge" style="background:#241f10; color:#d4af37; border:1px solid #d4af37;">${item.tablePrice} AED</span>`
         : '';
 
       myTablesEl.innerHTML += `
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#0d0d11; padding:8px 10px; border-radius:10px; border:1px solid #27272f;">
           <div style="font-size:13px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <strong class="gold">طاولة #${item.table} • Table #${item.table}</strong> ${badge} ${priceBadge}
+            <strong class="gold">طاولة #${item.table} • Table #${item.table}</strong> ${modeBadge} ${badge} ${priceBadge}
           </div>
           <span style="font-size:11px; color:#a1a1aa;">${item.sectionName}</span>
         </div>`;
@@ -614,8 +741,12 @@
 
     const myReqs = Object.values(window.PhantomState.requests || {})
       .filter(r => {
-        const effW = window.PhantomAPI.getEffectiveWaiterId(r.table) || String(r.waiterId || '');
-        return effW === String(assignedWaiterId) && r.status !== 'expired';
+        if (!r || r.status === 'expired') return false;
+        const k = normalizeTableId(r.table);
+        const tObj = (window.PhantomState.tables || {})[k] || {};
+        const rMode = r.sessionMode || getTableSessionMode(tObj);
+        const effW = window.PhantomAPI.getEffectiveWaiterId(k, rMode) || String(r.waiterId || '');
+        return effW === String(assignedWaiterId);
       })
       .sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
 
@@ -659,10 +790,15 @@
 
     myReqs.forEach(r => {
       const cleanTbl = normalizeTableId(r.table);
+      const tObj = (window.PhantomState.tables || {})[cleanTbl] || {};
+      const rMode = r.sessionMode || getTableSessionMode(tObj);
       const isPending = r.status === 'pending';
       const isActivated = r.type === 'table_activated';
       const pVal = window.PhantomAPI.getTablePrice(cleanTbl);
-      const pBadge = pVal > 0 ? `<span class="badge" style="background:#241f10; color:#d4af37; border:1px solid #d4af37;">${pVal} AED</span>` : '';
+      const modeBadge = rMode === 'free'
+        ? '<span class="badge" style="background:#0c4a6e; color:#7dd3fc;">FREE</span>'
+        : '<span class="badge" style="background:#27272f; color:#e4e4e7;">PAID</span>';
+      const pBadge = (rMode !== 'free' && pVal > 0) ? `<span class="badge" style="background:#241f10; color:#d4af37; border:1px solid #d4af37;">${pVal} AED</span>` : '';
       let actionBtns = '';
 
       if (isPending) {
@@ -684,8 +820,9 @@
       list.innerHTML += `
         <div class="card" style="border-color:${borderColor}; background:${cardBg};">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <div style="display:flex; align-items:center; gap:8px;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
               <span style="font-size:18px; font-weight:900; color:#d4af37;">طاولة #${cleanTbl} • Table #${cleanTbl}</span>
+              ${modeBadge}
               ${pBadge}
             </div>
             <span style="font-size:12px; color:#a1a1aa;">${r.timeStr || ''}</span>
