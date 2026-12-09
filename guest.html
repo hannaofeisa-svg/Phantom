@@ -49,23 +49,23 @@
   <!-- شاشة إدخال رقم الطاولة والكود -->
   <div id="authScreen" class="card" style="display:none; text-align:center;">
     <h1 class="gold" style="margin:0 0 4px; letter-spacing:2px;">PHANTOM CLUB</h1>
-    <p style="color:#e4e4e7; margin:0 0 4px; font-size:14px;">أهلاً بك — أدخل رقم طاولتك وكود الدخول</p>
-    <p dir="ltr" style="color:#a1a1aa; margin:0 0 16px; font-size:13px;">Welcome — Enter your table number &amp; access code</p>
+    <p style="color:#e4e4e7; margin:0 0 4px; font-size:14px;">أهلاً بك — أدخل رقم أو رمز طاولتك وكود الدخول</p>
+    <p dir="ltr" style="color:#a1a1aa; margin:0 0 16px; font-size:13px;">Welcome — Enter your table number/code &amp; access code</p>
 
     <div id="permissionWaitBox" class="permission-wait-box"></div>
 
     <div style="text-align:right; margin-bottom:14px;">
       <label style="font-size:13px; color:#e4e4e7; font-weight:700;">
-        رقم الطاولة • Table Number
+        رقم أو رمز الطاولة • Table Number / Code
       </label>
-      <input type="number" id="guestTableInput" placeholder="مثال / e.g. 12" min="1" max="200" style="text-align:center; font-size:20px; font-weight:700; margin-top:4px;">
+      <input type="text" id="guestTableInput" placeholder="مثال / e.g. 12 أو VIP1" style="text-align:center; font-size:20px; font-weight:700; margin-top:4px; text-transform:uppercase;" onkeydown="if(event.key==='Enter') verifyGuest()">
     </div>
 
     <div style="text-align:right; margin-bottom:18px;">
       <label style="font-size:13px; color:#e4e4e7; font-weight:700;">
         كود الطاولة • Table Code
       </label>
-      <input type="tel" id="guestCodeInput" placeholder="****" maxlength="4" style="text-align:center; font-size:24px; letter-spacing:8px; font-weight:900; margin-top:4px;">
+      <input type="tel" id="guestCodeInput" placeholder="****" maxlength="4" style="text-align:center; font-size:24px; letter-spacing:8px; font-weight:900; margin-top:4px;" onkeydown="if(event.key==='Enter') verifyGuest()">
     </div>
 
     <button class="btn btn-primary" style="width:100%; font-size:16px; padding:14px;" onclick="verifyGuest()">
@@ -141,6 +141,10 @@
   const fbRoomRef = fbDb.ref('phantom_club_state');
   const bc = new BroadcastChannel(PHANTOM_ROOM);
 
+  function normalizeTableId(raw) {
+    return String(raw == null ? '' : raw).trim().toUpperCase();
+  }
+
   function getOrCreateGuestDeviceId() {
     let id = '';
     try { id = localStorage.getItem(GUEST_DEVICE_ID_KEY) || ''; } catch(e) {}
@@ -153,13 +157,13 @@
 
   const GUEST_DEVICE_ID = getOrCreateGuestDeviceId();
 
-  function getCooldownStorageKey(tableNum) {
-    return `phantom_guest_last_alert_ts_t_${String(tableNum || 'default')}`;
+  function getCooldownStorageKey(tableId) {
+    return `phantom_guest_last_alert_ts_t_${normalizeTableId(tableId) || 'default'}`;
   }
 
-  function getRemainingCooldownSeconds(tableNum) {
+  function getRemainingCooldownSeconds(tableId) {
     try {
-      const raw = localStorage.getItem(getCooldownStorageKey(tableNum));
+      const raw = localStorage.getItem(getCooldownStorageKey(tableId));
       const lastTs = Number(raw || 0);
       if (!lastTs) return 0;
       const remMs = GUEST_COOLDOWN_MS - (Date.now() - lastTs);
@@ -169,13 +173,13 @@
     }
   }
 
-  function startGuestCooldown(tableNum) {
-    try { localStorage.setItem(getCooldownStorageKey(tableNum), String(Date.now())); } catch(e) {}
-    updateCooldownUI(tableNum);
+  function startGuestCooldown(tableId) {
+    try { localStorage.setItem(getCooldownStorageKey(tableId), String(Date.now())); } catch(e) {}
+    updateCooldownUI(tableId);
   }
 
-  function updateCooldownUI(tableNum) {
-    const rem = getRemainingCooldownSeconds(tableNum);
+  function updateCooldownUI(tableId) {
+    const rem = getRemainingCooldownSeconds(tableId);
     const callBtn = document.getElementById('callWaiterBtn');
     const orderBtn = document.getElementById('sendOrderBtn');
     const greetBtn = document.getElementById('sendGreetingBtn');
@@ -189,11 +193,11 @@
     }
   }
 
-  function canSendGuestAlert(tableNum) {
-    const rem = getRemainingCooldownSeconds(tableNum);
+  function canSendGuestAlert(tableId) {
+    const rem = getRemainingCooldownSeconds(tableId);
     if (rem > 0) {
       showToast(`⏳ انتظر ${rem} ثانية قبل إرسال تنبيه آخر • Wait ${rem}s`);
-      updateCooldownUI(tableNum);
+      updateCooldownUI(tableId);
       return false;
     }
     return true;
@@ -287,24 +291,25 @@
   });
 
   window.PhantomAPI = {
-    getSectionForTable(tableNum) {
-      const num = Number(tableNum);
+    getSectionForTable(tableId) {
+      const target = normalizeTableId(tableId);
       for (const sec of Object.values(window.PhantomState.sections || {})) {
-        const arr = Array.isArray(sec.tables) ? sec.tables.map(Number) : [];
-        if (arr.includes(num)) return sec;
+        const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
+        if (arr.includes(target)) return sec;
       }
       return null;
     },
-    getEffectiveWaiterId(tableNum) {
-      const k = String(tableNum);
+    getEffectiveWaiterId(tableId) {
+      const k = normalizeTableId(tableId);
       const tObj = window.PhantomState.tables[k];
       if (tObj && tObj.waiterId) return tObj.waiterId;
-      const sec = this.getSectionForTable(Number(tableNum));
+      const sec = this.getSectionForTable(k);
       return sec ? sec.waiterId : '';
     },
     addRequest(req) {
-      const assignedW = req.waiterId || this.getEffectiveWaiterId(req.table);
-      const fullReq = { ...req, waiterId: assignedW };
+      const cleanTable = normalizeTableId(req.table);
+      const assignedW = req.waiterId || this.getEffectiveWaiterId(cleanTable);
+      const fullReq = { ...req, table: cleanTable, waiterId: assignedW };
       window.PhantomState.requests[fullReq.id] = fullReq;
       fbSetItem('requests', fullReq.id, fullReq);
       saveLocal(true);
@@ -346,6 +351,7 @@
   }
 
   function registerDeviceAndEnter(table, code, tObj) {
+    const k = normalizeTableId(table);
     const usedList = Array.isArray(tObj.usedDevices) ? [...tObj.usedDevices] : [];
     const approvedExtra = Array.isArray(tObj.approvedExtraDevices) ? tObj.approvedExtraDevices : [];
     const maxUses = Number(tObj.maxUses) || MAX_DEVICES_PER_CODE;
@@ -354,12 +360,12 @@
     const isExplicitlyApproved = approvedExtra.includes(GUEST_DEVICE_ID);
 
     if (!alreadyRegistered && !isExplicitlyApproved && usedList.length >= maxUses) {
-      const reqId = `REQ6_${table}_${GUEST_DEVICE_ID}`;
+      const reqId = `REQ6_${k}_${GUEST_DEVICE_ID}`;
       const existingReq = (window.PhantomState.codeAccessRequests || {})[reqId];
       if (!existingReq || existingReq.status === 'denied') {
         const reqObj = {
           id: reqId,
-          table: String(table),
+          table: k,
           code: String(code),
           deviceId: GUEST_DEVICE_ID,
           attemptNumber: usedList.length + 1,
@@ -377,14 +383,16 @@
 
     if (!alreadyRegistered) {
       usedList.push(GUEST_DEVICE_ID);
-      window.PhantomState.tables[String(table)].usedDevices = usedList;
-      fbSetItem('tables/' + String(table) + '/usedDevices', usedList);
+      if (window.PhantomState.tables[k]) {
+        window.PhantomState.tables[k].usedDevices = usedList;
+      }
+      fbSetItem('tables/' + k + '/usedDevices', usedList);
       saveLocal(true);
     }
 
     const nightKey = tObj.nightKey || getCurrentNightKey();
     session = {
-      table: String(table),
+      table: k,
       code: String(code),
       nightKey,
       deviceId: GUEST_DEVICE_ID
@@ -398,7 +406,7 @@
   }
 
   function verifyGuest() {
-    const table = document.getElementById('guestTableInput').value.trim();
+    const table = normalizeTableId(document.getElementById('guestTableInput').value);
     const code = document.getElementById('guestCodeInput').value.trim();
     const tObj = window.PhantomState.tables[table];
     const currentNight = getCurrentNightKey();
@@ -427,10 +435,11 @@
       return null;
     }
 
-    const tObj = (window.PhantomState.tables || {})[String(session.table)];
+    const k = normalizeTableId(session.table);
+    const tObj = (window.PhantomState.tables || {})[k];
     if (!tObj) {
       return {
-        table: String(session.table),
+        table: k,
         code: String(session.code),
         status: 'active'
       };
@@ -526,15 +535,16 @@
     } else {
       authEl.style.display = 'none';
       servEl.style.display = 'block';
-      document.getElementById('activeTableNum').innerText = tObj.table;
-      const effW = window.PhantomAPI.getEffectiveWaiterId(tObj.table);
+      const cleanTbl = normalizeTableId(tObj.table);
+      document.getElementById('activeTableNum').innerText = cleanTbl;
+      const effW = window.PhantomAPI.getEffectiveWaiterId(cleanTbl);
       const wName = (window.PhantomState.waiters[effW] || {}).name || effW || '---';
       document.getElementById('activeWaiterName').innerText = wName;
-      updateCooldownUI(tObj.table);
+      updateCooldownUI(cleanTbl);
 
       const noticesEl = document.getElementById('guestNoticesBox');
       const gNotifs = Object.values(window.PhantomState.guestNotifications || {})
-        .filter(n => n && (!n.table || String(n.table) === String(tObj.table)));
+        .filter(n => n && (!n.table || normalizeTableId(n.table) === cleanTbl));
       if (gNotifs.length > 0) {
         noticesEl.style.display = 'flex';
         noticesEl.innerHTML = gNotifs.map(n => `
