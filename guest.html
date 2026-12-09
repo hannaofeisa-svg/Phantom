@@ -25,6 +25,7 @@
   input:focus, select:focus, textarea:focus { border-color: #d4af37; }
   .cooldown-note { font-size: 12px; color: #fbbf24; text-align: center; margin-top: 8px; min-height: 18px; font-weight: 700; }
   .permission-wait-box { background: #291d07; border: 1px solid #f59e0b; color: #fde68a; border-radius: 12px; padding: 10px 12px; font-size: 12px; margin-bottom: 14px; display: none; }
+  .mode-badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; margin-right: 6px; }
 </style>
 <title>Phantom Club | خدمة الطاولات • Table Service</title>
 </head>
@@ -78,8 +79,9 @@
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:16px; border-bottom:1px solid #27272f; padding-bottom:12px;">
       <div>
         <h2 class="gold" style="margin:0; font-size:20px;">PHANTOM CLUB</h2>
-        <div style="font-size:13px; color:#e4e4e7;">
-          طاولة رقم / Table #<strong id="activeTableNum" style="color:#fff;"></strong>
+        <div style="font-size:13px; color:#e4e4e7; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <span>طاولة رقم / Table #<strong id="activeTableNum" style="color:#fff;"></strong></span>
+          <span id="activeSessionBadge" class="mode-badge"></span>
         </div>
         <div style="font-size:12px; color:#a1a1aa;">
           الويتر / Waiter: <strong id="activeWaiterName" style="color:#d4af37;"></strong>
@@ -143,6 +145,15 @@
 
   function normalizeTableId(raw) {
     return String(raw == null ? '' : raw).trim().toUpperCase();
+  }
+
+  function isFreeSectionItem(sec) {
+    return Boolean(sec && (sec.isFree === true || sec.type === 'free' || String(sec.id || '').startsWith('FS')));
+  }
+
+  function getTableSessionMode(tObj) {
+    if (!tObj) return 'paid';
+    return (tObj.sessionMode === 'free' || tObj.isFree === true) ? 'free' : 'paid';
   }
 
   function getOrCreateGuestDeviceId() {
@@ -291,25 +302,65 @@
   });
 
   window.PhantomAPI = {
-    getSectionForTable(tableId) {
+    getSectionForTable(tableId, mode = 'paid') {
       const target = normalizeTableId(tableId);
-      for (const sec of Object.values(window.PhantomState.sections || {})) {
+      const secs = Object.values(window.PhantomState.sections || {}).filter(s => s && s.active !== false);
+      if (mode === 'free') {
+        for (const sec of secs) {
+          if (!isFreeSectionItem(sec)) continue;
+          const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
+          if (arr.includes(target)) return sec;
+        }
+      }
+      for (const sec of secs) {
+        if (isFreeSectionItem(sec)) continue;
+        const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
+        if (arr.includes(target)) return sec;
+      }
+      for (const sec of secs) {
         const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
         if (arr.includes(target)) return sec;
       }
       return null;
     },
+    getTableSessionMode(tableId) {
+      const k = normalizeTableId(tableId);
+      const tObj = (window.PhantomState.tables || {})[k];
+      return getTableSessionMode(tObj);
+    },
     getEffectiveWaiterId(tableId) {
       const k = normalizeTableId(tableId);
-      const tObj = window.PhantomState.tables[k];
-      if (tObj && tObj.waiterId) return tObj.waiterId;
-      const sec = this.getSectionForTable(k);
-      return sec ? sec.waiterId : '';
+      const tObj = (window.PhantomState.tables || {})[k] || {};
+      const mode = getTableSessionMode(tObj);
+      const waiters = window.PhantomState.waiters || {};
+      const secs = Object.values(window.PhantomState.sections || {}).filter(s => s && s.active !== false);
+
+      if (mode === 'free') {
+        for (const sec of secs) {
+          if (!isFreeSectionItem(sec)) continue;
+          const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
+          if (arr.includes(k) && sec.waiterId && waiters[sec.waiterId] && waiters[sec.waiterId].active !== false) {
+            return String(sec.waiterId);
+          }
+        }
+        return '';
+      }
+
+      if (tObj.waiterId && waiters[tObj.waiterId] && waiters[tObj.waiterId].active !== false) {
+        return String(tObj.waiterId);
+      }
+      for (const sec of secs) {
+        if (isFreeSectionItem(sec)) continue;
+        const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
+        if (arr.includes(k) && sec.waiterId) return String(sec.waiterId);
+      }
+      return '';
     },
     addRequest(req) {
       const cleanTable = normalizeTableId(req.table);
+      const mode = req.sessionMode || this.getTableSessionMode(cleanTable);
       const assignedW = req.waiterId || this.getEffectiveWaiterId(cleanTable);
-      const fullReq = { ...req, table: cleanTable, waiterId: assignedW };
+      const fullReq = { ...req, table: cleanTable, sessionMode: mode, waiterId: assignedW };
       window.PhantomState.requests[fullReq.id] = fullReq;
       fbSetItem('requests', fullReq.id, fullReq);
       saveLocal(true);
@@ -441,7 +492,9 @@
       return {
         table: k,
         code: String(session.code),
-        status: 'active'
+        status: 'active',
+        sessionMode: 'paid',
+        isFree: false
       };
     }
 
@@ -458,9 +511,11 @@
     if (!tObj) return;
     if (!canSendGuestAlert(tObj.table)) return;
     startGuestCooldown(tObj.table);
+    const mode = getTableSessionMode(tObj);
     window.PhantomAPI.addRequest({
       id: 'REQ_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
       table: tObj.table,
+      sessionMode: mode,
       waiterId: window.PhantomAPI.getEffectiveWaiterId(tObj.table),
       type: 'call',
       text: 'استدعاء ويتر عاجل • Urgent Waiter Call',
@@ -478,9 +533,11 @@
     if (!text) return alert('يرجى كتابة الطلب أولاً • Please write your order first');
     if (!canSendGuestAlert(tObj.table)) return;
     startGuestCooldown(tObj.table);
+    const mode = getTableSessionMode(tObj);
     window.PhantomAPI.addRequest({
       id: 'REQ_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
       table: tObj.table,
+      sessionMode: mode,
       waiterId: window.PhantomAPI.getEffectiveWaiterId(tObj.table),
       type: 'order',
       text,
@@ -499,9 +556,11 @@
     if (!text) return alert('يرجى كتابة نص التحية أولاً • Please write your greeting first');
     if (!canSendGuestAlert(tObj.table)) return;
     startGuestCooldown(tObj.table);
+    const mode = getTableSessionMode(tObj);
     window.PhantomAPI.addRequest({
       id: 'REQ_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
       table: tObj.table,
+      sessionMode: mode,
       waiterId: window.PhantomAPI.getEffectiveWaiterId(tObj.table),
       type: 'greeting',
       text,
@@ -536,7 +595,25 @@
       authEl.style.display = 'none';
       servEl.style.display = 'block';
       const cleanTbl = normalizeTableId(tObj.table);
+      const mode = getTableSessionMode(tObj);
+      const priceVal = mode === 'free' ? 0 : (Number(tObj.tablePrice) || 0);
+      const sec = window.PhantomAPI.getSectionForTable(cleanTbl, mode);
+
       document.getElementById('activeTableNum').innerText = cleanTbl;
+
+      const badgeEl = document.getElementById('activeSessionBadge');
+      if (badgeEl) {
+        if (mode === 'free') {
+          badgeEl.innerText = `فري • FREE${sec ? ` (${sec.name})` : ''}`;
+          badgeEl.style.background = '#0c4a6e';
+          badgeEl.style.color = '#7dd3fc';
+        } else {
+          badgeEl.innerText = priceVal > 0 ? `بسعر • ${priceVal} AED` : 'بسعر • PAID';
+          badgeEl.style.background = '#27272f';
+          badgeEl.style.color = '#fde047';
+        }
+      }
+
       const effW = window.PhantomAPI.getEffectiveWaiterId(cleanTbl);
       const wName = (window.PhantomState.waiters[effW] || {}).name || effW || '---';
       document.getElementById('activeWaiterName').innerText = wName;
