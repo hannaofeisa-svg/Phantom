@@ -30,7 +30,7 @@
     .tbl-card { background: #0d0d11; border: 1px solid #2a2a35; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
     .tbl-card.is-active { border-color: #22c55e; }
     .tbl-card.is-free-active { border-color: #38bdf8; }
-    .tbl-card.is-drinks-active { border-color: #d4af37; }
+    .tbl-card.is-drinks-active { border-color: #c084fc; }
     .code-box { background: #181820; border: 1px dashed #d4af37; color: #fde047; border-radius: 10px; padding: 6px 10px; font-weight: 900; letter-spacing: 3px; font-size: 16px; text-align: center; }
     .opener-banner { background: #102619; border: 1px solid #16a34a; color: #86efac; border-radius: 9px; padding: 5px 9px; font-size: 12px; font-weight: 700; }
     .mode-segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #141418; border: 1px solid #2a2a35; border-radius: 11px; padding: 4px; }
@@ -142,6 +142,26 @@
   const fbRoomRef = fbDb.ref('phantom_club_state');
   const bc = new BroadcastChannel(PHANTOM_ROOM);
 
+  const BILINGUAL_WAITER_NAMES = {
+    'W1': 'Amira • أميرة',
+    'W2': 'Hussen • حسين',
+    'W3': 'Haydar Mahmoud • حيدر محمود',
+    'W4': 'Vina • فينا',
+    'W5': 'Nada • ندى',
+    'W6': 'Samara • سمارة',
+    'W7': 'Adel • عادل',
+    'W8': 'Makdeis • مقديس',
+    'W9': 'Haidar • حيدر',
+    'W10': 'Rita • ريتا',
+    'W11': 'Somar • سومر',
+    'W12': 'Karim • كريم',
+    'FW1': 'Abeba • أبيبا',
+    'FW2': 'Zinat • زينات',
+    'FW3': 'Abel • أبل',
+    'FW4': 'Mahi • ماهي',
+    'FW5': 'Salam • سلام'
+  };
+
   const DEFAULT_ROSTER_SECTIONS = {
     'S01': { id: 'S01', num: 1, name: 'Section 1', active: true, isFree: false, type: 'regular', tables: ['1','61','62','51','52','53','54','55','56','57','58','70','71','72','73','74','75','76','77','78'], waiterId: 'W11' },
     'S02': { id: 'S02', num: 2, name: 'Section 2', active: true, isFree: false, type: 'regular', tables: ['2','3'], waiterId: 'W12' },
@@ -188,7 +208,11 @@
   }
 
   function isFreeSectionItem(sec) {
-    return Boolean(sec && (sec.isFree === true || sec.type === 'free' || String(sec.id || '').startsWith('FS')));
+    if (!sec || sec.active === false) return false;
+    if (sec.isFree === true || sec.type === 'free') return true;
+    const idStr = String(sec.id || '').toUpperCase();
+    const nameStr = String(sec.name || '').toLowerCase();
+    return idStr.startsWith('FS') || idStr.startsWith('FREE') || nameStr.includes('free') || nameStr.includes('فري');
   }
 
   function getTableSessionMode(tObj) {
@@ -215,7 +239,7 @@
         badgeBg: '#3b0764',
         badgeColor: '#e9d5ff',
         cardClass: 'is-drinks-active',
-        waiterColor: '#c084fc'
+        waiterColor: '#d8b4fe'
       };
     }
     return {
@@ -225,6 +249,14 @@
       cardClass: 'is-active',
       waiterColor: '#a7f3d0'
     };
+  }
+
+  function resolveWaiterDisplayName(waiterId) {
+    const wId = String(waiterId || '').trim();
+    if (!wId) return '';
+    const wObj = (window.PhantomState.waiters || {})[wId];
+    if (wObj && wObj.name) return String(wObj.name).trim();
+    return BILINGUAL_WAITER_NAMES[wId] || wId;
   }
 
   function getEffectiveWaiterInfoForTable(tableId, sessionModeOverride = null) {
@@ -238,24 +270,26 @@
       for (const sec of secs) {
         if (!isFreeSectionItem(sec)) continue;
         const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
-        if (arr.includes(k) && sec.waiterId && waiters[sec.waiterId] && waiters[sec.waiterId].active !== false) {
+        if (arr.includes(k) && sec.waiterId) {
+          const wId = String(sec.waiterId);
           return {
-            waiterId: String(sec.waiterId),
-            waiterName: waiters[sec.waiterId].name,
+            waiterId: wId,
+            waiterName: resolveWaiterDisplayName(wId),
             sectionId: sec.id,
             sectionName: sec.name,
             isFreeSection: true
           };
         }
       }
-      return { waiterId: '', waiterName: 'بدون ويتر فري', sectionId: '', sectionName: 'Free', isFreeSection: true };
+      return { waiterId: '', waiterName: 'غير محدد', sectionId: '', sectionName: 'Free', isFreeSection: true };
     }
 
-    if (tObj.waiterId && waiters[tObj.waiterId] && waiters[tObj.waiterId].active !== false) {
+    if (tObj.waiterId && (!waiters[tObj.waiterId] || waiters[tObj.waiterId].active !== false)) {
+      const wId = String(tObj.waiterId);
       const matchedSec = secs.find(s => !isFreeSectionItem(s) && Array.isArray(s.tables) && s.tables.map(normalizeTableId).includes(k));
       return {
-        waiterId: String(tObj.waiterId),
-        waiterName: waiters[tObj.waiterId].name,
+        waiterId: wId,
+        waiterName: resolveWaiterDisplayName(wId),
         sectionId: matchedSec ? matchedSec.id : (tObj.sectionId || ''),
         sectionName: matchedSec ? matchedSec.name : 'سكشن عادي',
         isFreeSection: false
@@ -265,10 +299,11 @@
     for (const sec of secs) {
       if (isFreeSectionItem(sec)) continue;
       const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
-      if (arr.includes(k) && sec.waiterId && waiters[sec.waiterId]) {
+      if (arr.includes(k) && sec.waiterId) {
+        const wId = String(sec.waiterId);
         return {
-          waiterId: String(sec.waiterId),
-          waiterName: waiters[sec.waiterId].name,
+          waiterId: wId,
+          waiterName: resolveWaiterDisplayName(wId),
           sectionId: sec.id,
           sectionName: sec.name,
           isFreeSection: false
@@ -801,7 +836,7 @@
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
               <div>
                 <strong class="gold" style="font-size:16px;">طاولة #${k}</strong>
-                <span style="font-size:11px; color:${modeMeta.waiterColor}; font-weight:700; margin-right:6px;">الويتر: ${waiterInfo.waiterName}</span>
+                <span style="font-size:12px; color:${modeMeta.waiterColor}; font-weight:800; margin-right:6px;">الويتر: ${waiterInfo.waiterName}</span>
               </div>
               <div style="display:flex; gap:4px; align-items:center;">
                 <span class="badge" style="background:${modeMeta.badgeBg}; color:${modeMeta.badgeColor};">
