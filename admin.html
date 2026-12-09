@@ -337,6 +337,31 @@
       </div>
     </div>
 
+    <!-- تبديل مباشر بين سكشن عادي وسكشن فري (تبادل الويتر والنمط والطاولات) -->
+    <div class="card" style="margin-bottom:16px; border-color:#a855f7;">
+      <div class="card-header">
+        <div>
+          <h3 style="margin:0; color:#d8b4fe;">⇄ تبديل سكشن عادي مع سكشن فري (تبادل الويتر والنمط)</h3>
+          <div style="font-size:12px; color:#a1a1aa;">مثال: يصبح ويتر السكشن العادي على سكشن الفري (فري)، ويصبح ويتر سكشن الفري على السكشن العادي (عادي) فوراً.</div>
+        </div>
+        <button id="btn_swapSectionsCard" class="btn btn-dark btn-sm" onclick="toggleCard('swapSectionsCard')">📂 تصغير</button>
+      </div>
+      <div id="body_swapSectionsCard" class="card-body" style="margin-top:12px;">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:12px; align-items:end;">
+          <div>
+            <label style="font-size:12px; color:#a1a1aa;">السكشن العادي (ويتره سيصبح فري)</label>
+            <select id="swapRegularSectionSelect"></select>
+          </div>
+          <div>
+            <label style="font-size:12px; color:#a1a1aa;">سكشن الفري (ويتره سيصبح عادي)</label>
+            <select id="swapFreeSectionSelect"></select>
+          </div>
+          <button class="btn btn-primary" onclick="executeSwapRegularAndFreeSections()">⇄ تبديل السكشنين الآن</button>
+        </div>
+        <div id="swapSectionsPreview" style="font-size:12px; color:#c4b5fd; margin-top:8px; min-height:18px;"></div>
+      </div>
+    </div>
+
     <!-- التحكم بالتوقيت والرموز -->
     <div class="card" style="margin-bottom:16px;">
       <div class="card-header">
@@ -1035,6 +1060,7 @@
     'tableManageCard',
     'waiterManageCard',
     'transferCard',
+    'swapSectionsCard',
     'settingsCard',
     'waitersListCard',
     'requestsCard'
@@ -1388,6 +1414,110 @@
     saveLocal(true);
     window.onPhantomUpdate();
     if (force) alert('تم تدوير سكاشن الفري بنجاح ومزامنتها!');
+  }
+
+  function setWaiterModeDirect(waiterId, nextMode) {
+    if (!waiterId) return;
+    const cleanMode = nextMode === 'free' ? 'free' : 'regular';
+    const existing = window.PhantomState.waiters[waiterId] || {
+      id: waiterId,
+      name: waiterId,
+      active: true
+    };
+    const updated = {
+      ...existing,
+      id: waiterId,
+      mode: cleanMode,
+      type: cleanMode,
+      isFree: cleanMode === 'free',
+      updatedAt: Date.now()
+    };
+    window.PhantomState.waiters[waiterId] = updated;
+    fbSetItem('waiters', waiterId, updated);
+  }
+
+  function swapRegularAndFreeSections(regSecId, freeSecId) {
+    const regSec = window.PhantomState.sections[regSecId];
+    const freeSec = window.PhantomState.sections[freeSecId];
+    if (!regSec || !freeSec) return false;
+
+    const regWaiterId = String(regSec.waiterId || '').trim();
+    const freeWaiterId = String(freeSec.waiterId || '').trim();
+    const nowTs = Date.now();
+
+    const updatedRegSec = { ...regSec, waiterId: freeWaiterId, updatedAt: nowTs };
+    const updatedFreeSec = { ...freeSec, waiterId: regWaiterId, updatedAt: nowTs };
+    window.PhantomState.sections[regSecId] = updatedRegSec;
+    window.PhantomState.sections[freeSecId] = updatedFreeSec;
+    fbPatchItem('sections', regSecId, { waiterId: freeWaiterId, updatedAt: nowTs });
+    fbPatchItem('sections', freeSecId, { waiterId: regWaiterId, updatedAt: nowTs });
+
+    if (regWaiterId) setWaiterModeDirect(regWaiterId, 'free');
+    if (freeWaiterId) setWaiterModeDirect(freeWaiterId, 'regular');
+
+    if (Array.isArray(updatedRegSec.tables)) {
+      updatedRegSec.tables.forEach(tId => {
+        const k = normalizeTableId(tId);
+        if (!k) return;
+        const prevTbl = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
+        const patchedTbl = {
+          ...prevTbl,
+          table: k,
+          sectionId: regSecId,
+          waiterId: freeWaiterId,
+          manualTransfer: false,
+          transferredFrom: '',
+          updatedAt: nowTs
+        };
+        window.PhantomState.tables[k] = patchedTbl;
+        fbPatchItem('tables', k, {
+          sectionId: regSecId,
+          waiterId: freeWaiterId,
+          manualTransfer: false,
+          transferredFrom: '',
+          updatedAt: nowTs
+        });
+      });
+    }
+
+    saveLocal(true);
+    if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
+    return true;
+  }
+
+  function updateSwapPreviewText() {
+    const regEl = document.getElementById('swapRegularSectionSelect');
+    const freeEl = document.getElementById('swapFreeSectionSelect');
+    const prevEl = document.getElementById('swapSectionsPreview');
+    if (!regEl || !freeEl || !prevEl) return;
+
+    const regSec = window.PhantomState.sections[regEl.value];
+    const freeSec = window.PhantomState.sections[freeEl.value];
+    if (!regSec || !freeSec) {
+      prevEl.innerText = '';
+      return;
+    }
+
+    const regWName = (window.PhantomState.waiters[regSec.waiterId] || {}).name || regSec.waiterId || 'غير محدد';
+    const freeWName = (window.PhantomState.waiters[freeSec.waiterId] || {}).name || freeSec.waiterId || 'غير محدد';
+    prevEl.innerText = `سيصبح (${freeWName}) على [${regSec.name} • عادي]، وسيصبح (${regWName}) على [${freeSec.name} • فري].`;
+  }
+
+  function executeSwapRegularAndFreeSections() {
+    const regSecId = document.getElementById('swapRegularSectionSelect').value;
+    const freeSecId = document.getElementById('swapFreeSectionSelect').value;
+    if (!regSecId || !freeSecId) return alert('يرجى اختيار السكشن العادي وسكشن الفري معاً.');
+
+    const regSec = window.PhantomState.sections[regSecId];
+    const freeSec = window.PhantomState.sections[freeSecId];
+    const regWName = (window.PhantomState.waiters[regSec.waiterId] || {}).name || regSec.waiterId || 'غير محدد';
+    const freeWName = (window.PhantomState.waiters[freeSec.waiterId] || {}).name || freeSec.waiterId || 'غير محدد';
+
+    if (!confirm(`تأكيد التبديل:\n• ${freeWName} ⇄ ${regWName}\n• ${regSec.name} (عادي) ⇄ ${freeSec.name} (فري)`)) return;
+
+    if (swapRegularAndFreeSections(regSecId, freeSecId)) {
+      alert(`تم التبديل بنجاح ومزامنته على Firebase: ${regWName} أصبح على (${freeSec.name}) و ${freeWName} أصبح على (${regSec.name}).`);
+    }
   }
 
   function toggleWaiterMode(waiterId) {
@@ -1799,6 +1929,28 @@
     fillSelect('newWaiterSection', [{ value: '', label: '-- بدون سكشن الآن --' }, ...allActiveSections.map(sec => ({ value: sec.id, label: sec.name }))], true);
     fillSelect('removeWaiterSelect', allWaiters.map(w => ({ value: w.id, label: w.name })), true);
     fillSelect('manageTableSection', allActiveSections.map(sec => ({ value: sec.id, label: sec.name })), true);
+
+    fillSelect(
+      'swapRegularSectionSelect',
+      sortedSections.map(sec => {
+        const wName = (window.PhantomState.waiters[sec.waiterId] || {}).name || sec.waiterId || '—';
+        return { value: sec.id, label: `${sec.name} (${wName})` };
+      }),
+      true
+    );
+    fillSelect(
+      'swapFreeSectionSelect',
+      sortedFreeSections.map(sec => {
+        const wName = (window.PhantomState.waiters[sec.waiterId] || {}).name || sec.waiterId || '—';
+        return { value: sec.id, label: `${sec.name} (${wName})` };
+      }),
+      true
+    );
+    const swapRegSel = document.getElementById('swapRegularSectionSelect');
+    const swapFreeSel = document.getElementById('swapFreeSectionSelect');
+    if (swapRegSel && !swapRegSel.onchange) swapRegSel.onchange = updateSwapPreviewText;
+    if (swapFreeSel && !swapFreeSel.onchange) swapFreeSel.onchange = updateSwapPreviewText;
+    updateSwapPreviewText();
 
     const restoreBar = document.getElementById('restoreFreeSectionsBar');
     if (restoreBar) {
