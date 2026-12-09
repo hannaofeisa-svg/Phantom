@@ -22,17 +22,17 @@
     .btn-success { background: #16a34a; color: #fff; }
     .btn-danger { background: #dc2626; color: #fff; }
     .btn-info { background: #0284c7; color: #fff; }
-    .btn-warning { background: #d97706; color: #fff; }
     .btn-dark { background: #22222a; color: #e4e4e7; border: 1px solid #32323e; }
     input, select { width: 100%; background: #0d0d11; border: 1px solid #2e2e38; color: #fff; padding: 9px 11px; border-radius: 11px; font-size: 14px; outline: none; }
     input:focus, select:focus { border-color: #d4af37; }
     .badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
-    .tables-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 12px; }
+    .tables-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 12px; }
     .tbl-card { background: #0d0d11; border: 1px solid #2a2a35; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
     .tbl-card.is-active { border-color: #22c55e; }
     .code-box { background: #181820; border: 1px dashed #d4af37; color: #fde047; border-radius: 10px; padding: 6px 10px; font-weight: 900; letter-spacing: 3px; font-size: 16px; text-align: center; }
+    .opener-banner { background: #102619; border: 1px solid #16a34a; color: #86efac; border-radius: 9px; padding: 5px 9px; font-size: 12px; font-weight: 700; }
   </style>
-  <title>Phantom Club | صفحة الإدارة • Table Activation &amp; Control</title>
+  <title>Phantom Club | صفحة الإدارة • Table Control</title>
 </head>
 <body>
 
@@ -41,7 +41,7 @@
   <div class="card" style="text-align:center; border-color:#d4af37;">
     <h1 class="gold" style="margin:0 0 4px;">PHANTOM CLUB</h1>
     <div style="font-size:15px; font-weight:800; margin-bottom:4px;">صفحة الإدارة • Admin Control</div>
-    <p style="color:#a1a1aa; font-size:12px; margin:0 0 16px;">اختر اسمك وأدخل كودك الخاص للدخول (يدعم 5–6 أجهزة أو أكثر)</p>
+    <p style="color:#a1a1aa; font-size:12px; margin:0 0 16px;">اختر اسمك وأدخل كودك الخاص للدخول</p>
 
     <div style="text-align:right; margin-bottom:12px;">
       <label style="font-size:12px; color:#a1a1aa;">اختر الاسم / الجهاز</label>
@@ -74,7 +74,7 @@
     </div>
   </div>
 
-  <!-- طلبات الإذن للجهاز السادس (أو أكثر من 5 أجهزة على نفس الكود) -->
+  <!-- طلبات الإذن للجهاز السادس -->
   <div id="sixthDeviceRequestsCard" class="card" style="display:none; margin-bottom:16px; border-color:#f59e0b; background:#1e1608;">
     <div style="font-size:15px; font-weight:900; color:#fbbf24; margin-bottom:10px;">
       ⚠️ طلبات إذن دخول إضافي (تجاوز الحد 5 أجهزة لنفس الكود)
@@ -87,8 +87,8 @@
     <div style="font-size:14px; font-weight:800; color:#d8b4fe; margin-bottom:10px;">✨ إرسال تحية مباشرة إلى صفحة الشاشة (screen.html)</div>
     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:10px; align-items:end;">
       <div>
-        <label style="font-size:12px; color:#a1a1aa;">رقم الطاولة أو التسمية</label>
-        <input type="text" id="doorGreetingTable" list="doorTablesList" placeholder="مثال: 12 أو VIP">
+        <label style="font-size:12px; color:#a1a1aa;">رقم / رمز الطاولة</label>
+        <input type="text" id="doorGreetingTable" list="doorTablesList" placeholder="مثال: 12 أو VIP1">
         <datalist id="doorTablesList"></datalist>
       </div>
       <div style="grid-column: span 2;">
@@ -100,32 +100,20 @@
     <div id="doorGreetingFeedback" style="font-size:12px; color:#4ade80; margin-top:8px; min-height:18px;"></div>
   </div>
 
-  <!-- إدارة أكواد وحسابات الأجهزة (5–6 أجهزة أو أكثر) -->
-  <div class="card" style="margin-bottom:16px; border-color:#38bdf8;">
-    <div style="font-size:14px; font-weight:800; color:#38bdf8; margin-bottom:10px;">🔐 إدارة أسماء وأكواد الأجهزة المتعددة (الإدارة)</div>
-    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; align-items:end; margin-bottom:12px;">
-      <div>
-        <label style="font-size:12px; color:#a1a1aa;">اسم المسؤول / الجهاز</label>
-        <input type="text" id="newOpName" placeholder="مثال: Admin 6 / Reception">
-      </div>
-      <div>
-        <label style="font-size:12px; color:#a1a1aa;">الكود الخاص به</label>
-        <input type="text" id="newOpPin" placeholder="مثال: 6666">
-      </div>
-      <button class="btn btn-info" onclick="addDoorOperator()">➕ إضافة جهاز / اسم وكود</button>
-    </div>
-    <div id="operatorsChipsList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
-  </div>
-
-  <!-- شبكة الطاولات: كود مولّد مسبقاً بحد 5 أجهزة + السعر + التفعيل -->
+  <!-- شبكة الطاولات مع البحث الفوري -->
   <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
       <div>
         <h3 style="margin:0; color:#d4af37;">🪑 الطاولات وأكواد التفعيل اليومية (حد 5 أجهزة لكل كود)</h3>
-        <div style="font-size:12px; color:#a1a1aa;">كل طاولة لها كود مولّد لليوم الحالي ويتغير تلقائياً مع بداية اليوم الجديد.</div>
+        <div style="font-size:12px; color:#a1a1aa;">عند تفعيل أي طاولة يظهر للجميع اسم وكود الشخص الذي فتحها.</div>
       </div>
-      <span class="badge" style="background:#241f10; color:#d4af37; border:1px solid #d4af37;">حد الاستخدام: 5 أجهزة لكل كود</span>
+
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; min-width:260px;">
+        <input type="text" id="doorTableSearchInput" placeholder="🔍 ابحث برقم أو اسم الطاولة (مثل 12 أو VIP)..." oninput="window.onPhantomUpdate()">
+        <button class="btn btn-dark btn-sm" onclick="document.getElementById('doorTableSearchInput').value=''; window.onPhantomUpdate();">مسح</button>
+      </div>
     </div>
+
     <div id="doorTablesGrid" class="tables-grid"></div>
   </div>
 </div>
@@ -171,6 +159,21 @@
     'OP6': { id: 'OP6', name: 'Admin 6 • الإدارة 6', pin: '6666' }
   };
 
+  function normalizeTableId(raw) {
+    return String(raw == null ? '' : raw).trim().toUpperCase();
+  }
+
+  function compareTableIds(a, b) {
+    const na = Number(a);
+    const nb = Number(b);
+    const aIsNum = !isNaN(na) && String(na) === String(a);
+    const bIsNum = !isNaN(nb) && String(nb) === String(b);
+    if (aIsNum && bIsNum) return na - nb;
+    if (aIsNum && !bIsNum) return -1;
+    if (!aIsNum && bIsNum) return 1;
+    return String(a).localeCompare(String(b), 'en', { numeric: true });
+  }
+
   function getUAEDateObj() {
     const now = new Date();
     const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
@@ -188,9 +191,9 @@
     return `${y}-${m}-${d}`;
   }
 
-  function generateFourDigitCode(tableNum, nightKey) {
+  function generateFourDigitCode(tableId, nightKey) {
     let hash = 0;
-    const seed = `${nightKey}_${tableNum}_${Math.random().toString(36).slice(2, 7)}`;
+    const seed = `${nightKey}_${tableId}_${Math.random().toString(36).slice(2, 7)}`;
     for (let i = 0; i < seed.length; i++) {
       hash = ((hash << 5) - hash) + seed.charCodeAt(i);
       hash |= 0;
@@ -265,9 +268,16 @@
   function getAllConfiguredTables() {
     const set = new Set();
     Object.values(window.PhantomState.sections || {}).forEach(sec => {
-      (sec.tables || []).forEach(t => set.add(Number(t)));
+      (sec.tables || []).forEach(t => {
+        const clean = normalizeTableId(t);
+        if (clean) set.add(clean);
+      });
     });
-    return [...set].filter(n => !isNaN(n) && n > 0).sort((a,b) => a - b);
+    Object.keys(window.PhantomState.tables || {}).forEach(k => {
+      const clean = normalizeTableId(k);
+      if (clean) set.add(clean);
+    });
+    return [...set].sort(compareTableIds);
   }
 
   function ensureDailyCodesForAllTables(pushToFirebase = true) {
@@ -275,16 +285,19 @@
     const allTables = getAllConfiguredTables();
     let changed = false;
 
-    allTables.forEach(tNum => {
-      const k = String(tNum);
+    allTables.forEach(tId => {
+      const k = normalizeTableId(tId);
       const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', tablePrice: 0 };
       if (!existing.code || existing.nightKey !== nightKey) {
-        const freshCode = generateFourDigitCode(tNum, nightKey);
+        const freshCode = generateFourDigitCode(k, nightKey);
         const updated = {
           ...existing,
           table: k,
           code: freshCode,
           nightKey,
+          status: existing.nightKey && existing.nightKey !== nightKey ? 'idle' : (existing.status || 'idle'),
+          activatedBy: existing.nightKey && existing.nightKey !== nightKey ? '' : (existing.activatedBy || ''),
+          activatedByPin: existing.nightKey && existing.nightKey !== nightKey ? '' : (existing.activatedByPin || ''),
           maxUses: MAX_DEVICES_PER_CODE,
           usedDevices: [],
           approvedExtraDevices: [],
@@ -307,11 +320,13 @@
   function regenerateAllCodesNow() {
     if (!confirm('توليد أكواد تفعيل جديدة لجميع الطاولات الآن وتصفير عداد الأجهزة المرتبطة بها؟')) return;
     const nightKey = getCurrentNightKey();
-    const opLabel = currentOperator ? currentOperator.name : 'Admin';
-    getAllConfiguredTables().forEach(tNum => {
-      const k = String(tNum);
+    const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
+    const opObj = currentOperator && ops[currentOperator.id] ? ops[currentOperator.id] : { name: 'Admin', pin: '' };
+
+    getAllConfiguredTables().forEach(tId => {
+      const k = normalizeTableId(tId);
       const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', tablePrice: 0 };
-      const freshCode = generateFourDigitCode(tNum, nightKey);
+      const freshCode = generateFourDigitCode(k, nightKey);
       const updated = {
         ...existing,
         table: k,
@@ -320,7 +335,7 @@
         maxUses: MAX_DEVICES_PER_CODE,
         usedDevices: [],
         approvedExtraDevices: [],
-        regeneratedBy: opLabel,
+        regeneratedBy: `${opObj.name} (${opObj.pin})`,
         createdAt: Date.now(),
         updatedAt: Date.now()
       };
@@ -331,14 +346,15 @@
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   }
 
-  function activateAndSaveTable(tNum) {
-    const k = String(tNum);
+  function activateAndSaveTable(tId) {
+    const k = normalizeTableId(tId);
     const priceInput = document.getElementById('doorPrice_' + k);
     const priceVal = Math.max(0, Number(priceInput ? priceInput.value : 0) || 0);
     const nightKey = getCurrentNightKey();
-    const opLabel = currentOperator ? currentOperator.name : 'Admin';
+    const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
+    const opObj = currentOperator && ops[currentOperator.id] ? ops[currentOperator.id] : { name: 'Admin', pin: '----' };
     const prev = window.PhantomState.tables[k] || {};
-    const code = prev.code && prev.nightKey === nightKey ? prev.code : generateFourDigitCode(tNum, nightKey);
+    const code = prev.code && prev.nightKey === nightKey ? prev.code : generateFourDigitCode(k, nightKey);
 
     const updated = {
       ...prev,
@@ -350,7 +366,9 @@
       maxUses: Number(prev.maxUses) || MAX_DEVICES_PER_CODE,
       usedDevices: Array.isArray(prev.usedDevices) ? prev.usedDevices : [],
       approvedExtraDevices: Array.isArray(prev.approvedExtraDevices) ? prev.approvedExtraDevices : [],
-      activatedBy: opLabel,
+      activatedBy: opObj.name,
+      activatedByPin: opObj.pin,
+      activatedAtStr: getUAEDateObj().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }),
       createdAt: prev.createdAt || Date.now(),
       updatedAt: Date.now()
     };
@@ -361,35 +379,42 @@
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   }
 
-  function updateTablePriceOnly(tNum) {
-    const k = String(tNum);
+  function updateTablePriceOnly(tId) {
+    const k = normalizeTableId(tId);
     const priceInput = document.getElementById('doorPrice_' + k);
     const priceVal = Math.max(0, Number(priceInput ? priceInput.value : 0) || 0);
-    const opLabel = currentOperator ? currentOperator.name : 'Admin';
+    const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
+    const opObj = currentOperator && ops[currentOperator.id] ? ops[currentOperator.id] : { name: 'Admin', pin: '----' };
     const prev = window.PhantomState.tables[k] || { table: k, status: 'idle' };
-    const patched = {
+
+    window.PhantomState.tables[k] = {
       ...prev,
       tablePrice: priceVal,
-      updatedBy: opLabel,
+      updatedBy: `${opObj.name} (${opObj.pin})`,
       updatedAt: Date.now()
     };
-    window.PhantomState.tables[k] = patched;
-    fbPatchItem('tables', k, { tablePrice: priceVal, updatedBy: opLabel, updatedAt: Date.now() });
+    fbPatchItem('tables', k, {
+      tablePrice: priceVal,
+      updatedBy: `${opObj.name} (${opObj.pin})`,
+      updatedAt: Date.now()
+    });
     saveLocal(true);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   }
 
-  function closeTableSession(tNum) {
-    const k = String(tNum);
+  function closeTableSession(tId) {
+    const k = normalizeTableId(tId);
     const nightKey = getCurrentNightKey();
     const prev = window.PhantomState.tables[k] || {};
-    const freshCode = generateFourDigitCode(tNum, nightKey);
+    const freshCode = generateFourDigitCode(k, nightKey);
     const updated = {
       ...prev,
       table: k,
       code: freshCode,
       nightKey,
       status: 'closed',
+      activatedBy: '',
+      activatedByPin: '',
       usedDevices: [],
       approvedExtraDevices: [],
       updatedAt: Date.now()
@@ -400,34 +425,36 @@
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   }
 
-  function approveSixthDevice(reqId, tableNum, deviceId) {
-    const k = String(tableNum);
+  function approveSixthDevice(reqId, tableId, deviceId) {
+    const k = normalizeTableId(tableId);
     const tObj = window.PhantomState.tables[k] || {};
     const approvedList = Array.isArray(tObj.approvedExtraDevices) ? [...tObj.approvedExtraDevices] : [];
     if (deviceId && !approvedList.includes(deviceId)) {
       approvedList.push(deviceId);
     }
     const newMaxUses = Math.max(Number(tObj.maxUses) || MAX_DEVICES_PER_CODE, (Array.isArray(tObj.usedDevices) ? tObj.usedDevices.length : 0) + 1);
-    const opLabel = currentOperator ? currentOperator.name : 'Admin';
+    const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
+    const opObj = currentOperator && ops[currentOperator.id] ? ops[currentOperator.id] : { name: 'Admin', pin: '----' };
+    const approverTag = `${opObj.name} (${opObj.pin})`;
 
     window.PhantomState.tables[k] = {
       ...tObj,
       approvedExtraDevices: approvedList,
       maxUses: newMaxUses,
-      approvedBy: opLabel,
+      approvedBy: approverTag,
       updatedAt: Date.now()
     };
     fbPatchItem('tables', k, {
       approvedExtraDevices: approvedList,
       maxUses: newMaxUses,
-      approvedBy: opLabel,
+      approvedBy: approverTag,
       updatedAt: Date.now()
     });
 
     if (window.PhantomState.codeAccessRequests && window.PhantomState.codeAccessRequests[reqId]) {
       window.PhantomState.codeAccessRequests[reqId].status = 'approved';
-      window.PhantomState.codeAccessRequests[reqId].approvedBy = opLabel;
-      fbPatchItem('codeAccessRequests', reqId, { status: 'approved', approvedBy: opLabel });
+      window.PhantomState.codeAccessRequests[reqId].approvedBy = approverTag;
+      fbPatchItem('codeAccessRequests', reqId, { status: 'approved', approvedBy: approverTag });
     }
 
     saveLocal(true);
@@ -435,28 +462,31 @@
   }
 
   function denySixthDevice(reqId) {
-    const opLabel = currentOperator ? currentOperator.name : 'Admin';
+    const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
+    const opObj = currentOperator && ops[currentOperator.id] ? ops[currentOperator.id] : { name: 'Admin', pin: '----' };
+    const handlerTag = `${opObj.name} (${opObj.pin})`;
     if (window.PhantomState.codeAccessRequests && window.PhantomState.codeAccessRequests[reqId]) {
       window.PhantomState.codeAccessRequests[reqId].status = 'denied';
-      window.PhantomState.codeAccessRequests[reqId].handledBy = opLabel;
-      fbPatchItem('codeAccessRequests', reqId, { status: 'denied', handledBy: opLabel });
+      window.PhantomState.codeAccessRequests[reqId].handledBy = handlerTag;
+      fbPatchItem('codeAccessRequests', reqId, { status: 'denied', handledBy: handlerTag });
     }
     saveLocal(true);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   }
 
   function sendDoorGreeting() {
-    const rawTable = document.getElementById('doorGreetingTable').value.trim() || 'ADMIN';
+    const rawTable = normalizeTableId(document.getElementById('doorGreetingTable').value) || 'ADMIN';
     const text = document.getElementById('doorGreetingText').value.trim();
     if (!text) return alert('اكتب نص التحية أولاً');
-    const opLabel = currentOperator ? currentOperator.name : 'صفحة الإدارة';
+    const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
+    const opObj = currentOperator && ops[currentOperator.id] ? ops[currentOperator.id] : { name: 'صفحة الإدارة', pin: '' };
     const gr = {
       id: 'GR_DOOR_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
       table: rawTable,
       text,
       waiterId: 'DOOR',
       senderRole: 'door',
-      senderLabel: `مرسلة من: ${opLabel}`,
+      senderLabel: `مرسلة من: ${opObj.name}`,
       status: 'approved',
       createdAt: Date.now(),
       timeStr: getUAEDateObj().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })
@@ -472,31 +502,6 @@
     }
   }
 
-  function addDoorOperator() {
-    const name = document.getElementById('newOpName').value.trim();
-    const pin = document.getElementById('newOpPin').value.trim();
-    if (!name || !pin) return alert('يرجى إدخال الاسم والكود الخاص بالجهاز');
-    const ops = window.PhantomState.settings.doorOperators || {};
-    const id = 'OP_' + Date.now();
-    ops[id] = { id, name, pin };
-    window.PhantomState.settings.doorOperators = ops;
-    fbRoomRef.child('settings/doorOperators').set(ops);
-    saveLocal(true);
-    document.getElementById('newOpName').value = '';
-    document.getElementById('newOpPin').value = '';
-    if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
-  }
-
-  function removeDoorOperator(opId) {
-    const ops = window.PhantomState.settings.doorOperators || {};
-    if (Object.keys(ops).length <= 1) return alert('يجب بقاء جهاز واحد على الأقل');
-    delete ops[opId];
-    window.PhantomState.settings.doorOperators = ops;
-    fbRoomRef.child('settings/doorOperators').set(ops);
-    saveLocal(true);
-    if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
-  }
-
   function loginOperator() {
     const selId = document.getElementById('loginOperatorSelect').value;
     const pin = document.getElementById('loginOperatorPin').value.trim();
@@ -505,7 +510,7 @@
     if (!op || String(op.pin) !== pin) {
       return alert('الاسم أو الكود غير صحيح');
     }
-    currentOperator = { id: op.id, name: op.name };
+    currentOperator = { id: op.id, name: op.name, pin: op.pin };
     localStorage.setItem(OP_SESSION_KEY, JSON.stringify(currentOperator));
     document.getElementById('loginOperatorPin').value = '';
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
@@ -536,19 +541,8 @@
 
     document.getElementById('doorLoginBox').style.display = 'none';
     document.getElementById('doorMainApp').style.display = 'block';
-    document.getElementById('activeOperatorName').innerText = ops[currentOperator.id].name;
+    document.getElementById('activeOperatorName').innerText = `${ops[currentOperator.id].name} (${ops[currentOperator.id].pin})`;
     document.getElementById('activeNightKeyLabel').innerText = getCurrentNightKey();
-
-    // رقائق الأجهزة/الأكواد
-    const chipsEl = document.getElementById('operatorsChipsList');
-    if (chipsEl) {
-      chipsEl.innerHTML = Object.values(ops).map(o => `
-        <span class="badge" style="background:#181820; border:1px solid #32323e; color:#e4e4e7; padding:6px 10px; display:inline-flex; align-items:center; gap:6px;">
-          <strong>${o.name}</strong> • <span style="color:#d4af37;">${o.pin}</span>
-          <button style="background:none; border:none; color:#f87171; cursor:pointer; font-weight:900;" onclick="removeDoorOperator('${o.id}')">×</button>
-        </span>
-      `).join('');
-    }
 
     // طلبات الإذن للجهاز السادس
     const reqsBox = document.getElementById('sixthDeviceRequestsCard');
@@ -579,13 +573,23 @@
 
     const allTables = getAllConfiguredTables();
     const dl = document.getElementById('doorTablesList');
-    if (dl) dl.innerHTML = allTables.map(n => `<option value="${n}">`).join('');
+    if (dl) dl.innerHTML = allTables.map(t => `<option value="${t}">`).join('');
+
+    const searchInput = document.getElementById('doorTableSearchInput');
+    const searchQuery = normalizeTableId(searchInput ? searchInput.value : '');
+    const filteredTables = searchQuery
+      ? allTables.filter(t => normalizeTableId(t).includes(searchQuery))
+      : allTables;
 
     const grid = document.getElementById('doorTablesGrid');
     if (grid) {
       grid.innerHTML = '';
-      allTables.forEach(tNum => {
-        const k = String(tNum);
+      if (filteredTables.length === 0) {
+        grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:#71717a; padding:20px;">لا توجد طاولة مطابقة للبحث</div>';
+      }
+
+      filteredTables.forEach(tId => {
+        const k = normalizeTableId(tId);
         const tObj = window.PhantomState.tables[k] || { table: k, status: 'idle', tablePrice: 0, usedDevices: [] };
         const usedCount = Array.isArray(tObj.usedDevices) ? tObj.usedDevices.length : 0;
         const maxUses = Number(tObj.maxUses) || MAX_DEVICES_PER_CODE;
@@ -593,17 +597,21 @@
 
         let secName = '';
         for (const sec of Object.values(window.PhantomState.sections || {})) {
-          if (Array.isArray(sec.tables) && sec.tables.map(Number).includes(tNum)) {
+          if (Array.isArray(sec.tables) && sec.tables.map(normalizeTableId).includes(k)) {
             secName = sec.name;
             break;
           }
         }
 
+        const openerHtml = isActive && (tObj.activatedBy || tObj.activatedByPin)
+          ? `<div class="opener-banner">✅ فُتحت بواسطة: <strong>${tObj.activatedBy || '---'}</strong> • كود: <strong>${tObj.activatedByPin || '----'}</strong> ${tObj.activatedAtStr ? `(${tObj.activatedAtStr})` : ''}</div>`
+          : '';
+
         grid.innerHTML += `
           <div class="tbl-card ${isActive ? 'is-active' : ''}">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <div>
-                <strong class="gold" style="font-size:16px;">طاولة #${tNum}</strong>
+                <strong class="gold" style="font-size:16px;">طاولة #${k}</strong>
                 <span style="font-size:11px; color:#a1a1aa; margin-right:6px;">${secName}</span>
               </div>
               <span class="badge" style="background:${isActive ? '#14532d' : '#27272f'}; color:#fff;">
@@ -611,26 +619,27 @@
               </span>
             </div>
 
+            ${openerHtml}
+
             <div class="code-box">الكود: ${tObj.code || '----'}</div>
 
             <div style="display:flex; justify-content:space-between; font-size:12px; color:#a1a1aa;">
               <span>الأجهزة الداخلة: <strong style="color:${usedCount >= maxUses ? '#f87171' : '#4ade80'};">${usedCount} / ${maxUses}</strong></span>
-              <span>${tObj.activatedBy ? 'بواسطة: ' + tObj.activatedBy : ''}</span>
             </div>
 
             <div>
               <label style="font-size:11px; color:#a1a1aa;">سعر الطاولة (AED)</label>
               <div style="display:flex; gap:6px; margin-top:3px;">
                 <input id="doorPrice_${k}" type="number" min="0" value="${Number(tObj.tablePrice) || 0}" placeholder="0">
-                <button class="btn btn-dark btn-sm" onclick="updateTablePriceOnly(${tNum})">تحديث السعر</button>
+                <button class="btn btn-dark btn-sm" onclick="updateTablePriceOnly('${k}')">تحديث السعر</button>
               </div>
             </div>
 
             <div style="display:flex; gap:6px;">
-              <button class="btn btn-success btn-sm" style="flex:1;" onclick="activateAndSaveTable(${tNum})">
+              <button class="btn btn-success btn-sm" style="flex:1;" onclick="activateAndSaveTable('${k}')">
                 ${isActive ? 'حفظ وتفعيل' : 'تفعيل الطاولة'}
               </button>
-              ${isActive ? `<button class="btn btn-danger btn-sm" onclick="closeTableSession(${tNum})">إغلاق</button>` : ''}
+              ${isActive ? `<button class="btn btn-danger btn-sm" onclick="closeTableSession('${k}')">إغلاق</button>` : ''}
             </div>
           </div>`;
       });
