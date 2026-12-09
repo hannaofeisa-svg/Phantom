@@ -33,7 +33,6 @@
     .table-chip.transferred { border-color:#38bdf8; color:#38bdf8; background:#0c2230; }
     .chip-del { background:none; border:none; color:#f87171; font-weight:900; cursor:pointer; padding:0 2px; font-size:13px; line-height:1; }
 
-    /* تبويبات الأقسام الثلاثة المستقلة */
     .main-tabs { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px; background:#111116; padding:8px; border-radius:16px; border:1px solid #27272f; }
     .tab-btn { flex:1; min-width:170px; padding:11px 16px; border-radius:12px; border:1px solid transparent; background:transparent; color:#a1a1aa; font-weight:800; font-size:14px; cursor:pointer; transition:0.15s; display:flex; align-items:center; justify-content:center; gap:8px; }
     .tab-btn:hover { color:#fff; background:#191921; }
@@ -45,14 +44,14 @@
     .price-item { background:#0d0d11; border:1px solid #27272f; border-radius:12px; padding:10px; display:flex; flex-direction:column; gap:8px; }
     .opener-tag { background:#102619; border:1px solid #16a34a; color:#86efac; border-radius:8px; padding:4px 8px; font-size:11px; font-weight:700; }
   </style>
-  <title>Phantom Club | الإدارة والسكاشن (1-12)</title>
+  <title>Phantom Club | الإدارة والسكاشن (1-12) + سكاشن الفري</title>
 </head>
 <body>
 
 <div id="loginBox" style="max-width:400px; margin:80px auto; padding:20px;">
   <div class="card" style="text-align:center;">
     <h1 class="gold" style="margin:0 0 8px;">PHANTOM CLUB</h1>
-    <p style="color:#a1a1aa; margin:0 0 20px;">لوحة الإدارة الرئيسية والسكاشن (1–12)</p>
+    <p style="color:#a1a1aa; margin:0 0 20px;">لوحة الإدارة الرئيسية والسكاشن (1–12) وسكاشن الفري</p>
     <input type="password" id="pinInput" placeholder="أدخل رمز الإدارة (الافتراضي 0000)" style="text-align:center; font-size:20px; letter-spacing:6px; margin-bottom:14px;" onkeydown="if(event.key==='Enter') checkLogin()">
     <button class="btn btn-primary" style="width:100%;" onclick="checkLogin()">دخول الإدارة</button>
   </div>
@@ -61,11 +60,12 @@
 <div id="mainApp" style="display:none; max-width:1240px; margin:0 auto; padding:16px;">
   <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; border-bottom:1px solid #27272f; padding-bottom:14px;">
     <div>
-      <h2 class="gold" style="margin:0;">PHANTOM CLUB — السكاشن والويترية والطاولات</h2>
+      <h2 class="gold" style="margin:0;">PHANTOM CLUB — السكاشن والويترية والطاولات (عادي + فري)</h2>
       <div style="font-size:13px; color:#a1a1aa;">توقيت الإمارات: <span id="uaeClock" style="color:#fff; font-weight:700;"></span> | حالة النظام: <span id="clubStatusBadge"></span></div>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="btn btn-info" onclick="rotateSectionsDaily()">🔄 تدوير السكاشن لليوم التالي</button>
+      <button class="btn btn-info" onclick="rotateSectionsDaily()">🔄 تدوير السكاشن العادية</button>
+      <button class="btn btn-info" onclick="rotateFreeSectionsDaily(true)">🔁 تدوير سكاشن الفري</button>
       <button class="btn btn-dark" onclick="resetToExactRoster()">استعادة التوزيع الأساسي</button>
       <button class="btn btn-danger" onclick="confirmReset()">تصفير الليلة وإغلاق الطاولات</button>
     </div>
@@ -84,9 +84,7 @@
     </button>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- القسم الأول: التحيات (مستقل بالكامل)                       -->
-  <!-- ========================================================= -->
+  <!-- القسم الأول: التحيات -->
   <div id="tabPanel_greetings" class="tab-panel active">
     <div class="card" style="margin-bottom:16px; border-color:#a855f7;">
       <div class="card-header">
@@ -130,9 +128,7 @@
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- القسم الثاني: الطاولات وأسعارها (مستقل بالكامل)            -->
-  <!-- ========================================================= -->
+  <!-- القسم الثاني: الطاولات وأسعارها والسكاشن والفري -->
   <div id="tabPanel_tables" class="tab-panel">
     <!-- إدارة أسماء وأكواد أجهزة صفحة الإدارة -->
     <div class="card" style="margin-bottom:16px; border-color:#38bdf8;">
@@ -159,12 +155,12 @@
       </div>
     </div>
 
-    <!-- أسعار الطاولات وحالتها ومن قام بفتحها + البحث -->
+    <!-- أسعار الطاولات وحالتها ونوع الجلسة (سعر / فري) + البحث -->
     <div class="card" style="margin-bottom:16px; border-color:#d4af37;">
       <div class="card-header">
         <div>
-          <h3 style="margin:0; color:#d4af37;">💰 أسعار الطاولات وحالة فتحها لليوم</h3>
-          <div style="font-size:12px; color:#a1a1aa;">حدّد سعر الطاولة، كود الدخول، وحالتها، ويظهر للجميع اسم وكود من قام بتفعيلها.</div>
+          <h3 style="margin:0; color:#d4af37;">💰 أسعار الطاولات وحالة فتحها (سعر أو فري) لليوم</h3>
+          <div style="font-size:12px; color:#a1a1aa;">عند اختيار "فري" تذهب التنبيهات لويتر سكشن الفري، وعند اختيار "سعر" تذهب لويتر السكشن العادي.</div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
           <input type="text" id="adminTableSearchInput" placeholder="🔍 بحث برقم أو حرف الطاولة..." oninput="window.onPhantomUpdate()" style="width:220px; padding:7px 10px; font-size:13px;">
@@ -177,11 +173,11 @@
       </div>
     </div>
 
-    <!-- السكاشن وتوزيع الطاولات -->
+    <!-- السكاشن العادية وتوزيع الطاولات -->
     <div class="card" style="margin-bottom:16px; border-color:#d4af37;">
       <div class="card-header">
         <div>
-          <h3 style="margin:0; color:#d4af37;">توزيع السكاشن والطاولات والويترية</h3>
+          <h3 style="margin:0; color:#d4af37;">توزيع السكاشن العادية والطاولات والويترية</h3>
           <div style="font-size:12px; color:#a1a1aa;">عدّل السكشن، غيّر ويتره، وزّع طاولاته (أرقام وحروف)، واختر حفظ التعديل لليوم فقط أو بشكل دائم.</div>
         </div>
         <button id="btn_sectionsCard" class="btn btn-dark btn-sm" onclick="toggleCard('sectionsCard')">📂 تصغير</button>
@@ -214,21 +210,55 @@
       </div>
     </div>
 
-    <!-- إضافة وحذف الطاولات وإدارة الويترية -->
+    <!-- سكاشن الفري (1-5) وتدويرها وإدارتها -->
+    <div class="card" style="margin-bottom:16px; border-color:#38bdf8;">
+      <div class="card-header">
+        <div>
+          <h3 style="margin:0; color:#38bdf8;">🆓 سكاشن الفري (1–5) وتدويرها وإدارة طاولاتها</h3>
+          <div style="font-size:12px; color:#a1a1aa;">يمكن أن تحمل نفس أرقام الطاولات؛ أضف أو أزل سكشن/طاولة/ويتر فري ودوّرها يومياً بنفس آلية السكاشن العادية.</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-info btn-sm" onclick="rotateFreeSectionsDaily(true)">🔁 تدوير سكاشن الفري الآن</button>
+          <button id="btn_freeSectionsCard" class="btn btn-dark btn-sm" onclick="toggleCard('freeSectionsCard')">📂 تصغير</button>
+        </div>
+      </div>
+      <div id="body_freeSectionsCard" class="card-body" style="margin-top:12px;">
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:end; background:#0d0d11; padding:12px; border-radius:12px; border:1px solid #27272f; margin-bottom:12px;">
+          <div style="flex:1; min-width:160px;">
+            <label style="font-size:12px; color:#a1a1aa;">اسم سكشن الفري الجديد</label>
+            <input type="text" id="newFreeSectionName" placeholder="مثال: Free Section 6">
+          </div>
+          <div style="flex:1; min-width:160px;">
+            <label style="font-size:12px; color:#a1a1aa;">طاولات سكشن الفري</label>
+            <input type="text" id="newFreeSectionTables" placeholder="مثال: 1, 12, 61">
+          </div>
+          <div style="min-width:160px;">
+            <label style="font-size:12px; color:#a1a1aa;">ويتر الفري المسؤول</label>
+            <select id="newFreeSectionWaiter"></select>
+          </div>
+          <button class="btn btn-success" onclick="addFreeSectionUI()">➕ إضافة سكشن فري</button>
+        </div>
+
+        <div id="restoreFreeSectionsBar" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;"></div>
+        <div id="freeSectionsRosterGrid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap:12px;"></div>
+      </div>
+    </div>
+
+    <!-- إضافة وحذف الطاولات وإدارة الويترية (عادي + فري) -->
     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap:16px; margin-bottom:16px;">
       <div class="card" style="border-color:#22c55e;">
         <div class="card-header">
-          <h3 style="margin:0; color:#4ade80;">➕➖ إضافة أو إزالة طاولة (أرقام وحروف)</h3>
+          <h3 style="margin:0; color:#4ade80;">➕➖ إضافة أو إزالة طاولة (عادي أو فري)</h3>
           <button id="btn_tableManageCard" class="btn btn-dark btn-sm" onclick="toggleCard('tableManageCard')">📂 تصغير</button>
         </div>
         <div id="body_tableManageCard" class="card-body" style="margin-top:12px;">
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:10px;">
             <div>
               <label style="font-size:12px; color:#a1a1aa;">رقم أو رمز الطاولة</label>
-              <input type="text" id="manageTableNumber" placeholder="مثال: 80 أو VIP1">
+              <input type="text" id="manageTableNumber" placeholder="مثال: 80 أو VIP1 أو 1X">
             </div>
             <div>
-              <label style="font-size:12px; color:#a1a1aa;">السكشن المستهدف</label>
+              <label style="font-size:12px; color:#a1a1aa;">السكشن المستهدف (عادي أو فري)</label>
               <select id="manageTableSection"></select>
             </div>
           </div>
@@ -248,17 +278,24 @@
 
       <div class="card" style="border-color:#f59e0b;">
         <div class="card-header">
-          <h3 style="margin:0; color:#fbbf24;">👤 إضافة أو إزالة ويتر</h3>
+          <h3 style="margin:0; color:#fbbf24;">👤 إضافة أو إزالة ويتر (عادي أو فري)</h3>
           <button id="btn_waiterManageCard" class="btn btn-dark btn-sm" onclick="toggleCard('waiterManageCard')">📂 تصغير</button>
         </div>
         <div id="body_waiterManageCard" class="card-body" style="margin-top:12px;">
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:10px;">
+          <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px; margin-bottom:10px;">
             <div>
               <label style="font-size:12px; color:#a1a1aa;">اسم الويتر الجديد</label>
               <input type="text" id="newWaiterName" placeholder="مثال: Rami">
             </div>
             <div>
-              <label style="font-size:12px; color:#a1a1aa;">إسناد إلى سكشن (اختياري)</label>
+              <label style="font-size:12px; color:#a1a1aa;">نوع الويتر</label>
+              <select id="newWaiterMode">
+                <option value="regular">عادي • Regular</option>
+                <option value="free">فري • Free</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:12px; color:#a1a1aa;">إسناد إلى سكشن</label>
               <select id="newWaiterSection"></select>
             </div>
           </div>
@@ -329,21 +366,19 @@
       </div>
     </div>
 
-    <!-- قائمة الويترية -->
+    <!-- قائمة الويترية مع زر تبديل (عادي ↔ فري) -->
     <div class="card">
       <div class="card-header" style="margin-bottom:10px;">
-        <h3 style="margin:0; color:#d4af37;">قائمة الويترية وطاولاتهم اليوم</h3>
+        <h3 style="margin:0; color:#d4af37;">قائمة الويترية (عادي / فري) وطاولاتهم اليوم</h3>
         <button id="btn_waitersListCard" class="btn btn-dark btn-sm" onclick="toggleCard('waitersListCard')">📂 تصغير</button>
       </div>
       <div id="body_waitersListCard" class="card-body">
-        <div id="waitersList" style="max-height:360px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
+        <div id="waitersList" style="max-height:380px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- القسم الثالث: طلبات الزبائن (مستقل بالكامل)                -->
-  <!-- ========================================================= -->
+  <!-- القسم الثالث: طلبات الزبائن -->
   <div id="tabPanel_requests" class="tab-panel">
     <div class="card" style="margin-bottom:16px; border-color:#ef4444;">
       <div class="card-header">
@@ -416,34 +451,54 @@
     return [...new Set(parts)].sort(compareTableIds);
   }
 
+  function isFreeSectionItem(sec) {
+    return Boolean(sec && (sec.isFree === true || sec.type === 'free' || String(sec.id || '').startsWith('FS')));
+  }
+
+  function getWaiterMode(w) {
+    if (!w) return 'regular';
+    return (w.mode === 'free' || w.type === 'free' || w.isFree === true) ? 'free' : 'regular';
+  }
+
   const DEFAULT_ROSTER_WAITERS = {
-    'W1': { id: 'W1', name: 'Amira', active: true },
-    'W2': { id: 'W2', name: 'Hussen', active: true },
-    'W3': { id: 'W3', name: 'Haydar Mahmoud', active: true },
-    'W4': { id: 'W4', name: 'Vina', active: true },
-    'W5': { id: 'W5', name: 'Nada', active: true },
-    'W6': { id: 'W6', name: 'Samara', active: true },
-    'W7': { id: 'W7', name: 'Adel', active: true },
-    'W8': { id: 'W8', name: 'Makdeis', active: true },
-    'W9': { id: 'W9', name: 'Haidar', active: true },
-    'W10': { id: 'W10', name: 'Rita', active: true },
-    'W11': { id: 'W11', name: 'Somar', active: true },
-    'W12': { id: 'W12', name: 'Karim', active: true }
+    'W1': { id: 'W1', name: 'Amira', active: true, mode: 'regular', type: 'regular', isFree: false },
+    'W2': { id: 'W2', name: 'Hussen', active: true, mode: 'regular', type: 'regular', isFree: false },
+    'W3': { id: 'W3', name: 'Haydar Mahmoud', active: true, mode: 'regular', type: 'regular', isFree: false },
+    'W4': { id: 'W4', name: 'Vina', active: true, mode: 'regular', type: 'regular', isFree: false },
+    'W5': { id: 'W5', name: 'Nada', active: true, mode: 'regular', type: 'regular', isFree: false },
+    'W6': { id: 'W6', name: 'Samara', active: true, mode: 'regular', type: 'regular', isFree: false },
+    'W7': { id: 'W7', name: 'Adel', active: true, mode: 'regular', type: 'regular', isFree: false },
+    'W8': { id: 'W8', name: 'Makdeis', active: true, mode: 'regular', type: 'regular', isFree: false },
+    'W9': { id: 'W9', name: 'Haidar', active: true, mode: 'regular', type: 'regular', isFree: false },
+    'W10': { id: 'W10', name: 'Rita', active: true, mode: 'regular', type: 'regular', isFree: false },
+    'W11': { id: 'W11', name: 'Somar', active: true, mode: 'regular', type: 'regular', isFree: false },
+    'W12': { id: 'W12', name: 'Karim', active: true, mode: 'regular', type: 'regular', isFree: false },
+    'FW1': { id: 'FW1', name: 'Abeba', active: true, mode: 'free', type: 'free', isFree: true },
+    'FW2': { id: 'FW2', name: 'Zinat', active: true, mode: 'free', type: 'free', isFree: true },
+    'FW3': { id: 'FW3', name: 'Abel', active: true, mode: 'free', type: 'free', isFree: true },
+    'FW4': { id: 'FW4', name: 'Mahi', active: true, mode: 'free', type: 'free', isFree: true },
+    'FW5': { id: 'FW5', name: 'Salam', active: true, mode: 'free', type: 'free', isFree: true }
   };
 
   const DEFAULT_ROSTER_SECTIONS = {
-    'S01': { id: 'S01', num: 1, name: 'Section 1', tables: ['1','61','62','51','52','53','54','55','56','57','58','70','71','72','73','74','75','76','77','78'], waiterId: 'W1' },
-    'S02': { id: 'S02', num: 2, name: 'Section 2', tables: ['2','3'], waiterId: 'W2' },
-    'S03': { id: 'S03', num: 3, name: 'Section 3', tables: ['4','5','6'], waiterId: 'W3' },
-    'S04': { id: 'S04', num: 4, name: 'Section 4', tables: ['11','21','31','41'], waiterId: 'W4' },
-    'S05': { id: 'S05', num: 5, name: 'Section 5', tables: ['12','22','32','42'], waiterId: 'W5' },
-    'S06': { id: 'S06', num: 6, name: 'Section 6', tables: ['14','23','33','43'], waiterId: 'W6' },
-    'S07': { id: 'S07', num: 7, name: 'Section 7', tables: ['15','24','34','44'], waiterId: 'W7' },
-    'S08': { id: 'S08', num: 8, name: 'Section 8', tables: ['16','25','35','45'], waiterId: 'W8' },
-    'S09': { id: 'S09', num: 9, name: 'Section 9', tables: ['26','36','46','47'], waiterId: 'W9' },
-    'S10': { id: 'S10', num: 10, name: 'Section 10', tables: ['91','92','93'], waiterId: 'W10' },
-    'S11': { id: 'S11', num: 11, name: 'Section 11', tables: ['7','8','9'], waiterId: 'W11' },
-    'S12': { id: 'S12', num: 12, name: 'Section 12', tables: ['94','95','96'], waiterId: 'W12' }
+    'S01': { id: 'S01', num: 1, name: 'Section 1', active: true, isFree: false, type: 'regular', tables: ['1','61','62','51','52','53','54','55','56','57','58','70','71','72','73','74','75','76','77','78'], waiterId: 'W11' },
+    'S02': { id: 'S02', num: 2, name: 'Section 2', active: true, isFree: false, type: 'regular', tables: ['2','3'], waiterId: 'W12' },
+    'S03': { id: 'S03', num: 3, name: 'Section 3', active: true, isFree: false, type: 'regular', tables: ['4','5','6'], waiterId: 'W7' },
+    'S04': { id: 'S04', num: 4, name: 'Section 4', active: true, isFree: false, type: 'regular', tables: ['11','21','31','41'], waiterId: 'W2' },
+    'S05': { id: 'S05', num: 5, name: 'Section 5', active: true, isFree: false, type: 'regular', tables: ['12','22','32','42'], waiterId: 'W3' },
+    'S06': { id: 'S06', num: 6, name: 'Section 6', active: true, isFree: false, type: 'regular', tables: ['14','23','33','43'], waiterId: 'W4' },
+    'S07': { id: 'S07', num: 7, name: 'Section 7', active: true, isFree: false, type: 'regular', tables: ['15','24','34','44'], waiterId: 'W5' },
+    'S08': { id: 'S08', num: 8, name: 'Section 8', active: true, isFree: false, type: 'regular', tables: ['16','25','35','45'], waiterId: 'W6' },
+    'S09': { id: 'S09', num: 9, name: 'Section 9', active: true, isFree: false, type: 'regular', tables: ['26','36','46','47'], waiterId: 'W7' },
+    'S10': { id: 'S10', num: 10, name: 'Section 10', active: true, isFree: false, type: 'regular', tables: ['91','92','93'], waiterId: 'W8' },
+    'S11': { id: 'S11', num: 11, name: 'Section 11', active: true, isFree: false, type: 'regular', tables: ['7','8','9'], waiterId: 'W9' },
+    'S12': { id: 'S12', num: 12, name: 'Section 12', active: true, isFree: false, type: 'regular', tables: ['94','95','96'], waiterId: 'W10' },
+
+    'FS01': { id: 'FS01', num: 1, name: 'Free Section 1', active: true, isFree: true, type: 'free', tables: ['61','62','70','71','72','73','74','75','76','77','78','79'], waiterId: 'FW1' },
+    'FS02': { id: 'FS02', num: 2, name: 'Free Section 2', active: true, isFree: true, type: 'free', tables: ['1','51','52','53','54','55','56','57','58'], waiterId: 'FW2' },
+    'FS03': { id: 'FS03', num: 3, name: 'Free Section 3', active: true, isFree: true, type: 'free', tables: ['11','12','13','14','21','22','23','31','32','33','40','41','42','43'], waiterId: 'FW3' },
+    'FS04': { id: 'FS04', num: 4, name: 'Free Section 4', active: true, isFree: true, type: 'free', tables: ['15','16','24','25','26','34','35','36','44','45','46','47','91','92','93','94','95','96'], waiterId: 'FW4' },
+    'FS05': { id: 'FS05', num: 5, name: 'Free Section 5', active: true, isFree: true, type: 'free', tables: ['1','1X','2','3','4','5','6','7','8','9'], waiterId: 'FW5' }
   };
 
   const DEFAULT_DOOR_OPERATORS = {
@@ -458,9 +513,25 @@
   let ROSTER_WAITERS = JSON.parse(JSON.stringify(DEFAULT_ROSTER_WAITERS));
   let ROSTER_SECTIONS = JSON.parse(JSON.stringify(DEFAULT_ROSTER_SECTIONS));
 
+  function ensureDefaultFreeSectionsPresent() {
+    if (!window.PhantomState.sections) window.PhantomState.sections = {};
+    ['FS01','FS02','FS03','FS04','FS05'].forEach(fsId => {
+      if (!window.PhantomState.sections[fsId]) {
+        window.PhantomState.sections[fsId] = JSON.parse(JSON.stringify(DEFAULT_ROSTER_SECTIONS[fsId]));
+      }
+    });
+    if (!window.PhantomState.waiters) window.PhantomState.waiters = {};
+    ['FW1','FW2','FW3','FW4','FW5'].forEach(fwId => {
+      if (!window.PhantomState.waiters[fwId]) {
+        window.PhantomState.waiters[fwId] = JSON.parse(JSON.stringify(DEFAULT_ROSTER_WAITERS[fwId]));
+      }
+    });
+  }
+
   function getAllConfiguredTables() {
     const set = new Set();
     Object.values(window.PhantomState.sections || {}).forEach(sec => {
+      if (!sec || sec.active === false) return;
       (sec.tables || []).forEach(t => {
         const clean = normalizeTableId(t);
         if (clean) set.add(clean);
@@ -480,7 +551,8 @@
       forceMode: 'auto',
       adminPin: '0000',
       waiterPin: '9999',
-      doorOperators: JSON.parse(JSON.stringify(DEFAULT_DOOR_OPERATORS))
+      doorOperators: JSON.parse(JSON.stringify(DEFAULT_DOOR_OPERATORS)),
+      freeSectionsRotatedNight: ''
     },
     permanentRoster: {
       waiters: JSON.parse(JSON.stringify(DEFAULT_ROSTER_WAITERS)),
@@ -518,6 +590,7 @@
     if (cached.guestNotifications) window.PhantomState.guestNotifications = cached.guestNotifications;
     if (cached.lastResetSignal) window.PhantomState.lastResetSignal = cached.lastResetSignal;
   } catch(e) {}
+  ensureDefaultFreeSectionsPresent();
 
   function saveLocal(broadcast = true, extraPayload = null) {
     localStorage.setItem(PHANTOM_ROOM, JSON.stringify(window.PhantomState));
@@ -535,6 +608,7 @@
   bc.onmessage = (ev) => {
     if (ev.data && (ev.data.type === 'SYNC' || ev.data.type === 'HARD_RESET')) {
       if (ev.data.state) window.PhantomState = ev.data.state;
+      ensureDefaultFreeSectionsPresent();
       if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
     }
   };
@@ -572,6 +646,7 @@
     window.PhantomState.doorAlerts = remote.doorAlerts || {};
     window.PhantomState.guestNotifications = remote.guestNotifications || {};
     window.PhantomState.lastResetSignal = remote.lastResetSignal || null;
+    ensureDefaultFreeSectionsPresent();
     saveLocal(false);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   });
@@ -668,6 +743,7 @@
     restoreDefaultRoster() {
       window.PhantomState.waiters = JSON.parse(JSON.stringify(ROSTER_WAITERS));
       window.PhantomState.sections = JSON.parse(JSON.stringify(ROSTER_SECTIONS));
+      ensureDefaultFreeSectionsPresent();
       getAllConfiguredTables().forEach(tId => {
         const k = normalizeTableId(tId);
         const sec = this.getSectionForTable(k);
@@ -679,41 +755,105 @@
       if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
     },
     getAllTables() { return getAllConfiguredTables(); },
-    getSectionForTable(tableId) {
+    getSectionForTable(tableId, preferFree = false) {
       const target = normalizeTableId(tableId);
-      for (const sec of Object.values(window.PhantomState.sections)) {
+      const list = Object.values(window.PhantomState.sections || {}).filter(s => s && s.active !== false);
+      if (preferFree) {
+        for (const sec of list) {
+          if (!isFreeSectionItem(sec)) continue;
+          const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
+          if (arr.includes(target)) return sec;
+        }
+      }
+      for (const sec of list) {
+        if (isFreeSectionItem(sec)) continue;
+        const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
+        if (arr.includes(target)) return sec;
+      }
+      for (const sec of list) {
         const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
         if (arr.includes(target)) return sec;
       }
       return null;
     },
-    getEffectiveWaiterId(tableId) {
+    getEffectiveWaiterId(tableId, sessionMode = null) {
       const k = normalizeTableId(tableId);
-      const tObj = window.PhantomState.tables[k];
-      if (tObj && tObj.waiterId) return tObj.waiterId;
-      const sec = this.getSectionForTable(k);
-      return sec ? sec.waiterId : '';
+      const tObj = (window.PhantomState.tables || {})[k] || {};
+      const mode = sessionMode || (tObj.sessionMode === 'free' || tObj.isFree === true ? 'free' : 'paid');
+      const waiters = window.PhantomState.waiters || {};
+      const allSecs = Object.values(window.PhantomState.sections || {}).filter(s => s && s.active !== false);
+
+      if (mode === 'free') {
+        for (const sec of allSecs) {
+          if (!isFreeSectionItem(sec)) continue;
+          const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
+          if (arr.includes(k) && sec.waiterId && waiters[sec.waiterId] && waiters[sec.waiterId].active !== false) {
+            return String(sec.waiterId);
+          }
+        }
+        return '';
+      }
+
+      if (tObj.waiterId && waiters[tObj.waiterId] && waiters[tObj.waiterId].active !== false) {
+        return String(tObj.waiterId);
+      }
+      for (const sec of allSecs) {
+        if (isFreeSectionItem(sec)) continue;
+        const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
+        if (arr.includes(k) && sec.waiterId) return String(sec.waiterId);
+      }
+      return '';
     },
     getTablesForWaiter(waiterId) {
       const result = [];
-      getAllConfiguredTables().forEach(t => {
-        const k = normalizeTableId(t);
-        const tObj = window.PhantomState.tables[k];
-        const sec = this.getSectionForTable(k);
-        const effectiveW = (tObj && tObj.waiterId) ? tObj.waiterId : (sec ? sec.waiterId : '');
-        if (effectiveW === waiterId) {
-          result.push({
-            table: k,
-            sectionId: sec ? sec.id : '',
-            sectionName: sec ? sec.name : 'بدون سكشن',
-            isTransferred: Boolean(tObj && tObj.waiterId && sec && tObj.waiterId !== sec.waiterId),
-            transferredFrom: (tObj && tObj.transferredFrom) || '',
-            code: (tObj && tObj.status === 'active') ? tObj.code : '',
-            price: (tObj && tObj.price) || '',
-            status: (tObj && tObj.status) || 'idle'
+      const wObj = (window.PhantomState.waiters || {})[waiterId];
+      const wMode = getWaiterMode(wObj);
+
+      Object.values(window.PhantomState.sections || {}).forEach(sec => {
+        if (!sec || sec.active === false) return;
+        const isFreeSec = isFreeSectionItem(sec);
+        if (String(sec.waiterId || '') === String(waiterId)) {
+          (sec.tables || []).forEach(t => {
+            const k = normalizeTableId(t);
+            if (!k) return;
+            const tObj = (window.PhantomState.tables || {})[k] || {};
+            if (isFreeSec && tObj.sessionMode === 'paid') return;
+            if (!isFreeSec && tObj.sessionMode === 'free' && wMode !== 'free') return;
+            result.push({
+              table: k,
+              sectionId: sec.id,
+              sectionName: sec.name,
+              isFreeSection: isFreeSec,
+              isTransferred: Boolean(tObj.waiterId && tObj.waiterId !== sec.waiterId),
+              transferredFrom: tObj.transferredFrom || '',
+              code: tObj.status === 'active' ? tObj.code : '',
+              price: tObj.price || '',
+              sessionMode: tObj.sessionMode || (isFreeSec ? 'free' : 'paid'),
+              status: tObj.status || 'idle'
+            });
           });
         }
       });
+
+      Object.entries(window.PhantomState.tables || {}).forEach(([key, tObj]) => {
+        const k = normalizeTableId(tObj && tObj.table ? tObj.table : key);
+        if (!k || String(tObj.waiterId || '') !== String(waiterId)) return;
+        if (result.some(item => item.table === k)) return;
+        const sec = this.getSectionForTable(k, tObj.sessionMode === 'free');
+        result.push({
+          table: k,
+          sectionId: sec ? sec.id : '',
+          sectionName: sec ? sec.name : 'بدون سكشن',
+          isFreeSection: sec ? isFreeSectionItem(sec) : false,
+          isTransferred: true,
+          transferredFrom: tObj.transferredFrom || '',
+          code: tObj.status === 'active' ? tObj.code : '',
+          price: tObj.price || '',
+          sessionMode: tObj.sessionMode || 'paid',
+          status: tObj.status || 'idle'
+        });
+      });
+
       return result;
     },
     assignSectionWaiter(sectionId, waiterId, alsoUpdateActiveTables = true, scope = 'today') {
@@ -721,7 +861,7 @@
       if (!sec) return;
       const updatedSec = { ...sec, waiterId };
       window.PhantomState.sections[sectionId] = updatedSec;
-      if (alsoUpdateActiveTables && Array.isArray(sec.tables)) {
+      if (alsoUpdateActiveTables && Array.isArray(sec.tables) && !isFreeSectionItem(sec)) {
         sec.tables.forEach(tId => {
           const k = normalizeTableId(tId);
           const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
@@ -741,17 +881,19 @@
       const cleanTables = [...new Set((newTablesArr || []).map(normalizeTableId).filter(Boolean))].sort(compareTableIds);
       const updatedSec = { ...sec, name: newName.trim() || sec.name, tables: cleanTables };
       window.PhantomState.sections[sectionId] = updatedSec;
-      cleanTables.forEach(tId => {
-        const k = normalizeTableId(tId);
-        const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
-        window.PhantomState.tables[k] = {
-          ...existing,
-          table: k,
-          sectionId,
-          waiterId: existing.manualTransfer && existing.waiterId ? existing.waiterId : updatedSec.waiterId,
-          updatedAt: Date.now()
-        };
-      });
+      if (!isFreeSectionItem(sec)) {
+        cleanTables.forEach(tId => {
+          const k = normalizeTableId(tId);
+          const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
+          window.PhantomState.tables[k] = {
+            ...existing,
+            table: k,
+            sectionId,
+            waiterId: existing.manualTransfer && existing.waiterId ? existing.waiterId : updatedSec.waiterId,
+            updatedAt: Date.now()
+          };
+        });
+      }
       if (scope === 'permanent') persistPermanentSnapshot();
       saveLocal(true);
       fbSyncFullState();
@@ -811,6 +953,8 @@
           code: '',
           activatedBy: '',
           activatedByPin: '',
+          sessionMode: 'paid',
+          isFree: false,
           waiterId: sec ? sec.waiterId : '',
           sectionId: sec ? sec.id : '',
           manualTransfer: false,
@@ -865,6 +1009,7 @@
     'doorOpsCard',
     'tablePricesCard',
     'sectionsCard',
+    'freeSectionsCard',
     'tableManageCard',
     'waiterManageCard',
     'transferCard',
@@ -1000,15 +1145,23 @@
     const priceInput = document.getElementById('tblPrice_' + k);
     const statusSelect = document.getElementById('tblStatus_' + k);
     const codeInput = document.getElementById('tblCode_' + k);
-    const sec = window.PhantomAPI.getSectionForTable(k);
+    const modeSelect = document.getElementById('tblMode_' + k);
+    const sessionMode = modeSelect ? modeSelect.value : 'paid';
+    const isFreeSession = sessionMode === 'free';
+    const sec = window.PhantomAPI.getSectionForTable(k, isFreeSession);
     const prev = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
     const newStatus = statusSelect ? statusSelect.value : (prev.status || 'idle');
+    const targetWaiterId = window.PhantomAPI.getEffectiveWaiterId(k, sessionMode);
+
     const patched = {
       ...prev,
       table: k,
       sectionId: sec ? sec.id : (prev.sectionId || ''),
-      waiterId: window.PhantomAPI.getEffectiveWaiterId(k),
-      price: priceInput ? priceInput.value.trim() : (prev.price || ''),
+      waiterId: targetWaiterId,
+      sessionMode,
+      isFree: isFreeSession,
+      price: isFreeSession ? '0' : (priceInput ? priceInput.value.trim() : (prev.price || '')),
+      tablePrice: isFreeSession ? 0 : (Number(priceInput ? priceInput.value : prev.tablePrice) || 0),
       status: newStatus,
       code: codeInput ? codeInput.value.trim() : (prev.code || ''),
       activatedBy: newStatus === 'active' ? (prev.activatedBy || 'Admin • الأدمن الرئيسي') : '',
@@ -1028,15 +1181,21 @@
       const priceInput = document.getElementById('tblPrice_' + k);
       const statusSelect = document.getElementById('tblStatus_' + k);
       const codeInput = document.getElementById('tblCode_' + k);
-      const sec = window.PhantomAPI.getSectionForTable(k);
+      const modeSelect = document.getElementById('tblMode_' + k);
+      const sessionMode = modeSelect ? modeSelect.value : 'paid';
+      const isFreeSession = sessionMode === 'free';
+      const sec = window.PhantomAPI.getSectionForTable(k, isFreeSession);
       const prev = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
       const newStatus = statusSelect ? statusSelect.value : (prev.status || 'idle');
       window.PhantomState.tables[k] = {
         ...prev,
         table: k,
         sectionId: sec ? sec.id : (prev.sectionId || ''),
-        waiterId: window.PhantomAPI.getEffectiveWaiterId(k),
-        price: priceInput ? priceInput.value.trim() : (prev.price || ''),
+        waiterId: window.PhantomAPI.getEffectiveWaiterId(k, sessionMode),
+        sessionMode,
+        isFree: isFreeSession,
+        price: isFreeSession ? '0' : (priceInput ? priceInput.value.trim() : (prev.price || '')),
+        tablePrice: isFreeSession ? 0 : (Number(priceInput ? priceInput.value : prev.tablePrice) || 0),
         status: newStatus,
         code: codeInput ? codeInput.value.trim() : (prev.code || ''),
         activatedBy: newStatus === 'active' ? (prev.activatedBy || 'Admin • الأدمن الرئيسي') : '',
@@ -1047,7 +1206,7 @@
     saveLocal(true);
     fbSyncFullState();
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
-    alert('تم حفظ أسعار وحالة جميع الطاولات بنجاح.');
+    alert('تم حفظ أسعار وحالة ونوع جميع الطاولات بنجاح.');
   }
 
   function updateRequestStatus(reqId, newStatus) {
@@ -1065,12 +1224,12 @@
     const scope = document.getElementById('newSectionScope').value;
     if (!name) return alert('يرجى إدخال اسم السكشن');
 
-    const nums = Object.values(window.PhantomState.sections).map(s => Number(s.num) || 0);
+    const nums = Object.values(window.PhantomState.sections).filter(s => !isFreeSectionItem(s)).map(s => Number(s.num) || 0);
     const nextNum = (nums.length ? Math.max(...nums) : 0) + 1;
     const id = 'S' + String(nextNum).padStart(2, '0') + '_' + Date.now().toString().slice(-3);
     const tables = parseTableListInput(rawTbls);
 
-    window.PhantomState.sections[id] = { id, num: nextNum, name, tables, waiterId };
+    window.PhantomState.sections[id] = { id, num: nextNum, name, active: true, isFree: false, type: 'regular', tables, waiterId };
     tables.forEach(tId => {
       const k = normalizeTableId(tId);
       window.PhantomState.tables[k] = {
@@ -1089,6 +1248,127 @@
     document.getElementById('newSectionTables').value = '';
     window.onPhantomUpdate();
     alert(scope === 'permanent' ? 'تم إضافة السكشن وحفظه بشكل دائم.' : 'تم إضافة السكشن لليوم فقط.');
+  }
+
+  // ===== دوال سكاشن الفري =====
+  function addFreeSectionUI() {
+    const name = document.getElementById('newFreeSectionName').value.trim();
+    const rawTbls = document.getElementById('newFreeSectionTables').value.trim();
+    const waiterId = document.getElementById('newFreeSectionWaiter').value;
+    const freeSecs = Object.values(window.PhantomState.sections).filter(isFreeSectionItem);
+    const nextNum = freeSecs.reduce((m, s) => Math.max(m, Number(s.num) || 0), 0) + 1;
+    const id = 'FS_' + Date.now().toString().slice(-5);
+    const secName = name || `Free Section ${nextNum}`;
+    const tables = parseTableListInput(rawTbls);
+
+    window.PhantomState.sections[id] = {
+      id,
+      num: nextNum,
+      name: secName,
+      active: true,
+      isFree: true,
+      type: 'free',
+      tables,
+      waiterId
+    };
+    fbSetItem('sections', id, window.PhantomState.sections[id]);
+    saveLocal(true);
+    document.getElementById('newFreeSectionName').value = '';
+    document.getElementById('newFreeSectionTables').value = '';
+    window.onPhantomUpdate();
+  }
+
+  function removeFreeSectionUI(secId) {
+    if (!confirm('إزالة سكشن الفري هذا؟ يمكنك استرجاعه لاحقاً.')) return;
+    const sec = window.PhantomState.sections[secId];
+    if (!sec) return;
+    sec.active = false;
+    fbPatchItem('sections', secId, { active: false });
+    saveLocal(true);
+    window.onPhantomUpdate();
+  }
+
+  function restoreFreeSectionUI(secId) {
+    const def = DEFAULT_ROSTER_SECTIONS[secId];
+    if (def && !window.PhantomState.sections[secId]) {
+      window.PhantomState.sections[secId] = JSON.parse(JSON.stringify(def));
+      fbSetItem('sections', secId, window.PhantomState.sections[secId]);
+    } else if (window.PhantomState.sections[secId]) {
+      window.PhantomState.sections[secId].active = true;
+      fbPatchItem('sections', secId, { active: true });
+    }
+    saveLocal(true);
+    window.onPhantomUpdate();
+  }
+
+  function saveFreeSectionEdit(secId) {
+    const nameInput = document.getElementById('freeSecName_' + secId);
+    const tablesInput = document.getElementById('freeSecTables_' + secId);
+    const sec = window.PhantomState.sections[secId];
+    if (!sec || !nameInput || !tablesInput) return;
+    const cleanTables = parseTableListInput(tablesInput.value);
+    sec.name = nameInput.value.trim() || sec.name;
+    sec.tables = cleanTables;
+    fbPatchItem('sections', secId, { name: sec.name, tables: cleanTables });
+    saveLocal(true);
+    window.onPhantomUpdate();
+    alert('تم حفظ تعديل سكشن الفري.');
+  }
+
+  function onFreeSectionWaiterChange(secId, newWaiterId) {
+    const sec = window.PhantomState.sections[secId];
+    if (!sec) return;
+    sec.waiterId = newWaiterId;
+    fbPatchItem('sections', secId, { waiterId: newWaiterId });
+    saveLocal(true);
+    window.onPhantomUpdate();
+  }
+
+  function rotateFreeSectionsDaily(force = false) {
+    const freeSecs = Object.values(window.PhantomState.sections)
+      .filter(s => s && isFreeSectionItem(s) && s.active !== false)
+      .sort((a,b) => (Number(a.num) || 0) - (Number(b.num) || 0));
+    if (freeSecs.length < 2) return alert('يلزم وجود سكشني فري نشطين على الأقل للتدوير.');
+    if (!force && !confirm('تدوير سكاشن الفري لليوم التالي بحيث ينتقل ويتر كل سكشن إلى السكشن التالي؟')) return;
+
+    const prevWaiters = freeSecs.map(s => s.waiterId || '');
+    freeSecs.forEach((sec, idx) => {
+      const prevIdx = (idx - 1 + freeSecs.length) % freeSecs.length;
+      const nextW = prevWaiters[prevIdx];
+      sec.waiterId = nextW;
+      window.PhantomState.sections[sec.id].waiterId = nextW;
+      fbPatchItem('sections', sec.id, { waiterId: nextW });
+    });
+
+    const nightKey = getCurrentNightKey();
+    window.PhantomState.settings.freeSectionsRotatedNight = nightKey;
+    fbSetSettings({ freeSectionsRotatedNight: nightKey });
+    saveLocal(true);
+    window.onPhantomUpdate();
+    if (force) alert('تم تدوير سكاشن الفري بنجاح!');
+  }
+
+  function toggleWaiterMode(waiterId) {
+    const w = window.PhantomState.waiters[waiterId];
+    if (!w) return;
+    const nextMode = getWaiterMode(w) === 'free' ? 'regular' : 'free';
+    const updated = {
+      ...w,
+      mode: nextMode,
+      type: nextMode,
+      isFree: nextMode === 'free'
+    };
+    window.PhantomAPI.setWaiter(waiterId, updated);
+  }
+
+  function getCurrentNightKey() {
+    const now = new Date();
+    const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+    const uae = new Date(utc + (3600000 * 4));
+    const mins = uae.getHours() * 60 + uae.getMinutes();
+    const shift = new Date(uae.getTime());
+    if (mins < 210) shift.setDate(shift.getDate() - 1);
+    return `${shift.getFullYear()}-${String(shift.getMonth() + 1).padStart(2, '0')}-${String(shift.getDate()).padStart(2, '0')}`;
   }
 
   function saveSectionEdit(secId) {
@@ -1118,21 +1398,28 @@
     if (!tId) return alert('يرجى إدخال رقم أو رمز طاولة صحيح');
     if (!secId) return alert('يرجى اختيار السكشن');
 
-    Object.values(window.PhantomState.sections).forEach(s => {
-      if (Array.isArray(s.tables)) {
-        s.tables = s.tables.map(normalizeTableId).filter(x => x !== tId);
-      }
-    });
-
     const targetSec = window.PhantomState.sections[secId];
+    if (!targetSec) return;
+    const isFreeSec = isFreeSectionItem(targetSec);
+
+    if (!isFreeSec) {
+      Object.values(window.PhantomState.sections).forEach(s => {
+        if (!isFreeSectionItem(s) && Array.isArray(s.tables)) {
+          s.tables = s.tables.map(normalizeTableId).filter(x => x !== tId);
+        }
+      });
+    }
+
     targetSec.tables = [...new Set([...(targetSec.tables || []).map(normalizeTableId), tId])].sort(compareTableIds);
-    window.PhantomState.tables[tId] = {
-      ...(window.PhantomState.tables[tId] || { table: tId, status: 'idle', price: '' }),
-      table: tId,
-      sectionId: secId,
-      waiterId: targetSec.waiterId,
-      updatedAt: Date.now()
-    };
+    if (!isFreeSec) {
+      window.PhantomState.tables[tId] = {
+        ...(window.PhantomState.tables[tId] || { table: tId, status: 'idle', price: '' }),
+        table: tId,
+        sectionId: secId,
+        waiterId: targetSec.waiterId,
+        updatedAt: Date.now()
+      };
+    }
 
     if (scope === 'permanent') persistPermanentSnapshot();
     saveLocal(true);
@@ -1144,16 +1431,28 @@
 
   function removeTableFromSystem() {
     const tId = normalizeTableId(document.getElementById('manageTableNumber').value);
+    const secId = document.getElementById('manageTableSection').value;
     const scope = document.getElementById('manageTableScope').value;
     if (!tId) return alert('يرجى إدخال رقم أو رمز الطاولة المراد إزالتها');
 
-    Object.values(window.PhantomState.sections).forEach(s => {
-      if (Array.isArray(s.tables)) {
-        s.tables = s.tables.map(normalizeTableId).filter(x => x !== tId);
-      }
-    });
-    delete window.PhantomState.tables[tId];
-    fbRemoveItem('tables', tId);
+    if (secId && window.PhantomState.sections[secId]) {
+      const s = window.PhantomState.sections[secId];
+      s.tables = (s.tables || []).map(normalizeTableId).filter(x => x !== tId);
+    } else {
+      Object.values(window.PhantomState.sections).forEach(s => {
+        if (Array.isArray(s.tables)) {
+          s.tables = s.tables.map(normalizeTableId).filter(x => x !== tId);
+        }
+      });
+    }
+
+    const stillInAny = Object.values(window.PhantomState.sections).some(s =>
+      s && s.active !== false && Array.isArray(s.tables) && s.tables.map(normalizeTableId).includes(tId)
+    );
+    if (!stillInAny) {
+      delete window.PhantomState.tables[tId];
+      fbRemoveItem('tables', tId);
+    }
 
     if (scope === 'permanent') persistPermanentSnapshot();
     saveLocal(true);
@@ -1165,12 +1464,13 @@
 
   function addNewWaiter() {
     const name = document.getElementById('newWaiterName').value.trim();
+    const mode = document.getElementById('newWaiterMode').value || 'regular';
     const secId = document.getElementById('newWaiterSection').value;
     if (!name) return alert('يرجى إدخال اسم الويتر');
 
     const idx = Object.keys(window.PhantomState.waiters).length + 1;
-    const id = 'W' + idx + '_' + Date.now().toString().slice(-3);
-    const waiterObj = { id, name, active: true };
+    const id = (mode === 'free' ? 'FW' : 'W') + idx + '_' + Date.now().toString().slice(-3);
+    const waiterObj = { id, name, active: true, mode, type: mode, isFree: mode === 'free' };
     window.PhantomState.waiters[id] = waiterObj;
 
     if (secId && window.PhantomState.sections[secId]) {
@@ -1181,7 +1481,7 @@
       window.onPhantomUpdate();
     }
     document.getElementById('newWaiterName').value = '';
-    alert(`تمت إضافة الويتر ${name} بنجاح.`);
+    alert(`تمت إضافة الويتر ${name} (${mode === 'free' ? 'فري' : 'عادي'}) بنجاح.`);
   }
 
   function deleteSelectedWaiter() {
@@ -1190,7 +1490,7 @@
     const wObj = window.PhantomState.waiters[wId];
     const remaining = Object.keys(window.PhantomState.waiters).filter(k => k !== wId);
     if (remaining.length === 0) return alert('يجب بقاء ويتر واحد على الأقل في النظام.');
-    if (!confirm(`هل أنت متأكد من إزالة الويتر (${wObj ? wObj.name : wId})؟ سيتم نقل سكاشنه وطاولاته لويتر آخر تلقائياً.`)) return;
+    if (!confirm(`هل أنت متأكد من إزالة الويتر (${wObj ? wObj.name : wId})؟`)) return;
 
     const fallbackWaiter = remaining[0];
     Object.values(window.PhantomState.sections).forEach(sec => {
@@ -1247,8 +1547,8 @@
   }
 
   function rotateSectionsDaily() {
-    if (!confirm('سيتم تدوير جميع السكاشن بحيث ينتقل ويتر كل سكشن إلى السكشن التالي لهذا اليوم. هل تريد المتابعة؟')) return;
-    const secs = Object.values(window.PhantomState.sections).sort((a,b) => Number(a.num) - Number(b.num));
+    if (!confirm('سيتم تدوير جميع السكاشن العادية بحيث ينتقل ويتر كل سكشن إلى السكشن التالي لهذا اليوم. هل تريد المتابعة؟')) return;
+    const secs = Object.values(window.PhantomState.sections).filter(s => s && s.active !== false && !isFreeSectionItem(s)).sort((a,b) => Number(a.num) - Number(b.num));
     if (secs.length < 2) return;
     const currentWaiters = secs.map(s => s.waiterId);
     secs.forEach((sec, idx) => {
@@ -1266,11 +1566,11 @@
     saveLocal(true);
     fbSyncFullState();
     window.onPhantomUpdate();
-    alert('تم تدوير السكاشن بنجاح لليوم الجديد!');
+    alert('تم تدوير السكاشن العادية بنجاح لليوم الجديد!');
   }
 
   function resetToExactRoster() {
-    if (confirm('استعادة توزيع السكاشن والويترية حسب الجدول الأساسي؟')) {
+    if (confirm('استعادة توزيع السكاشن والويترية (العادي والفري) حسب الجدول الأساسي؟')) {
       window.PhantomAPI.restoreDefaultRoster();
       alert('تمت استعادة التوزيع الأساسي بنجاح.');
     }
@@ -1301,6 +1601,7 @@
   }
 
   window.onPhantomUpdate = function() {
+    ensureDefaultFreeSectionsPresent();
     const s = window.PhantomState.settings;
     document.getElementById('forceModeSelect').value = s.forceMode || 'auto';
     document.getElementById('newAdminPin').value = s.adminPin || '0000';
@@ -1315,12 +1616,13 @@
 
     const allWaiters = Object.values(window.PhantomState.waiters);
     const activeWaiters = allWaiters.filter(w => w.active);
-    const sortedSections = Object.values(window.PhantomState.sections).sort((a,b) => Number(a.num) - Number(b.num));
+    const allActiveSections = Object.values(window.PhantomState.sections).filter(sec => sec && sec.active !== false);
+    const sortedSections = allActiveSections.filter(sec => !isFreeSectionItem(sec)).sort((a,b) => Number(a.num) - Number(b.num));
+    const sortedFreeSections = allActiveSections.filter(sec => isFreeSectionItem(sec)).sort((a,b) => Number(a.num) - Number(b.num));
     const allTables = window.PhantomAPI.getAllTables();
     const greetingsArr = Object.values(window.PhantomState.greetings || {}).sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
     const reqs = Object.values(window.PhantomState.requests || {}).sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-    // تحديث عدادات التبويبات الثلاثة
     const cGr = document.getElementById('tabCount_greetings');
     const cTb = document.getElementById('tabCount_tables');
     const cRq = document.getElementById('tabCount_requests');
@@ -1328,7 +1630,6 @@
     if (cTb) cTb.innerText = allTables.length;
     if (cRq) cRq.innerText = reqs.filter(r => r.status === 'pending').length;
 
-    // قائمة أسماء وأكواد صفحة الإدارة
     const opsListEl = document.getElementById('adminDoorOperatorsList');
     const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
     if (opsListEl) {
@@ -1340,7 +1641,6 @@
       `).join('');
     }
 
-    // 1. قائمة التحيات (في قسم التحيات)
     const grList = document.getElementById('adminGreetingsList');
     if (grList) {
       grList.innerHTML = greetingsArr.length ? '' : '<div style="color:#71717a; font-size:13px;">لا توجد تحيات حالياً.</div>';
@@ -1360,7 +1660,6 @@
       });
     }
 
-    // 2. شبكة أسعار وحالة الطاولات + البحث + اسم وكود من فتحها
     const searchInput = document.getElementById('adminTableSearchInput');
     const searchQuery = normalizeTableId(searchInput ? searchInput.value : '');
     const filteredTables = searchQuery
@@ -1375,9 +1674,10 @@
       }
       filteredTables.forEach(tId => {
         const k = normalizeTableId(tId);
-        const tObj = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '', code: '' };
-        const sec = window.PhantomAPI.getSectionForTable(k);
-        const wId = window.PhantomAPI.getEffectiveWaiterId(k);
+        const tObj = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '', code: '', sessionMode: 'paid' };
+        const sMode = tObj.sessionMode === 'free' || tObj.isFree === true ? 'free' : 'paid';
+        const sec = window.PhantomAPI.getSectionForTable(k, sMode === 'free');
+        const wId = window.PhantomAPI.getEffectiveWaiterId(k, sMode);
         const wName = (window.PhantomState.waiters[wId] || {}).name || '—';
         const isActive = tObj.status === 'active';
         const openerHtml = isActive && (tObj.activatedBy || tObj.activatedByPin)
@@ -1391,9 +1691,18 @@
               <span style="font-size:11px; color:#a1a1aa;">${sec ? sec.name : ''} • ${wName}</span>
             </div>
             ${openerHtml}
-            <div>
-              <label style="font-size:11px; color:#a1a1aa;">السعر (AED)</label>
-              <input id="tblPrice_${k}" type="text" value="${tObj.price || tObj.tablePrice || ''}" placeholder="مثال: 1500" style="padding:6px 9px; font-size:13px;">
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
+              <div>
+                <label style="font-size:11px; color:#a1a1aa;">نوع الجلسة</label>
+                <select id="tblMode_${k}" style="padding:6px 6px; font-size:12px;">
+                  <option value="paid" ${sMode === 'paid' ? 'selected' : ''}>بسعر • Paid</option>
+                  <option value="free" ${sMode === 'free' ? 'selected' : ''}>فري • Free</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:11px; color:#a1a1aa;">السعر (AED)</label>
+                <input id="tblPrice_${k}" type="text" value="${sMode === 'free' ? '0' : (tObj.price || tObj.tablePrice || '')}" placeholder="0" style="padding:6px 9px; font-size:13px;">
+              </div>
             </div>
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
               <div>
@@ -1422,12 +1731,60 @@
       if (prev && el.querySelector(`option[value="${prev}"]`)) el.value = prev;
     };
 
-    fillSelect('targetWaiterSelect', activeWaiters.map(w => ({ value: w.id, label: w.name })), true);
+    fillSelect('targetWaiterSelect', activeWaiters.map(w => ({ value: w.id, label: `${w.name} (${getWaiterMode(w) === 'free' ? 'فري' : 'عادي'})` })), true);
     fillSelect('newSectionWaiter', activeWaiters.map(w => ({ value: w.id, label: w.name })), true);
-    fillSelect('newWaiterSection', [{ value: '', label: '-- بدون سكشن الآن --' }, ...sortedSections.map(sec => ({ value: sec.id, label: sec.name }))], true);
+    fillSelect('newFreeSectionWaiter', activeWaiters.map(w => ({ value: w.id, label: w.name })), true);
+    fillSelect('newWaiterSection', [{ value: '', label: '-- بدون سكشن الآن --' }, ...allActiveSections.map(sec => ({ value: sec.id, label: sec.name }))], true);
     fillSelect('removeWaiterSelect', allWaiters.map(w => ({ value: w.id, label: w.name })), true);
-    fillSelect('manageTableSection', sortedSections.map(sec => ({ value: sec.id, label: sec.name })), true);
+    fillSelect('manageTableSection', allActiveSections.map(sec => ({ value: sec.id, label: sec.name })), true);
 
+    // شريط استرجاع سكاشن الفري المحذوفة
+    const restoreBar = document.getElementById('restoreFreeSectionsBar');
+    if (restoreBar) {
+      const inactiveFree = Object.values(window.PhantomState.sections).filter(s => s && isFreeSectionItem(s) && s.active === false);
+      const missingDefaultFree = ['FS01','FS02','FS03','FS04','FS05'].filter(id => !window.PhantomState.sections[id]);
+      const items = [
+        ...inactiveFree.map(s => ({ id: s.id, label: `↩ استرجاع ${s.name}` })),
+        ...missingDefaultFree.map(id => ({ id, label: `↩ استرجاع ${DEFAULT_ROSTER_SECTIONS[id].name}` }))
+      ];
+      restoreBar.innerHTML = items.map(it => `<button class="btn btn-dark btn-sm" onclick="restoreFreeSectionUI('${it.id}')">${it.label}</button>`).join('');
+    }
+
+    // شبكة سكاشن الفري (1-5)
+    const freeGrid = document.getElementById('freeSectionsRosterGrid');
+    if (freeGrid) {
+      freeGrid.innerHTML = '';
+      sortedFreeSections.forEach(sec => {
+        const wOpts = activeWaiters.map(w =>
+          `<option value="${w.id}" ${sec.waiterId === w.id ? 'selected' : ''}>${w.name} (${getWaiterMode(w) === 'free' ? 'فري' : 'عادي'})</option>`
+        ).join('');
+        const chipsHtml = (sec.tables || []).map(tId => {
+          const cleanK = normalizeTableId(tId);
+          return `<span class="table-chip">#${cleanK} <span style="color:#38bdf8; font-size:10px;">FREE</span><button class="chip-del" onclick="removeTableFromSectionChip('${sec.id}', '${cleanK}')">×</button></span>`;
+        }).join('');
+
+        freeGrid.innerHTML += `
+          <div style="background:#0d0d11; border:1px solid #1d4ed8; border-radius:14px; padding:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+              <input id="freeSecName_${sec.id}" type="text" value="${sec.name}" style="font-weight:800; color:#38bdf8; padding:7px 10px;">
+              <button class="btn btn-danger btn-sm" onclick="removeFreeSectionUI('${sec.id}')">🗑 إزالة</button>
+            </div>
+            <div style="margin-bottom:8px;">
+              <label style="font-size:12px; color:#a1a1aa;">ويتر الفري المسؤول عن السكشن:</label>
+              <select onchange="onFreeSectionWaiterChange('${sec.id}', this.value)">${wOpts}</select>
+            </div>
+            <div style="margin-bottom:8px;">
+              <label style="font-size:12px; color:#a1a1aa;">طاولات سكشن الفري:</label>
+              <input id="freeSecTables_${sec.id}" type="text" value="${(sec.tables || []).join(', ')}" style="padding:7px 10px; font-size:13px;">
+            </div>
+            <button class="btn btn-dark btn-sm" style="width:100%; margin-bottom:8px; border-color:#38bdf8; color:#38bdf8;" onclick="saveFreeSectionEdit('${sec.id}')">💾 حفظ سكشن الفري</button>
+            <div style="font-size:12px; color:#a1a1aa; margin-bottom:4px;">الطاولات (${(sec.tables||[]).length}):</div>
+            <div>${chipsHtml || '<span style="color:#71717a; font-size:12px;">لا توجد طاولات</span>'}</div>
+          </div>`;
+      });
+    }
+
+    // شبكة السكاشن العادية
     const secGrid = document.getElementById('sectionsRosterGrid');
     secGrid.innerHTML = '';
     sortedSections.forEach(sec => {
@@ -1474,26 +1831,31 @@
     const wList = document.getElementById('waitersList');
     wList.innerHTML = '';
     allWaiters.forEach(w => {
+      const mode = getWaiterMode(w);
+      const isFreeW = mode === 'free';
       const wTables = window.PhantomAPI.getTablesForWaiter(w.id).map(x => '#' + x.table).join('، ');
       wList.innerHTML += `
         <div style="background:#0d0d11; padding:10px; border-radius:10px; border:1px solid #27272f;">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <div>
               <strong style="color:#d4af37;">${w.name}</strong>
+              <span class="badge" style="background:${isFreeW ? '#0c4a6e' : '#27272f'}; color:${isFreeW ? '#7dd3fc' : '#e4e4e7'}; margin-right:6px;">${isFreeW ? 'فري • Free' : 'عادي • Regular'}</span>
               <span style="font-size:12px; color:${w.active ? '#22c55e' : '#ef4444'}; margin-right:6px;">(${w.active ? 'نشط' : 'موقوف'})</span>
             </div>
-            <button class="btn btn-dark" style="padding:5px 10px; font-size:12px;" onclick="toggleWaiter('${w.id}')">${w.active ? 'إيقاف' : 'تفعيل'}</button>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-info btn-sm" onclick="toggleWaiterMode('${w.id}')">⇄ تبديل (${isFreeW ? 'لعادي' : 'لفري'})</button>
+              <button class="btn btn-dark btn-sm" onclick="toggleWaiter('${w.id}')">${w.active ? 'إيقاف' : 'تفعيل'}</button>
+            </div>
           </div>
           <div style="font-size:12px; color:#a1a1aa; margin-top:4px;">طاولاته: <span style="color:#fff;">${wTables || 'لا يوجد'}</span></div>
         </div>`;
     });
 
-    // 3. قائمة طلبات الزبائن (في قسم طلبات الزبائن)
     const rList = document.getElementById('liveRequestsList');
     rList.innerHTML = '';
     reqs.forEach(r => {
       const wName = (window.PhantomState.waiters[r.waiterId] || {}).name || r.waiterId;
-      const sec = window.PhantomAPI.getSectionForTable(r.table);
+      const sec = window.PhantomAPI.getSectionForTable(r.table, r.sessionMode === 'free');
       rList.innerHTML += `
         <div style="background:#0d0d11; padding:10px; border-radius:10px; border-right:4px solid ${r.status === 'pending' ? '#ef4444' : '#22c55e'};">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px;">
