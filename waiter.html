@@ -114,6 +114,23 @@
   const fbRoomRef = fbDb.ref('phantom_club_state');
   const bc = new BroadcastChannel(PHANTOM_ROOM);
 
+  function normalizeTableId(raw) {
+    return String(raw == null ? '' : raw).trim().toUpperCase();
+  }
+
+  function compareTableIds(a, b) {
+    const ka = normalizeTableId(a);
+    const kb = normalizeTableId(b);
+    const na = Number(ka);
+    const nb = Number(kb);
+    const aIsNum = !isNaN(na) && String(na) === ka;
+    const bIsNum = !isNaN(nb) && String(nb) === kb;
+    if (aIsNum && bIsNum) return na - nb;
+    if (aIsNum && !bIsNum) return -1;
+    if (!aIsNum && bIsNum) return 1;
+    return ka.localeCompare(kb, 'en', { numeric: true });
+  }
+
   const BILINGUAL_WAITER_NAMES = {
     'W1': 'Amira • أميرة',
     'W2': 'Hussen • حسين',
@@ -126,21 +143,34 @@
     'W9': 'Haidar • حيدر',
     'W10': 'Rita • ريتا',
     'W11': 'Somar • سومر',
-    'W12': 'Karim • كريم'
+    'W12': 'Karim • كريم',
+    'F_W1': 'Abeba • أبيبا (Free)',
+    'F_W2': 'Zinat • زينات (Free)',
+    'F_W3': 'Abel • أبل (Free)',
+    'F_W4': 'Mahi • ماهي (Free)',
+    'F_W5': 'Salam • سلام (Free)'
   };
 
   function formatWaiterLabel(wId, fallbackName = '') {
-    if (BILINGUAL_WAITER_NAMES[wId]) return BILINGUAL_WAITER_NAMES[wId];
-    const wObj = (window.PhantomState.waiters || {})[wId];
-    return (wObj && wObj.name) ? wObj.name : (fallbackName || wId || '---');
+    const key = String(wId || '');
+    if (BILINGUAL_WAITER_NAMES[key]) return BILINGUAL_WAITER_NAMES[key];
+    const wObj = (window.PhantomState.waiters || {})[key];
+    return (wObj && wObj.name) ? wObj.name : (fallbackName || key || '---');
   }
 
   function getAllConfiguredTables() {
     const set = new Set();
     Object.values(window.PhantomState.sections || {}).forEach(sec => {
-      (sec.tables || []).forEach(t => set.add(Number(t)));
+      (sec.tables || []).forEach(t => {
+        const k = normalizeTableId(t);
+        if (k) set.add(k);
+      });
     });
-    return [...set].sort((a,b) => a - b);
+    Object.entries(window.PhantomState.tables || {}).forEach(([key, tObj]) => {
+      const k = normalizeTableId(tObj && tObj.table ? tObj.table : key);
+      if (k) set.add(k);
+    });
+    return [...set].sort(compareTableIds);
   }
 
   window.PhantomState = {
@@ -194,35 +224,39 @@
   });
 
   window.PhantomAPI = {
-    getSectionForTable(tableNum) {
-      const num = Number(tableNum);
+    getSectionForTable(tableId) {
+      const target = normalizeTableId(tableId);
+      if (!target) return null;
       for (const sec of Object.values(window.PhantomState.sections || {})) {
-        const arr = Array.isArray(sec.tables) ? sec.tables.map(Number) : [];
-        if (arr.includes(num)) return sec;
+        const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
+        if (arr.includes(target)) return sec;
       }
       return null;
     },
-    getEffectiveWaiterId(tableNum) {
-      const k = String(tableNum);
-      const tObj = window.PhantomState.tables[k];
-      if (tObj && tObj.waiterId) return tObj.waiterId;
-      const sec = this.getSectionForTable(Number(tableNum));
-      return sec ? sec.waiterId : '';
+    getEffectiveWaiterId(tableId) {
+      const k = normalizeTableId(tableId);
+      if (!k) return '';
+      const tObj = (window.PhantomState.tables || {})[k];
+      if (tObj && tObj.waiterId) return String(tObj.waiterId);
+      const sec = this.getSectionForTable(k);
+      return sec ? String(sec.waiterId || '') : '';
     },
-    getTablePrice(tableNum) {
-      const tObj = window.PhantomState.tables[String(tableNum)];
+    getTablePrice(tableId) {
+      const k = normalizeTableId(tableId);
+      const tObj = (window.PhantomState.tables || {})[k];
       return (tObj && Number(tObj.tablePrice) > 0) ? Number(tObj.tablePrice) : 0;
     },
     getTablesForWaiter(waiterId) {
+      const wId = String(waiterId || '');
       const result = [];
-      getAllConfiguredTables().forEach(t => {
-        const k = String(t);
-        const tObj = window.PhantomState.tables[k];
-        const sec = this.getSectionForTable(t);
-        const effectiveW = (tObj && tObj.waiterId) ? tObj.waiterId : (sec ? sec.waiterId : '');
-        if (effectiveW === waiterId) {
+      getAllConfiguredTables().forEach(tId => {
+        const k = normalizeTableId(tId);
+        const tObj = (window.PhantomState.tables || {})[k];
+        const sec = this.getSectionForTable(k);
+        const effectiveW = (tObj && tObj.waiterId) ? String(tObj.waiterId) : (sec ? String(sec.waiterId || '') : '');
+        if (effectiveW === wId) {
           result.push({
-            table: t,
+            table: k,
             sectionId: sec ? sec.id : '',
             sectionName: sec ? sec.name : 'No Section • بدون سكشن',
             tablePrice: (tObj && Number(tObj.tablePrice) > 0) ? Number(tObj.tablePrice) : 0,
@@ -398,7 +432,8 @@
 
   function acknowledgeAllPending() {
     Object.values(window.PhantomState.requests).forEach(r => {
-      if (r.waiterId === assignedWaiterId && r.status === 'pending') {
+      const effW = window.PhantomAPI.getEffectiveWaiterId(r.table) || r.waiterId;
+      if (effW === assignedWaiterId && r.status === 'pending') {
         window.PhantomAPI.updateRequest(r.id, { status: 'done' });
       }
     });
@@ -408,10 +443,11 @@
   function forwardGreetingToScreen(reqId) {
     const r = window.PhantomState.requests[reqId];
     if (!r) return;
+    const cleanTbl = normalizeTableId(r.table);
     window.PhantomAPI.updateRequest(reqId, { status: 'done', forwarded: true });
     window.PhantomAPI.addGreeting({
       id: 'GR_' + Date.now(),
-      table: r.table,
+      table: cleanTbl,
       text: r.text,
       waiterId: assignedWaiterId,
       status: 'approved',
@@ -424,10 +460,10 @@
   function sendDirectGreetingToScreen() {
     const tableSel = document.getElementById('directGreetingTableSelect');
     const inputEl = document.getElementById('directGreetingInput');
-    const tableNum = Number(tableSel.value);
+    const tableId = normalizeTableId(tableSel.value);
     const text = (inputEl.value || '').trim();
 
-    if (!tableNum) {
+    if (!tableId) {
       alert('اختر الطاولة أولاً • Please select a table');
       return;
     }
@@ -439,7 +475,7 @@
 
     window.PhantomAPI.addGreeting({
       id: 'GR_' + Date.now(),
-      table: tableNum,
+      table: tableId,
       text: text,
       waiterId: assignedWaiterId,
       source: 'waiter_direct',
@@ -449,22 +485,23 @@
     });
 
     inputEl.value = '';
-    alert(`تم إرسال التحية لطاولة #${tableNum} إلى الشاشة • Greeting Sent to Screen!`);
+    alert(`تم إرسال التحية لطاولة #${tableId} إلى الشاشة • Greeting Sent to Screen!`);
   }
 
   function sendDelayAlertToScreen(reqId) {
     const r = window.PhantomState.requests[reqId];
     if (!r) return;
+    const cleanTbl = normalizeTableId(r.table);
     const wLabel = formatWaiterLabel(assignedWaiterId);
     const alertId = 'ALERT_DELAY_' + Date.now();
     window.PhantomAPI.sendGreetingDelayAlert({
       id: alertId,
       reqId: r.id,
-      table: r.table,
+      table: cleanTbl,
       greetingText: r.text,
       waiterId: assignedWaiterId,
       waiterName: wLabel,
-      message: `تنبيه: تأخر عرض تحية طاولة #${r.table} (${r.text}) • Delayed Greeting Alert for Table #${r.table} from ${wLabel}`,
+      message: `تنبيه: تأخر عرض تحية طاولة #${cleanTbl} (${r.text}) • Delayed Greeting Alert for Table #${cleanTbl} from ${wLabel}`,
       status: 'active',
       createdAt: Date.now(),
       timeStr: window.PhantomAPI.getUAETimeString()
@@ -495,9 +532,17 @@
     const activeWaiters = Object.values(window.PhantomState.waiters || {}).filter(w => w.active);
     const prevSel = sel.value;
     sel.innerHTML = '';
-    activeWaiters.forEach(w => {
-      sel.innerHTML += `<option value="${w.id}">${formatWaiterLabel(w.id, w.name)}</option>`;
-    });
+
+    if (activeWaiters.length > 0) {
+      activeWaiters.forEach(w => {
+        sel.innerHTML += `<option value="${w.id}">${formatWaiterLabel(w.id, w.name)}</option>`;
+      });
+    } else {
+      Object.keys(BILINGUAL_WAITER_NAMES).forEach(wId => {
+        sel.innerHTML += `<option value="${wId}">${formatWaiterLabel(wId)}</option>`;
+      });
+    }
+
     if (prevSel && sel.querySelector(`option[value="${prevSel}"]`)) sel.value = prevSel;
 
     if (!assignedWaiterId) {
@@ -510,7 +555,7 @@
     document.getElementById('kioskScreen').style.display = 'block';
     document.getElementById('currentWaiterTitle').innerText = formatWaiterLabel(assignedWaiterId);
 
-    const mySecs = Object.values(window.PhantomState.sections || {}).filter(s => s.waiterId === assignedWaiterId).map(s => s.name);
+    const mySecs = Object.values(window.PhantomState.sections || {}).filter(s => String(s.waiterId || '') === String(assignedWaiterId)).map(s => s.name);
     document.getElementById('currentSectionSubtitle').innerText = mySecs.length > 0
       ? 'السكشن • Section: ' + mySecs.join('، ')
       : 'طاولات مخصصة • Assigned Tables';
@@ -518,6 +563,10 @@
     const myTablesEl = document.getElementById('myTablesList');
     myTablesEl.innerHTML = '';
     const myTables = window.PhantomAPI.getTablesForWaiter(assignedWaiterId);
+
+    if (myTables.length === 0) {
+      myTablesEl.innerHTML = '<div style="font-size:12px; color:#71717a; text-align:center; padding:8px;">لا توجد طاولات مسندة حالياً • No Tables Assigned</div>';
+    }
 
     myTables.forEach(item => {
       const badge = item.status === 'active'
@@ -538,23 +587,24 @@
 
     const directTableSel = document.getElementById('directGreetingTableSelect');
     if (directTableSel) {
-      const prevTableVal = directTableSel.value;
-      const myTableNums = new Set(myTables.map(t => Number(t.table)));
+      const prevTableVal = normalizeTableId(directTableSel.value);
+      const myTableSet = new Set(myTables.map(t => normalizeTableId(t.table)));
       const allTables = getAllConfiguredTables();
       const orderedTables = [
-        ...myTables.map(t => Number(t.table)),
-        ...allTables.filter(t => !myTableNums.has(Number(t)))
+        ...myTables.map(t => normalizeTableId(t.table)),
+        ...allTables.filter(t => !myTableSet.has(normalizeTableId(t)))
       ];
 
       directTableSel.innerHTML = '';
       if (orderedTables.length === 0) {
         directTableSel.innerHTML = '<option value="">لا توجد طاولات مضافة • No Tables Configured</option>';
       } else {
-        orderedTables.forEach(tNum => {
-          const tObj = (window.PhantomState.tables || {})[String(tNum)] || {};
-          const tag = myTableNums.has(Number(tNum)) ? 'طاولتي • My Table' : 'طاولة أخرى • Other';
+        orderedTables.forEach(tId => {
+          const k = normalizeTableId(tId);
+          const tObj = (window.PhantomState.tables || {})[k] || {};
+          const tag = myTableSet.has(k) ? 'طاولتي • My Table' : 'طاولة أخرى • Other';
           const statusTxt = tObj.status === 'active' ? 'مفعّلة • Active' : 'فارغة • Idle';
-          directTableSel.innerHTML += `<option value="${tNum}">طاولة #${tNum} (${tag} — ${statusTxt})</option>`;
+          directTableSel.innerHTML += `<option value="${k}">طاولة #${k} (${tag} — ${statusTxt})</option>`;
         });
         if (prevTableVal && directTableSel.querySelector(`option[value="${prevTableVal}"]`)) {
           directTableSel.value = prevTableVal;
@@ -563,15 +613,18 @@
     }
 
     const myReqs = Object.values(window.PhantomState.requests || {})
-      .filter(r => r.waiterId === assignedWaiterId && r.status !== 'expired')
-      .sort((a,b) => b.createdAt - a.createdAt);
+      .filter(r => {
+        const effW = window.PhantomAPI.getEffectiveWaiterId(r.table) || String(r.waiterId || '');
+        return effW === String(assignedWaiterId) && r.status !== 'expired';
+      })
+      .sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
 
     const pendingReqs = myReqs.filter(r => r.status === 'pending');
     pendingReqs.forEach(r => {
       if (!notifiedRequestIds.has(r.id)) {
         notifiedRequestIds.add(r.id);
         triggerSystemNotification(
-          `Phantom Club • طاولة #${r.table}`,
+          `Phantom Club • طاولة #${normalizeTableId(r.table)}`,
           formatRequestLine(r),
           `req_${r.id}`
         );
@@ -583,14 +636,15 @@
     if (pendingReqs.length > 0) {
       alarmBanner.style.display = 'block';
       const latest = pendingReqs[0];
-      const pVal = window.PhantomAPI.getTablePrice(latest.table);
+      const latestTbl = normalizeTableId(latest.table);
+      const pVal = window.PhantomAPI.getTablePrice(latestTbl);
       const pTxt = pVal > 0 ? ` • ${pVal} AED` : '';
       const reqDesc = latest.type === 'table_activated'
         ? 'تفعيل طاولة بالكود • Table Activated'
         : (latest.type === 'call'
           ? 'استدعاء ويتر • Call Waiter'
           : (latest.type === 'greeting' ? `تحية • Greeting: ${latest.text}` : `طلب • Order: ${latest.text}`));
-      document.getElementById('alarmDetails').innerText = `طاولة #${latest.table} • Table #${latest.table}${pTxt} — ${reqDesc}`;
+      document.getElementById('alarmDetails').innerText = `طاولة #${latestTbl} • Table #${latestTbl}${pTxt} — ${reqDesc}`;
       startDangerAlarm();
     } else {
       alarmBanner.style.display = 'none';
@@ -604,9 +658,10 @@
     }
 
     myReqs.forEach(r => {
+      const cleanTbl = normalizeTableId(r.table);
       const isPending = r.status === 'pending';
       const isActivated = r.type === 'table_activated';
-      const pVal = window.PhantomAPI.getTablePrice(r.table);
+      const pVal = window.PhantomAPI.getTablePrice(cleanTbl);
       const pBadge = pVal > 0 ? `<span class="badge" style="background:#241f10; color:#d4af37; border:1px solid #d4af37;">${pVal} AED</span>` : '';
       let actionBtns = '';
 
@@ -630,7 +685,7 @@
         <div class="card" style="border-color:${borderColor}; background:${cardBg};">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
             <div style="display:flex; align-items:center; gap:8px;">
-              <span style="font-size:18px; font-weight:900; color:#d4af37;">طاولة #${r.table} • Table #${r.table}</span>
+              <span style="font-size:18px; font-weight:900; color:#d4af37;">طاولة #${cleanTbl} • Table #${cleanTbl}</span>
               ${pBadge}
             </div>
             <span style="font-size:12px; color:#a1a1aa;">${r.timeStr || ''}</span>
