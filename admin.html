@@ -41,8 +41,9 @@
     .tab-panel { display:none; }
     .tab-panel.active { display:block; }
 
-    .price-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap:10px; margin-top:12px; }
+    .price-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap:10px; margin-top:12px; }
     .price-item { background:#0d0d11; border:1px solid #27272f; border-radius:12px; padding:10px; display:flex; flex-direction:column; gap:8px; }
+    .opener-tag { background:#102619; border:1px solid #16a34a; color:#86efac; border-radius:8px; padding:4px 8px; font-size:11px; font-weight:700; }
   </style>
   <title>Phantom Club | الإدارة والسكاشن (1-12)</title>
 </head>
@@ -52,7 +53,7 @@
   <div class="card" style="text-align:center;">
     <h1 class="gold" style="margin:0 0 8px;">PHANTOM CLUB</h1>
     <p style="color:#a1a1aa; margin:0 0 20px;">لوحة الإدارة الرئيسية والسكاشن (1–12)</p>
-    <input type="password" id="pinInput" placeholder="أدخل رمز الإدارة (الافتراضي 0000)" style="text-align:center; font-size:20px; letter-spacing:6px; margin-bottom:14px;">
+    <input type="password" id="pinInput" placeholder="أدخل رمز الإدارة (الافتراضي 0000)" style="text-align:center; font-size:20px; letter-spacing:6px; margin-bottom:14px;" onkeydown="if(event.key==='Enter') checkLogin()">
     <button class="btn btn-primary" style="width:100%;" onclick="checkLogin()">دخول الإدارة</button>
   </div>
 </div>
@@ -98,8 +99,8 @@
       <div id="body_greetingCard" class="card-body" style="margin-top:12px;">
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px; align-items:end;">
           <div>
-            <label style="font-size:12px; color:#a1a1aa;">رقم الطاولة أو التسمية</label>
-            <input type="text" id="adminGreetingTable" list="adminTablesDatalist" placeholder="مثال: 12 أو VIP">
+            <label style="font-size:12px; color:#a1a1aa;">رقم أو رمز الطاولة</label>
+            <input type="text" id="adminGreetingTable" list="adminTablesDatalist" placeholder="مثال: 12 أو VIP1">
             <datalist id="adminTablesDatalist"></datalist>
           </div>
           <div style="grid-column: span 2;">
@@ -133,14 +134,40 @@
   <!-- القسم الثاني: الطاولات وأسعارها (مستقل بالكامل)            -->
   <!-- ========================================================= -->
   <div id="tabPanel_tables" class="tab-panel">
-    <!-- أسعار الطاولات وحالتها -->
+    <!-- إدارة أسماء وأكواد أجهزة صفحة الإدارة -->
+    <div class="card" style="margin-bottom:16px; border-color:#38bdf8;">
+      <div class="card-header">
+        <div>
+          <h3 style="margin:0; color:#38bdf8;">🔐 إدارة أسماء وأكواد أجهزة صفحة الإدارة</h3>
+          <div style="font-size:12px; color:#a1a1aa;">إضافة وحذف أسماء وأكواد المسؤولين/الأجهزة الخاصة بصفحة الإدارة.</div>
+        </div>
+        <button id="btn_doorOpsCard" class="btn btn-dark btn-sm" onclick="toggleCard('doorOpsCard')">📂 تصغير</button>
+      </div>
+      <div id="body_doorOpsCard" class="card-body" style="margin-top:12px;">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; align-items:end; margin-bottom:12px;">
+          <div>
+            <label style="font-size:12px; color:#a1a1aa;">اسم المسؤول / الجهاز</label>
+            <input type="text" id="adminNewOpName" placeholder="مثال: Admin 7 / Reception">
+          </div>
+          <div>
+            <label style="font-size:12px; color:#a1a1aa;">الكود الخاص به</label>
+            <input type="text" id="adminNewOpPin" placeholder="مثال: 7777">
+          </div>
+          <button class="btn btn-info" onclick="adminAddDoorOperator()">➕ إضافة اسم وكود</button>
+        </div>
+        <div id="adminDoorOperatorsList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+      </div>
+    </div>
+
+    <!-- أسعار الطاولات وحالتها ومن قام بفتحها + البحث -->
     <div class="card" style="margin-bottom:16px; border-color:#d4af37;">
       <div class="card-header">
         <div>
           <h3 style="margin:0; color:#d4af37;">💰 أسعار الطاولات وحالة فتحها لليوم</h3>
-          <div style="font-size:12px; color:#a1a1aa;">حدّد سعر الطاولة، كود الدخول، وحالتها (مفتوحة / متاحة / مغلقة) ليظهر مباشرة للويترية.</div>
+          <div style="font-size:12px; color:#a1a1aa;">حدّد سعر الطاولة، كود الدخول، وحالتها، ويظهر للجميع اسم وكود من قام بتفعيلها.</div>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input type="text" id="adminTableSearchInput" placeholder="🔍 بحث برقم أو حرف الطاولة..." oninput="window.onPhantomUpdate()" style="width:220px; padding:7px 10px; font-size:13px;">
           <button class="btn btn-success btn-sm" onclick="saveAllTablePrices()">💾 حفظ كل الأسعار</button>
           <button id="btn_tablePricesCard" class="btn btn-dark btn-sm" onclick="toggleCard('tablePricesCard')">📂 تصغير</button>
         </div>
@@ -155,7 +182,7 @@
       <div class="card-header">
         <div>
           <h3 style="margin:0; color:#d4af37;">توزيع السكاشن والطاولات والويترية</h3>
-          <div style="font-size:12px; color:#a1a1aa;">عدّل السكشن، غيّر ويتره، وزّع طاولاته، واختر حفظ التعديل لليوم فقط أو بشكل دائم.</div>
+          <div style="font-size:12px; color:#a1a1aa;">عدّل السكشن، غيّر ويتره، وزّع طاولاته (أرقام وحروف)، واختر حفظ التعديل لليوم فقط أو بشكل دائم.</div>
         </div>
         <button id="btn_sectionsCard" class="btn btn-dark btn-sm" onclick="toggleCard('sectionsCard')">📂 تصغير</button>
       </div>
@@ -163,11 +190,11 @@
         <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:end; background:#0d0d11; padding:12px; border-radius:12px; border:1px solid #27272f; margin-bottom:14px;">
           <div style="flex:1; min-width:160px;">
             <label style="font-size:12px; color:#a1a1aa;">إضافة سكشن جديد (الاسم)</label>
-            <input type="text" id="newSectionName" placeholder="مثال: Section 13 أو Lounge">
+            <input type="text" id="newSectionName" placeholder="مثال: Section 13 أو VIP">
           </div>
           <div style="flex:1; min-width:160px;">
-            <label style="font-size:12px; color:#a1a1aa;">طاولات السكشن (أرقام مفصولة بفاصلة)</label>
-            <input type="text" id="newSectionTables" placeholder="مثال: 101, 102">
+            <label style="font-size:12px; color:#a1a1aa;">طاولات السكشن (أرقام أو حروف مفصولة بفاصلة)</label>
+            <input type="text" id="newSectionTables" placeholder="مثال: 101, VIP1, A2">
           </div>
           <div style="min-width:150px;">
             <label style="font-size:12px; color:#a1a1aa;">الويتر المسؤول</label>
@@ -191,14 +218,14 @@
     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap:16px; margin-bottom:16px;">
       <div class="card" style="border-color:#22c55e;">
         <div class="card-header">
-          <h3 style="margin:0; color:#4ade80;">➕➖ إضافة أو إزالة طاولة</h3>
+          <h3 style="margin:0; color:#4ade80;">➕➖ إضافة أو إزالة طاولة (أرقام وحروف)</h3>
           <button id="btn_tableManageCard" class="btn btn-dark btn-sm" onclick="toggleCard('tableManageCard')">📂 تصغير</button>
         </div>
         <div id="body_tableManageCard" class="card-body" style="margin-top:12px;">
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:10px;">
             <div>
-              <label style="font-size:12px; color:#a1a1aa;">رقم الطاولة</label>
-              <input type="number" id="manageTableNumber" placeholder="مثال: 80" min="1">
+              <label style="font-size:12px; color:#a1a1aa;">رقم أو رمز الطاولة</label>
+              <input type="text" id="manageTableNumber" placeholder="مثال: 80 أو VIP1">
             </div>
             <div>
               <label style="font-size:12px; color:#a1a1aa;">السكشن المستهدف</label>
@@ -257,7 +284,7 @@
       <div id="body_transferCard" class="card-body" style="margin-top:12px;">
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:12px; align-items:end;">
           <div>
-            <label style="font-size:12px; color:#a1a1aa;">اختر رقم الطاولة</label>
+            <label style="font-size:12px; color:#a1a1aa;">اختر الطاولة</label>
             <select id="transferTableSelect" onchange="syncTransferSourcePreview()"></select>
           </div>
           <div>
@@ -276,7 +303,7 @@
     <!-- التحكم بالتوقيت والرموز -->
     <div class="card" style="margin-bottom:16px;">
       <div class="card-header">
-        <h3 style="margin:0; color:#d4af37;">التحكم بالتوقيت والرموز (الإدارة • الباب • الويتر)</h3>
+        <h3 style="margin:0; color:#d4af37;">التحكم بالتوقيت والرموز (الإدارة • الويتر)</h3>
         <button id="btn_settingsCard" class="btn btn-dark btn-sm" onclick="toggleCard('settingsCard')">📂 تصغير</button>
       </div>
       <div id="body_settingsCard" class="card-body" style="margin-top:12px;">
@@ -290,12 +317,8 @@
             </select>
           </div>
           <div>
-            <label style="font-size:12px; color:#a1a1aa;">رمز دخول الإدارة</label>
+            <label style="font-size:12px; color:#a1a1aa;">رمز دخول الأدمن الرئيسي</label>
             <input type="text" id="newAdminPin" placeholder="0000">
-          </div>
-          <div>
-            <label style="font-size:12px; color:#a1a1aa;">رمز دخول صفحة الباب</label>
-            <input type="text" id="newDoorPin" placeholder="1111">
           </div>
           <div>
             <label style="font-size:12px; color:#a1a1aa;">رمز تغيير الويتر على الأجهزة</label>
@@ -334,7 +357,7 @@
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:10px;">
           <button class="btn btn-danger" onclick="clearWaiterPage()">🍽️ تصفير صفحة الويتر (طلبات وتنبيهات)</button>
           <button class="btn btn-danger" onclick="clearScreenPage()">📺 تصفير صفحة السكرين (تحيات وتنبيهات)</button>
-          <button class="btn btn-danger" onclick="clearDoorPage()">🚪 تصفير صفحة الباب (إشعارات وتنبيهات)</button>
+          <button class="btn btn-danger" onclick="clearDoorPage()">🚪 تصفير صفحة الإدارة (إشعارات وتنبيهات)</button>
           <button class="btn btn-danger" onclick="clearGuestPage()">🥂 تصفير صفحة الزبون (إشعارات وطلبات)</button>
           <button class="btn btn-primary" style="grid-column: 1 / -1;" onclick="resetAllPagesAndAlerts()">⚡ ريستارت شامل لجميع الصفحات والتنبيهات الآن</button>
         </div>
@@ -372,6 +395,27 @@
   const fbRoomRef = fbDb.ref('phantom_club_state');
   const bc = new BroadcastChannel(PHANTOM_ROOM);
 
+  function normalizeTableId(raw) {
+    return String(raw == null ? '' : raw).trim().toUpperCase();
+  }
+
+  function compareTableIds(a, b) {
+    const na = Number(a);
+    const nb = Number(b);
+    const aIsNum = !isNaN(na) && String(na) === String(a);
+    const bIsNum = !isNaN(nb) && String(nb) === String(b);
+    if (aIsNum && bIsNum) return na - nb;
+    if (aIsNum && !bIsNum) return -1;
+    if (!aIsNum && bIsNum) return 1;
+    return String(a).localeCompare(String(b), 'en', { numeric: true });
+  }
+
+  function parseTableListInput(rawStr) {
+    if (!rawStr) return [];
+    const parts = String(rawStr).split(/[,،\s]+/).map(x => normalizeTableId(x)).filter(Boolean);
+    return [...new Set(parts)].sort(compareTableIds);
+  }
+
   const DEFAULT_ROSTER_WAITERS = {
     'W1': { id: 'W1', name: 'Amira', active: true },
     'W2': { id: 'W2', name: 'Hussen', active: true },
@@ -388,18 +432,27 @@
   };
 
   const DEFAULT_ROSTER_SECTIONS = {
-    'S01': { id: 'S01', num: 1, name: 'Section 1', tables: [1,61,62,51,52,53,54,55,56,57,58,70,71,72,73,74,75,76,77,78], waiterId: 'W1' },
-    'S02': { id: 'S02', num: 2, name: 'Section 2', tables: [2,3], waiterId: 'W2' },
-    'S03': { id: 'S03', num: 3, name: 'Section 3', tables: [4,5,6], waiterId: 'W3' },
-    'S04': { id: 'S04', num: 4, name: 'Section 4', tables: [11,21,31,41], waiterId: 'W4' },
-    'S05': { id: 'S05', num: 5, name: 'Section 5', tables: [12,22,32,42], waiterId: 'W5' },
-    'S06': { id: 'S06', num: 6, name: 'Section 6', tables: [14,23,33,43], waiterId: 'W6' },
-    'S07': { id: 'S07', num: 7, name: 'Section 7', tables: [15,24,34,44], waiterId: 'W7' },
-    'S08': { id: 'S08', num: 8, name: 'Section 8', tables: [16,25,35,45], waiterId: 'W8' },
-    'S09': { id: 'S09', num: 9, name: 'Section 9', tables: [26,36,46,47], waiterId: 'W9' },
-    'S10': { id: 'S10', num: 10, name: 'Section 10', tables: [91,92,93], waiterId: 'W10' },
-    'S11': { id: 'S11', num: 11, name: 'Section 11', tables: [7,8,9], waiterId: 'W11' },
-    'S12': { id: 'S12', num: 12, name: 'Section 12', tables: [94,95,96], waiterId: 'W12' }
+    'S01': { id: 'S01', num: 1, name: 'Section 1', tables: ['1','61','62','51','52','53','54','55','56','57','58','70','71','72','73','74','75','76','77','78'], waiterId: 'W1' },
+    'S02': { id: 'S02', num: 2, name: 'Section 2', tables: ['2','3'], waiterId: 'W2' },
+    'S03': { id: 'S03', num: 3, name: 'Section 3', tables: ['4','5','6'], waiterId: 'W3' },
+    'S04': { id: 'S04', num: 4, name: 'Section 4', tables: ['11','21','31','41'], waiterId: 'W4' },
+    'S05': { id: 'S05', num: 5, name: 'Section 5', tables: ['12','22','32','42'], waiterId: 'W5' },
+    'S06': { id: 'S06', num: 6, name: 'Section 6', tables: ['14','23','33','43'], waiterId: 'W6' },
+    'S07': { id: 'S07', num: 7, name: 'Section 7', tables: ['15','24','34','44'], waiterId: 'W7' },
+    'S08': { id: 'S08', num: 8, name: 'Section 8', tables: ['16','25','35','45'], waiterId: 'W8' },
+    'S09': { id: 'S09', num: 9, name: 'Section 9', tables: ['26','36','46','47'], waiterId: 'W9' },
+    'S10': { id: 'S10', num: 10, name: 'Section 10', tables: ['91','92','93'], waiterId: 'W10' },
+    'S11': { id: 'S11', num: 11, name: 'Section 11', tables: ['7','8','9'], waiterId: 'W11' },
+    'S12': { id: 'S12', num: 12, name: 'Section 12', tables: ['94','95','96'], waiterId: 'W12' }
+  };
+
+  const DEFAULT_DOOR_OPERATORS = {
+    'OP1': { id: 'OP1', name: 'Admin 1 • الإدارة 1', pin: '1111' },
+    'OP2': { id: 'OP2', name: 'Admin 2 • الإدارة 2', pin: '2222' },
+    'OP3': { id: 'OP3', name: 'Admin 3 • الإدارة 3', pin: '3333' },
+    'OP4': { id: 'OP4', name: 'Admin 4 • الإدارة 4', pin: '4444' },
+    'OP5': { id: 'OP5', name: 'Admin 5 • الإدارة 5', pin: '5555' },
+    'OP6': { id: 'OP6', name: 'Admin 6 • الإدارة 6', pin: '6666' }
   };
 
   let ROSTER_WAITERS = JSON.parse(JSON.stringify(DEFAULT_ROSTER_WAITERS));
@@ -408,9 +461,16 @@
   function getAllConfiguredTables() {
     const set = new Set();
     Object.values(window.PhantomState.sections || {}).forEach(sec => {
-      (sec.tables || []).forEach(t => set.add(Number(t)));
+      (sec.tables || []).forEach(t => {
+        const clean = normalizeTableId(t);
+        if (clean) set.add(clean);
+      });
     });
-    return [...set].sort((a,b) => a - b);
+    Object.keys(window.PhantomState.tables || {}).forEach(k => {
+      const clean = normalizeTableId(k);
+      if (clean) set.add(clean);
+    });
+    return [...set].sort(compareTableIds);
   }
 
   window.PhantomState = {
@@ -419,8 +479,8 @@
       closeHour: 3, closeMin: 20,
       forceMode: 'auto',
       adminPin: '0000',
-      doorPin: '1111',
-      waiterPin: '9999'
+      waiterPin: '9999',
+      doorOperators: JSON.parse(JSON.stringify(DEFAULT_DOOR_OPERATORS))
     },
     permanentRoster: {
       waiters: JSON.parse(JSON.stringify(DEFAULT_ROSTER_WAITERS)),
@@ -440,6 +500,9 @@
   try {
     const cached = JSON.parse(localStorage.getItem(PHANTOM_ROOM) || '{}');
     if (cached.settings) Object.assign(window.PhantomState.settings, cached.settings);
+    if (!window.PhantomState.settings.doorOperators || Object.keys(window.PhantomState.settings.doorOperators).length === 0) {
+      window.PhantomState.settings.doorOperators = JSON.parse(JSON.stringify(DEFAULT_DOOR_OPERATORS));
+    }
     if (cached.permanentRoster && cached.permanentRoster.sections) {
       ROSTER_SECTIONS = JSON.parse(JSON.stringify(cached.permanentRoster.sections));
       if (cached.permanentRoster.waiters) ROSTER_WAITERS = JSON.parse(JSON.stringify(cached.permanentRoster.waiters));
@@ -480,6 +543,9 @@
     const remote = snap.val();
     if (!remote || typeof remote !== 'object') return;
     if (remote.settings) Object.assign(window.PhantomState.settings, remote.settings);
+    if (!window.PhantomState.settings.doorOperators || Object.keys(window.PhantomState.settings.doorOperators).length === 0) {
+      window.PhantomState.settings.doorOperators = JSON.parse(JSON.stringify(DEFAULT_DOOR_OPERATORS));
+    }
     if (remote.permanentRoster && remote.permanentRoster.sections) {
       window.PhantomState.permanentRoster = remote.permanentRoster;
       ROSTER_SECTIONS = JSON.parse(JSON.stringify(remote.permanentRoster.sections));
@@ -494,7 +560,8 @@
         if (typeof tbls === 'string') {
           try { tbls = JSON.parse(tbls); } catch(e) { tbls = []; }
         }
-        normalized[k] = { ...sec, tables: Array.isArray(tbls) ? tbls.map(Number).filter(n => !isNaN(n)) : [] };
+        const cleanArr = Array.isArray(tbls) ? tbls.map(normalizeTableId).filter(Boolean) : [];
+        normalized[k] = { ...sec, tables: cleanArr };
       });
       window.PhantomState.sections = normalized;
     }
@@ -561,12 +628,12 @@
   }
 
   function clearDoorPage() {
-    if (!confirm('تصفير جميع الإشعارات والتنبيهات في صفحة الباب الآن؟')) return;
+    if (!confirm('تصفير جميع الإشعارات والتنبيهات في صفحة الإدارة الآن؟')) return;
     window.PhantomState.doorAlerts = {};
     fbRoomRef.child('doorAlerts').remove();
     emitResetSignal(['door']);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
-    showClearFeedback('✅ تم تصفير إشعارات وتنبيهات صفحة الباب بالكامل.');
+    showClearFeedback('✅ تم تصفير إشعارات وتنبيهات صفحة الإدارة بالكامل.');
   }
 
   function clearGuestPage() {
@@ -581,7 +648,7 @@
   }
 
   function resetAllPagesAndAlerts() {
-    if (!confirm('ريستارت شامل: إزالة جميع الطلبات، التحيات، وتنبيهات الويتر والباب والسكرين والزبون الآن؟')) return;
+    if (!confirm('ريستارت شامل: إزالة جميع الطلبات، التحيات، وتنبيهات الويتر والإدارة والسكرين والزبون الآن؟')) return;
     window.PhantomState.requests = {};
     window.PhantomState.greetings = {};
     window.PhantomState.screenAlerts = {};
@@ -601,9 +668,9 @@
     restoreDefaultRoster() {
       window.PhantomState.waiters = JSON.parse(JSON.stringify(ROSTER_WAITERS));
       window.PhantomState.sections = JSON.parse(JSON.stringify(ROSTER_SECTIONS));
-      getAllConfiguredTables().forEach(tNum => {
-        const k = String(tNum);
-        const sec = this.getSectionForTable(tNum);
+      getAllConfiguredTables().forEach(tId => {
+        const k = normalizeTableId(tId);
+        const sec = this.getSectionForTable(k);
         const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
         window.PhantomState.tables[k] = { ...existing, table: k, waiterId: sec ? sec.waiterId : '', sectionId: sec ? sec.id : '', manualTransfer: false, transferredFrom: '' };
       });
@@ -612,31 +679,31 @@
       if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
     },
     getAllTables() { return getAllConfiguredTables(); },
-    getSectionForTable(tableNum) {
-      const num = Number(tableNum);
+    getSectionForTable(tableId) {
+      const target = normalizeTableId(tableId);
       for (const sec of Object.values(window.PhantomState.sections)) {
-        const arr = Array.isArray(sec.tables) ? sec.tables.map(Number) : [];
-        if (arr.includes(num)) return sec;
+        const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
+        if (arr.includes(target)) return sec;
       }
       return null;
     },
-    getEffectiveWaiterId(tableNum) {
-      const k = String(tableNum);
+    getEffectiveWaiterId(tableId) {
+      const k = normalizeTableId(tableId);
       const tObj = window.PhantomState.tables[k];
       if (tObj && tObj.waiterId) return tObj.waiterId;
-      const sec = this.getSectionForTable(Number(tableNum));
+      const sec = this.getSectionForTable(k);
       return sec ? sec.waiterId : '';
     },
     getTablesForWaiter(waiterId) {
       const result = [];
       getAllConfiguredTables().forEach(t => {
-        const k = String(t);
+        const k = normalizeTableId(t);
         const tObj = window.PhantomState.tables[k];
-        const sec = this.getSectionForTable(t);
+        const sec = this.getSectionForTable(k);
         const effectiveW = (tObj && tObj.waiterId) ? tObj.waiterId : (sec ? sec.waiterId : '');
         if (effectiveW === waiterId) {
           result.push({
-            table: t,
+            table: k,
             sectionId: sec ? sec.id : '',
             sectionName: sec ? sec.name : 'بدون سكشن',
             isTransferred: Boolean(tObj && tObj.waiterId && sec && tObj.waiterId !== sec.waiterId),
@@ -655,8 +722,8 @@
       const updatedSec = { ...sec, waiterId };
       window.PhantomState.sections[sectionId] = updatedSec;
       if (alsoUpdateActiveTables && Array.isArray(sec.tables)) {
-        sec.tables.forEach(tNum => {
-          const k = String(tNum);
+        sec.tables.forEach(tId => {
+          const k = normalizeTableId(tId);
           const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
           if (!existing.manualTransfer) {
             window.PhantomState.tables[k] = { ...existing, table: k, waiterId, sectionId, updatedAt: Date.now() };
@@ -671,11 +738,11 @@
     updateSectionDetails(sectionId, newName, newTablesArr, scope = 'today') {
       const sec = window.PhantomState.sections[sectionId];
       if (!sec) return;
-      const cleanTables = [...new Set(newTablesArr.map(Number).filter(n => !isNaN(n) && n > 0))].sort((a,b) => a - b);
+      const cleanTables = [...new Set((newTablesArr || []).map(normalizeTableId).filter(Boolean))].sort(compareTableIds);
       const updatedSec = { ...sec, name: newName.trim() || sec.name, tables: cleanTables };
       window.PhantomState.sections[sectionId] = updatedSec;
-      cleanTables.forEach(tNum => {
-        const k = String(tNum);
+      cleanTables.forEach(tId => {
+        const k = normalizeTableId(tId);
         const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
         window.PhantomState.tables[k] = {
           ...existing,
@@ -690,10 +757,10 @@
       fbSyncFullState();
       if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
     },
-    transferTableWaiter(tableNum, newWaiterId) {
-      const k = String(tableNum);
-      const prevWaiterId = this.getEffectiveWaiterId(tableNum);
-      const sec = this.getSectionForTable(Number(tableNum));
+    transferTableWaiter(tableId, newWaiterId) {
+      const k = normalizeTableId(tableId);
+      const prevWaiterId = this.getEffectiveWaiterId(k);
+      const sec = this.getSectionForTable(k);
       const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
       const patched = {
         ...existing,
@@ -707,7 +774,7 @@
       window.PhantomState.tables[k] = patched;
       fbSetItem('tables', k, patched);
       Object.values(window.PhantomState.requests).forEach(r => {
-        if (String(r.table) === k && r.status === 'pending') {
+        if (normalizeTableId(r.table) === k && r.status === 'pending') {
           r.waiterId = newWaiterId;
           fbPatchItem('requests', r.id, { waiterId: newWaiterId });
         }
@@ -735,12 +802,15 @@
     },
     resetNight() {
       Object.keys(window.PhantomState.tables).forEach(k => {
-        const sec = this.getSectionForTable(Number(k));
+        const cleanK = normalizeTableId(k);
+        const sec = this.getSectionForTable(cleanK);
         const prev = window.PhantomState.tables[k] || {};
         const closedObj = {
           ...prev,
-          table: k,
+          table: cleanK,
           code: '',
+          activatedBy: '',
+          activatedByPin: '',
           waiterId: sec ? sec.waiterId : '',
           sectionId: sec ? sec.id : '',
           manualTransfer: false,
@@ -748,8 +818,8 @@
           status: 'closed',
           updatedAt: Date.now()
         };
-        window.PhantomState.tables[k] = closedObj;
-        fbSetItem('tables', k, closedObj);
+        window.PhantomState.tables[cleanK] = closedObj;
+        fbSetItem('tables', cleanK, closedObj);
       });
       Object.keys(window.PhantomState.requests).forEach(k => {
         if (window.PhantomState.requests[k].status === 'pending') {
@@ -792,6 +862,7 @@
     'clearAlertsCard',
     'greetingCard',
     'greetingsListCard',
+    'doorOpsCard',
     'tablePricesCard',
     'sectionsCard',
     'tableManageCard',
@@ -847,25 +918,51 @@
     } catch(e) {}
   }
 
+  function adminAddDoorOperator() {
+    const name = document.getElementById('adminNewOpName').value.trim();
+    const pin = document.getElementById('adminNewOpPin').value.trim();
+    if (!name || !pin) return alert('يرجى إدخال اسم المسؤول/الجهاز والكود الخاص به');
+    const ops = window.PhantomState.settings.doorOperators || {};
+    const id = 'OP_' + Date.now();
+    ops[id] = { id, name, pin };
+    window.PhantomState.settings.doorOperators = ops;
+    fbRoomRef.child('settings/doorOperators').set(ops);
+    saveLocal(true);
+    document.getElementById('adminNewOpName').value = '';
+    document.getElementById('adminNewOpPin').value = '';
+    if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
+  }
+
+  function adminRemoveDoorOperator(opId) {
+    const ops = window.PhantomState.settings.doorOperators || {};
+    if (Object.keys(ops).length <= 1) return alert('يجب بقاء جهاز/حساب واحد على الأقل');
+    delete ops[opId];
+    window.PhantomState.settings.doorOperators = ops;
+    fbRoomRef.child('settings/doorOperators').set(ops);
+    saveLocal(true);
+    if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
+  }
+
   function populateTransferTablesDropdown() {
     const prev = tTransferSel.value;
     tTransferSel.innerHTML = '';
     const dl = document.getElementById('adminTablesDatalist');
     if (dl) dl.innerHTML = '';
-    window.PhantomAPI.getAllTables().forEach(tNum => {
-      const sec = window.PhantomAPI.getSectionForTable(tNum);
-      tTransferSel.innerHTML += `<option value="${tNum}">طاولة #${tNum} (${sec ? sec.name : ''})</option>`;
-      if (dl) dl.innerHTML += `<option value="${tNum}">`;
+    window.PhantomAPI.getAllTables().forEach(tId => {
+      const clean = normalizeTableId(tId);
+      const sec = window.PhantomAPI.getSectionForTable(clean);
+      tTransferSel.innerHTML += `<option value="${clean}">طاولة #${clean} (${sec ? sec.name : ''})</option>`;
+      if (dl) dl.innerHTML += `<option value="${clean}">`;
     });
     if (prev && tTransferSel.querySelector(`option[value="${prev}"]`)) tTransferSel.value = prev;
   }
 
   function sendAdminGreeting() {
-    const rawTable = document.getElementById('adminGreetingTable').value.trim() || 'ADMIN';
+    const rawTable = normalizeTableId(document.getElementById('adminGreetingTable').value) || 'ADMIN';
     const text = document.getElementById('adminGreetingText').value.trim();
     if (!text) return alert('يرجى كتابة نص التحية أولاً');
     window.PhantomAPI.addGreeting({
-      id: 'GR_ADMIN_' + Date.now(),
+      id: 'GR_ADMIN_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
       table: rawTable,
       text,
       waiterId: 'ADMIN',
@@ -898,21 +995,24 @@
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   }
 
-  function saveSingleTablePrice(tNum) {
-    const k = String(tNum);
+  function saveSingleTablePrice(tId) {
+    const k = normalizeTableId(tId);
     const priceInput = document.getElementById('tblPrice_' + k);
     const statusSelect = document.getElementById('tblStatus_' + k);
     const codeInput = document.getElementById('tblCode_' + k);
-    const sec = window.PhantomAPI.getSectionForTable(Number(tNum));
+    const sec = window.PhantomAPI.getSectionForTable(k);
     const prev = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
+    const newStatus = statusSelect ? statusSelect.value : (prev.status || 'idle');
     const patched = {
       ...prev,
       table: k,
       sectionId: sec ? sec.id : (prev.sectionId || ''),
-      waiterId: window.PhantomAPI.getEffectiveWaiterId(Number(tNum)),
+      waiterId: window.PhantomAPI.getEffectiveWaiterId(k),
       price: priceInput ? priceInput.value.trim() : (prev.price || ''),
-      status: statusSelect ? statusSelect.value : (prev.status || 'idle'),
+      status: newStatus,
       code: codeInput ? codeInput.value.trim() : (prev.code || ''),
+      activatedBy: newStatus === 'active' ? (prev.activatedBy || 'Admin • الأدمن الرئيسي') : '',
+      activatedByPin: newStatus === 'active' ? (prev.activatedByPin || (window.PhantomState.settings.adminPin || '0000')) : '',
       updatedAt: Date.now()
     };
     window.PhantomState.tables[k] = patched;
@@ -923,21 +1023,24 @@
 
   function saveAllTablePrices() {
     const allTables = window.PhantomAPI.getAllTables();
-    allTables.forEach(tNum => {
-      const k = String(tNum);
+    allTables.forEach(tId => {
+      const k = normalizeTableId(tId);
       const priceInput = document.getElementById('tblPrice_' + k);
       const statusSelect = document.getElementById('tblStatus_' + k);
       const codeInput = document.getElementById('tblCode_' + k);
-      const sec = window.PhantomAPI.getSectionForTable(Number(tNum));
+      const sec = window.PhantomAPI.getSectionForTable(k);
       const prev = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
+      const newStatus = statusSelect ? statusSelect.value : (prev.status || 'idle');
       window.PhantomState.tables[k] = {
         ...prev,
         table: k,
         sectionId: sec ? sec.id : (prev.sectionId || ''),
-        waiterId: window.PhantomAPI.getEffectiveWaiterId(Number(tNum)),
+        waiterId: window.PhantomAPI.getEffectiveWaiterId(k),
         price: priceInput ? priceInput.value.trim() : (prev.price || ''),
-        status: statusSelect ? statusSelect.value : (prev.status || 'idle'),
+        status: newStatus,
         code: codeInput ? codeInput.value.trim() : (prev.code || ''),
+        activatedBy: newStatus === 'active' ? (prev.activatedBy || 'Admin • الأدمن الرئيسي') : '',
+        activatedByPin: newStatus === 'active' ? (prev.activatedByPin || (window.PhantomState.settings.adminPin || '0000')) : '',
         updatedAt: Date.now()
       };
     });
@@ -965,13 +1068,11 @@
     const nums = Object.values(window.PhantomState.sections).map(s => Number(s.num) || 0);
     const nextNum = (nums.length ? Math.max(...nums) : 0) + 1;
     const id = 'S' + String(nextNum).padStart(2, '0') + '_' + Date.now().toString().slice(-3);
-    const tables = rawTbls
-      ? [...new Set(rawTbls.split(/[,،\s]+/).map(x => Number(x.trim())).filter(n => !isNaN(n) && n > 0))].sort((a,b) => a - b)
-      : [];
+    const tables = parseTableListInput(rawTbls);
 
     window.PhantomState.sections[id] = { id, num: nextNum, name, tables, waiterId };
-    tables.forEach(tNum => {
-      const k = String(tNum);
+    tables.forEach(tId => {
+      const k = normalizeTableId(tId);
       window.PhantomState.tables[k] = {
         ...(window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' }),
         table: k,
@@ -996,40 +1097,38 @@
     const scopeSelect = document.getElementById('secScope_' + secId);
     if (!nameInput || !tablesInput) return;
 
-    const tblArr = tablesInput.value
-      .split(/[,،\s]+/)
-      .map(x => Number(x.trim()))
-      .filter(n => !isNaN(n) && n > 0);
+    const tblArr = parseTableListInput(tablesInput.value);
     const scope = scopeSelect ? scopeSelect.value : 'today';
     window.PhantomAPI.updateSectionDetails(secId, nameInput.value, tblArr, scope);
     alert(scope === 'permanent' ? 'تم حفظ تعديل السكشن بشكل دائم.' : 'تم تطبيق تعديل السكشن لليوم فقط.');
   }
 
-  function removeTableFromSectionChip(secId, tNum) {
+  function removeTableFromSectionChip(secId, tId) {
+    const clean = normalizeTableId(tId);
     const sec = window.PhantomState.sections[secId];
     if (!sec) return;
-    const filtered = (sec.tables || []).map(Number).filter(n => n !== Number(tNum));
+    const filtered = (sec.tables || []).map(normalizeTableId).filter(x => x !== clean);
     window.PhantomAPI.updateSectionDetails(secId, sec.name, filtered, 'today');
   }
 
   function addTableToSection() {
-    const tNum = Number(document.getElementById('manageTableNumber').value.trim());
+    const tId = normalizeTableId(document.getElementById('manageTableNumber').value);
     const secId = document.getElementById('manageTableSection').value;
     const scope = document.getElementById('manageTableScope').value;
-    if (!tNum || tNum <= 0) return alert('يرجى إدخال رقم طاولة صحيح');
+    if (!tId) return alert('يرجى إدخال رقم أو رمز طاولة صحيح');
     if (!secId) return alert('يرجى اختيار السكشن');
 
     Object.values(window.PhantomState.sections).forEach(s => {
       if (Array.isArray(s.tables)) {
-        s.tables = s.tables.map(Number).filter(n => n !== tNum);
+        s.tables = s.tables.map(normalizeTableId).filter(x => x !== tId);
       }
     });
 
     const targetSec = window.PhantomState.sections[secId];
-    targetSec.tables = [...new Set([...(targetSec.tables || []).map(Number), tNum])].sort((a,b) => a - b);
-    window.PhantomState.tables[String(tNum)] = {
-      ...(window.PhantomState.tables[String(tNum)] || { table: String(tNum), status: 'idle', price: '' }),
-      table: String(tNum),
+    targetSec.tables = [...new Set([...(targetSec.tables || []).map(normalizeTableId), tId])].sort(compareTableIds);
+    window.PhantomState.tables[tId] = {
+      ...(window.PhantomState.tables[tId] || { table: tId, status: 'idle', price: '' }),
+      table: tId,
       sectionId: secId,
       waiterId: targetSec.waiterId,
       updatedAt: Date.now()
@@ -1040,28 +1139,28 @@
     fbSyncFullState();
     document.getElementById('manageTableNumber').value = '';
     window.onPhantomUpdate();
-    alert(scope === 'permanent' ? `تمت إضافة طاولة #${tNum} وحفظها بشكل دائم.` : `تمت إضافة طاولة #${tNum} لليوم فقط.`);
+    alert(scope === 'permanent' ? `تمت إضافة طاولة #${tId} وحفظها بشكل دائم.` : `تمت إضافة طاولة #${tId} لليوم فقط.`);
   }
 
   function removeTableFromSystem() {
-    const tNum = Number(document.getElementById('manageTableNumber').value.trim());
+    const tId = normalizeTableId(document.getElementById('manageTableNumber').value);
     const scope = document.getElementById('manageTableScope').value;
-    if (!tNum || tNum <= 0) return alert('يرجى إدخال رقم الطاولة المراد إزالتها');
+    if (!tId) return alert('يرجى إدخال رقم أو رمز الطاولة المراد إزالتها');
 
     Object.values(window.PhantomState.sections).forEach(s => {
       if (Array.isArray(s.tables)) {
-        s.tables = s.tables.map(Number).filter(n => n !== tNum);
+        s.tables = s.tables.map(normalizeTableId).filter(x => x !== tId);
       }
     });
-    delete window.PhantomState.tables[String(tNum)];
-    fbRemoveItem('tables', String(tNum));
+    delete window.PhantomState.tables[tId];
+    fbRemoveItem('tables', tId);
 
     if (scope === 'permanent') persistPermanentSnapshot();
     saveLocal(true);
     fbSyncFullState();
     document.getElementById('manageTableNumber').value = '';
     window.onPhantomUpdate();
-    alert(scope === 'permanent' ? `تمت إزالة طاولة #${tNum} بشكل دائم.` : `تمت إزالة طاولة #${tNum} لليوم فقط.`);
+    alert(scope === 'permanent' ? `تمت إزالة طاولة #${tId} بشكل دائم.` : `تمت إزالة طاولة #${tId} لليوم فقط.`);
   }
 
   function addNewWaiter() {
@@ -1128,14 +1227,12 @@
 
   function savePins() {
     const aPin = document.getElementById('newAdminPin').value.trim();
-    const dPin = document.getElementById('newDoorPin').value.trim();
     const wPin = document.getElementById('newWaiterPin').value.trim();
     const patch = {};
     if (aPin) patch.adminPin = aPin;
-    if (dPin) patch.doorPin = dPin;
     if (wPin) patch.waiterPin = wPin;
     window.PhantomAPI.updateSettings(patch);
-    alert('تم حفظ الرموز بنجاح (الإدارة، الباب، والويتر)');
+    alert('تم حفظ الرموز بنجاح');
   }
 
   function toggleWaiter(id) {
@@ -1158,8 +1255,8 @@
       const prevIdx = (idx - 1 + currentWaiters.length) % currentWaiters.length;
       const nextWaiterId = currentWaiters[prevIdx];
       if (Array.isArray(sec.tables)) {
-        sec.tables.forEach(tNum => {
-          const k = String(tNum);
+        sec.tables.forEach(tId => {
+          const k = normalizeTableId(tId);
           const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
           window.PhantomState.tables[k] = { ...existing, waiterId: nextWaiterId, sectionId: sec.id, manualTransfer: false, transferredFrom: '' };
         });
@@ -1180,21 +1277,21 @@
   }
 
   function syncTransferSourcePreview() {
-    const tNum = document.getElementById('transferTableSelect').value;
-    if (!tNum) return;
-    const wId = window.PhantomAPI.getEffectiveWaiterId(tNum);
+    const tId = normalizeTableId(document.getElementById('transferTableSelect').value);
+    if (!tId) return;
+    const wId = window.PhantomAPI.getEffectiveWaiterId(tId);
     const wName = (window.PhantomState.waiters[wId] || {}).name || 'غير محدد';
-    const sec = window.PhantomAPI.getSectionForTable(Number(tNum));
+    const sec = window.PhantomAPI.getSectionForTable(tId);
     document.getElementById('currentTableWaiterPreview').value = `${wName} (${sec ? sec.name : ''})`;
   }
 
   function executeTableTransfer() {
-    const tNum = document.getElementById('transferTableSelect').value;
+    const tId = normalizeTableId(document.getElementById('transferTableSelect').value);
     const targetW = document.getElementById('targetWaiterSelect').value;
-    if (!tNum || !targetW) return;
-    window.PhantomAPI.transferTableWaiter(tNum, targetW);
+    if (!tId || !targetW) return;
+    window.PhantomAPI.transferTableWaiter(tId, targetW);
     syncTransferSourcePreview();
-    alert(`تم نقل طاولة #${tNum} بنجاح.`);
+    alert(`تم نقل طاولة #${tId} بنجاح.`);
   }
 
   function confirmReset() {
@@ -1207,7 +1304,6 @@
     const s = window.PhantomState.settings;
     document.getElementById('forceModeSelect').value = s.forceMode || 'auto';
     document.getElementById('newAdminPin').value = s.adminPin || '0000';
-    document.getElementById('newDoorPin').value = s.doorPin || '1111';
     document.getElementById('newWaiterPin').value = s.waiterPin || '9999';
 
     populateTransferTablesDropdown();
@@ -1232,6 +1328,18 @@
     if (cTb) cTb.innerText = allTables.length;
     if (cRq) cRq.innerText = reqs.filter(r => r.status === 'pending').length;
 
+    // قائمة أسماء وأكواد صفحة الإدارة
+    const opsListEl = document.getElementById('adminDoorOperatorsList');
+    const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
+    if (opsListEl) {
+      opsListEl.innerHTML = Object.values(ops).map(o => `
+        <span class="badge" style="background:#181820; border:1px solid #32323e; color:#e4e4e7; padding:6px 10px; display:inline-flex; align-items:center; gap:6px;">
+          <strong>${o.name}</strong> • <span style="color:#d4af37;">كود: ${o.pin}</span>
+          <button style="background:none; border:none; color:#f87171; cursor:pointer; font-weight:900;" onclick="adminRemoveDoorOperator('${o.id}')">×</button>
+        </span>
+      `).join('');
+    }
+
     // 1. قائمة التحيات (في قسم التحيات)
     const grList = document.getElementById('adminGreetingsList');
     if (grList) {
@@ -1252,25 +1360,40 @@
       });
     }
 
-    // 2. شبكة أسعار وحالة الطاولات (في قسم الطاولات وأسعارها)
+    // 2. شبكة أسعار وحالة الطاولات + البحث + اسم وكود من فتحها
+    const searchInput = document.getElementById('adminTableSearchInput');
+    const searchQuery = normalizeTableId(searchInput ? searchInput.value : '');
+    const filteredTables = searchQuery
+      ? allTables.filter(t => normalizeTableId(t).includes(searchQuery))
+      : allTables;
+
     const pricesGrid = document.getElementById('tablesPricesGrid');
     if (pricesGrid) {
       pricesGrid.innerHTML = '';
-      allTables.forEach(tNum => {
-        const k = String(tNum);
+      if (filteredTables.length === 0) {
+        pricesGrid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:#71717a; padding:16px;">لا توجد طاولة مطابقة للبحث</div>';
+      }
+      filteredTables.forEach(tId => {
+        const k = normalizeTableId(tId);
         const tObj = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '', code: '' };
-        const sec = window.PhantomAPI.getSectionForTable(tNum);
-        const wId = window.PhantomAPI.getEffectiveWaiterId(tNum);
+        const sec = window.PhantomAPI.getSectionForTable(k);
+        const wId = window.PhantomAPI.getEffectiveWaiterId(k);
         const wName = (window.PhantomState.waiters[wId] || {}).name || '—';
+        const isActive = tObj.status === 'active';
+        const openerHtml = isActive && (tObj.activatedBy || tObj.activatedByPin)
+          ? `<div class="opener-tag">فُتحت بواسطة: <strong>${tObj.activatedBy || '---'}</strong> • كود: <strong>${tObj.activatedByPin || '----'}</strong></div>`
+          : '';
+
         pricesGrid.innerHTML += `
           <div class="price-item">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong class="gold">#${tNum}</strong>
+              <strong class="gold">#${k}</strong>
               <span style="font-size:11px; color:#a1a1aa;">${sec ? sec.name : ''} • ${wName}</span>
             </div>
+            ${openerHtml}
             <div>
               <label style="font-size:11px; color:#a1a1aa;">السعر (AED)</label>
-              <input id="tblPrice_${k}" type="text" value="${tObj.price || ''}" placeholder="مثال: 1500" style="padding:6px 9px; font-size:13px;">
+              <input id="tblPrice_${k}" type="text" value="${tObj.price || tObj.tablePrice || ''}" placeholder="مثال: 1500" style="padding:6px 9px; font-size:13px;">
             </div>
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
               <div>
@@ -1286,7 +1409,7 @@
                 <input id="tblCode_${k}" type="text" value="${tObj.code || ''}" placeholder="كود" style="padding:6px 8px; font-size:12px;">
               </div>
             </div>
-            <button class="btn btn-dark btn-sm" style="width:100%; border-color:#d4af37; color:#d4af37;" onclick="saveSingleTablePrice(${tNum})">💾 حفظ الطاولة</button>
+            <button class="btn btn-dark btn-sm" style="width:100%; border-color:#d4af37; color:#d4af37;" onclick="saveSingleTablePrice('${k}')">💾 حفظ الطاولة</button>
           </div>`;
       });
     }
@@ -1312,14 +1435,15 @@
         `<option value="${w.id}" ${sec.waiterId === w.id ? 'selected' : ''}>${w.name}</option>`
       ).join('');
 
-      const chipsHtml = (sec.tables || []).map(tNum => {
-        const tObj = window.PhantomState.tables[String(tNum)];
+      const chipsHtml = (sec.tables || []).map(tId => {
+        const cleanK = normalizeTableId(tId);
+        const tObj = window.PhantomState.tables[cleanK];
         const isTransferred = Boolean(tObj && tObj.waiterId && tObj.waiterId !== sec.waiterId);
         const isActive = Boolean(tObj && tObj.status === 'active');
         const cls = isTransferred ? 'table-chip transferred' : (isActive ? 'table-chip active-table' : 'table-chip');
         const extra = isTransferred ? ` ⇄ ${(window.PhantomState.waiters[tObj.waiterId]||{}).name||''}` : '';
-        const priceBadge = (tObj && tObj.price) ? ` (${tObj.price})` : '';
-        return `<span class="${cls}">#${tNum}${priceBadge}${extra}<button class="chip-del" title="إزالة الطاولة من السكشن" onclick="removeTableFromSectionChip('${sec.id}', ${tNum})">×</button></span>`;
+        const priceVal = (tObj && (tObj.price || tObj.tablePrice)) ? ` (${tObj.price || tObj.tablePrice})` : '';
+        return `<span class="${cls}">#${cleanK}${priceVal}${extra}<button class="chip-del" title="إزالة الطاولة من السكشن" onclick="removeTableFromSectionChip('${sec.id}', '${cleanK}')">×</button></span>`;
       }).join('');
 
       secGrid.innerHTML += `
@@ -1369,7 +1493,7 @@
     rList.innerHTML = '';
     reqs.forEach(r => {
       const wName = (window.PhantomState.waiters[r.waiterId] || {}).name || r.waiterId;
-      const sec = window.PhantomAPI.getSectionForTable(Number(r.table));
+      const sec = window.PhantomAPI.getSectionForTable(r.table);
       rList.innerHTML += `
         <div style="background:#0d0d11; padding:10px; border-radius:10px; border-right:4px solid ${r.status === 'pending' ? '#ef4444' : '#22c55e'};">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px;">
