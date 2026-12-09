@@ -38,6 +38,9 @@
     .mode-seg-btn.active-paid { background: #241f10; color: #fde047; border-color: #d4af37; }
     .mode-seg-btn.active-free { background: #0c2230; color: #7dd3fc; border-color: #38bdf8; }
     .mode-seg-btn.active-drinks { background: #23182e; color: #e9d5ff; border-color: #c084fc; }
+    .sync-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+    .sync-online { background: #14532d; color: #86efac; border: 1px solid #22c55e; }
+    .sync-offline { background: #450a0a; color: #fca5a5; border: 1px solid #ef4444; }
   </style>
   <title>Phantom Club | صفحة الإدارة • Table Control</title>
 </head>
@@ -68,8 +71,11 @@
 <div id="doorMainApp" style="display:none; max-width:1280px; margin:0 auto; padding:16px;">
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #27272f; padding-bottom:12px; margin-bottom:16px;">
     <div>
-      <h2 class="gold" style="margin:0;">PHANTOM CLUB — صفحة الإدارة (مدفوعة / فري / ع مشاريب)</h2>
-      <div style="font-size:12px; color:#a1a1aa;">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <h2 class="gold" style="margin:0;">PHANTOM CLUB — صفحة الإدارة (مدفوعة / فري / ع مشاريب)</h2>
+        <span id="firebaseSyncBadge" class="sync-pill sync-offline">⏳ جاري الربط السحابي...</span>
+      </div>
+      <div style="font-size:12px; color:#a1a1aa; margin-top:4px;">
         المستخدم الحالي: <strong id="activeOperatorName" style="color:#4ade80;"></strong> |
         الليلة/اليوم: <strong id="activeNightKeyLabel" style="color:#d4af37;"></strong> |
         توقيت الإمارات: <strong id="doorClock" style="color:#fff;"></strong>
@@ -111,8 +117,8 @@
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
       <div>
-        <h3 style="margin:0; color:#d4af37;">🪑 الطاولات وأكواد التفعيل اليومية (مدفوعة / فري / ع مشاريب • حد 5 أجهزة لكل كود)</h3>
-        <div style="font-size:12px; color:#a1a1aa;">اختر "فري" لتوجيه الطاولة لويتر سكشن الفري أو "مدفوعة / ع مشاريب" لويتر السكشن العادي، مع إمكانية استدعاء الويتر مباشرة.</div>
+        <h3 style="margin:0; color:#d4af37;">🪑 الطاولات وأكواد التفعيل اليومية (مزامنة لحظية بين جميع الأجهزة)</h3>
+        <div style="font-size:12px; color:#a1a1aa;">أي تعديل في السعر أو النمط (مدفوعة / فري / ع مشاريب) أو فتح الطاولة يظهر فوراً على باقي الأجهزة.</div>
       </div>
 
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; min-width:260px;">
@@ -141,6 +147,20 @@
   const fbDb = firebase.database();
   const fbRoomRef = fbDb.ref('phantom_club_state');
   const bc = new BroadcastChannel(PHANTOM_ROOM);
+  let hasInitialFirebaseSync = false;
+
+  // مراقبة حالة الاتصال المباشر بالسحابة
+  fbDb.ref('.info/connected').on('value', (snap) => {
+    const badge = document.getElementById('firebaseSyncBadge');
+    if (!badge) return;
+    if (snap.val() === true) {
+      badge.className = 'sync-pill sync-online';
+      badge.innerText = '🟢 متصل ومزامن مع كل الأجهزة';
+    } else {
+      badge.className = 'sync-pill sync-offline';
+      badge.innerText = '🔴 غير متصل بالسحابة';
+    }
+  });
 
   const BILINGUAL_WAITER_NAMES = {
     'W1': 'Amira • أميرة',
@@ -176,11 +196,11 @@
     'S11': { id: 'S11', num: 11, name: 'Section 11', active: true, isFree: false, type: 'regular', tables: ['7','8','9'], waiterId: 'W9' },
     'S12': { id: 'S12', num: 12, name: 'Section 12', active: true, isFree: false, type: 'regular', tables: ['94','95','96'], waiterId: 'W10' },
 
-    'FS01': { id: 'FS01', num: 1, name: 'Free Section 1', active: true, isFree: true, type: 'free', tables: ['61','62','70','71','72','73','74','75','76','77','78','79'], waiterId: 'FW1' },
-    'FS02': { id: 'FS02', num: 2, name: 'Free Section 2', active: true, isFree: true, type: 'free', tables: ['1','51','52','53','54','55','56','57','58'], waiterId: 'FW2' },
-    'FS03': { id: 'FS03', num: 3, name: 'Free Section 3', active: true, isFree: true, type: 'free', tables: ['11','12','13','14','21','22','23','31','32','33','40','41','42','43'], waiterId: 'FW3' },
-    'FS04': { id: 'FS04', num: 4, name: 'Free Section 4', active: true, isFree: true, type: 'free', tables: ['15','16','24','25','26','34','35','36','44','45','46','47','91','92','93','94','95','96'], waiterId: 'FW4' },
-    'FS05': { id: 'FS05', num: 5, name: 'Free Section 5', active: true, isFree: true, type: 'free', tables: ['1','1X','2','3','4','5','6','7','8','9'], waiterId: 'FW5' }
+    'FS01': { id: 'FS01', num: 1, name: 'Free Section 1', active: true, isFree: true, type: 'free', tables: ['61','62','70','71','72','73','74','75','76','77','78','79'], waiterId: 'FW5' },
+    'FS02': { id: 'FS02', num: 2, name: 'Free Section 2', active: true, isFree: true, type: 'free', tables: ['1','51','52','53','54','55','56','57','58'], waiterId: 'FW1' },
+    'FS03': { id: 'FS03', num: 3, name: 'Free Section 3', active: true, isFree: true, type: 'free', tables: ['11','12','13','14','21','22','23','31','32','33','40','41','42','43'], waiterId: 'FW2' },
+    'FS04': { id: 'FS04', num: 4, name: 'Free Section 4', active: true, isFree: true, type: 'free', tables: ['15','16','24','25','26','34','35','36','44','45','46','47','91','92','93','94','95','96'], waiterId: 'FW3' },
+    'FS05': { id: 'FS05', num: 5, name: 'Free Section 5', active: true, isFree: true, type: 'free', tables: ['1','1X','2','3','4','5','6','7','8','9'], waiterId: 'FW4' }
   };
 
   const DEFAULT_DOOR_OPERATORS = {
@@ -189,8 +209,16 @@
     'OP3': { id: 'OP3', name: 'Admin 3 • الإدارة 3', pin: '3333' },
     'OP4': { id: 'OP4', name: 'Admin 4 • الإدارة 4', pin: '4444' },
     'OP5': { id: 'OP5', name: 'Admin 5 • الإدارة 5', pin: '5555' },
-    'OP6': { id: 'OP6', name: 'Admin 6 • الإدارة 6', pin: '6666' }
+    'OP6': { id: 'OP6', name: 'Admin 6 • الإدارة 6', pin: '6666' },
+    'OP7': { id: 'OP7', name: 'Admin 7 • الإدارة 7', pin: '7777' },
+    'OP8': { id: 'OP8', name: 'Admin 8 • الإدارة 8', pin: '8888' }
   };
+
+  function toArraySafe(val) {
+    if (Array.isArray(val)) return val;
+    if (val && typeof val === 'object') return Object.values(val);
+    return [];
+  }
 
   function normalizeTableId(raw) {
     return String(raw == null ? '' : raw).trim().toUpperCase();
@@ -208,10 +236,12 @@
   }
 
   function isFreeSectionItem(sec) {
-    if (!sec || sec.active === false) return false;
-    if (sec.isFree === true || sec.type === 'free') return true;
-    const idStr = String(sec.id || '').toUpperCase();
-    const nameStr = String(sec.name || '').toLowerCase();
+    if (!sec || typeof sec !== 'object' || sec.active === false) return false;
+    if (sec.isFree === true || sec.isFree === 'true' || sec.isFree === 1) return true;
+    const typeStr = String(sec.type || '').trim().toLowerCase();
+    if (typeStr === 'free' || typeStr === 'free_section') return true;
+    const idStr = String(sec.id || '').trim().toUpperCase();
+    const nameStr = String(sec.name || '').trim().toLowerCase();
     return idStr.startsWith('FS') || idStr.startsWith('FREE') || nameStr.includes('free') || nameStr.includes('فري');
   }
 
@@ -264,19 +294,19 @@
     const tObj = (window.PhantomState.tables || {})[k] || {};
     const mode = sessionModeOverride || getTableSessionMode(tObj);
     const waiters = window.PhantomState.waiters || {};
-    const secs = Object.values(window.PhantomState.sections || {}).filter(s => s && s.active !== false);
+    const secs = toArraySafe(window.PhantomState.sections).filter(s => s && s.active !== false);
 
     if (mode === 'free') {
       for (const sec of secs) {
         if (!isFreeSectionItem(sec)) continue;
-        const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
+        const arr = toArraySafe(sec.tables).map(normalizeTableId);
         if (arr.includes(k) && sec.waiterId) {
-          const wId = String(sec.waiterId);
+          const wId = String(sec.waiterId).trim();
           return {
             waiterId: wId,
             waiterName: resolveWaiterDisplayName(wId),
-            sectionId: sec.id,
-            sectionName: sec.name,
+            sectionId: sec.id || '',
+            sectionName: sec.name || 'Free Section',
             isFreeSection: true
           };
         }
@@ -284,31 +314,30 @@
       return { waiterId: '', waiterName: 'غير محدد', sectionId: '', sectionName: 'Free', isFreeSection: true };
     }
 
-    if (tObj.waiterId && (!waiters[tObj.waiterId] || waiters[tObj.waiterId].active !== false)) {
-      const wId = String(tObj.waiterId);
-      const matchedSec = secs.find(s => !isFreeSectionItem(s) && Array.isArray(s.tables) && s.tables.map(normalizeTableId).includes(k));
-      return {
-        waiterId: wId,
-        waiterName: resolveWaiterDisplayName(wId),
-        sectionId: matchedSec ? matchedSec.id : (tObj.sectionId || ''),
-        sectionName: matchedSec ? matchedSec.name : 'سكشن عادي',
-        isFreeSection: false
-      };
-    }
-
     for (const sec of secs) {
       if (isFreeSectionItem(sec)) continue;
-      const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
+      const arr = toArraySafe(sec.tables).map(normalizeTableId);
       if (arr.includes(k) && sec.waiterId) {
-        const wId = String(sec.waiterId);
+        const wId = String(sec.waiterId).trim();
         return {
           waiterId: wId,
           waiterName: resolveWaiterDisplayName(wId),
-          sectionId: sec.id,
-          sectionName: sec.name,
+          sectionId: sec.id || '',
+          sectionName: sec.name || 'Section',
           isFreeSection: false
         };
       }
+    }
+
+    if (tObj.waiterId && (!waiters[tObj.waiterId] || waiters[tObj.waiterId].active !== false)) {
+      const wId = String(tObj.waiterId).trim();
+      return {
+        waiterId: wId,
+        waiterName: resolveWaiterDisplayName(wId),
+        sectionId: tObj.sectionId || '',
+        sectionName: tObj.sectionName || 'سكشن عادي',
+        isFreeSection: false
+      };
     }
 
     return { waiterId: '', waiterName: 'غير محدد', sectionId: '', sectionName: '', isFreeSection: false };
@@ -388,8 +417,13 @@
   };
 
   fbRoomRef.on('value', (snap) => {
+    hasInitialFirebaseSync = true;
     const remote = snap.val();
-    if (!remote || typeof remote !== 'object') return;
+    if (!remote || typeof remote !== 'object') {
+      ensureDailyCodesForAllTables(true);
+      if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
+      return;
+    }
     if (remote.settings) Object.assign(window.PhantomState.settings, remote.settings);
     if (!window.PhantomState.settings.doorOperators || Object.keys(window.PhantomState.settings.doorOperators).length === 0) {
       window.PhantomState.settings.doorOperators = JSON.parse(JSON.stringify(DEFAULT_DOOR_OPERATORS));
@@ -407,9 +441,9 @@
 
   function getAllConfiguredTables() {
     const set = new Set();
-    Object.values(window.PhantomState.sections || {}).forEach(sec => {
+    toArraySafe(window.PhantomState.sections).forEach(sec => {
       if (!sec || sec.active === false) return;
-      (sec.tables || []).forEach(t => {
+      toArraySafe(sec.tables).forEach(t => {
         const clean = normalizeTableId(t);
         if (clean) set.add(clean);
       });
@@ -422,6 +456,7 @@
   }
 
   function ensureDailyCodesForAllTables(pushToFirebase = true) {
+    const canPush = Boolean(pushToFirebase && hasInitialFirebaseSync);
     const nightKey = getCurrentNightKey();
     const allTables = getAllConfiguredTables();
     let changed = false;
@@ -433,8 +468,7 @@
         const freshCode = generateFourDigitCode(k, nightKey);
         const isNewNight = Boolean(existing.nightKey && existing.nightKey !== nightKey);
         const modeVal = isNewNight ? 'paid' : getTableSessionMode(existing);
-        const updated = {
-          ...existing,
+        const patch = {
           table: k,
           code: freshCode,
           nightKey,
@@ -443,15 +477,15 @@
           isFree: modeVal === 'free',
           activatedBy: isNewNight ? '' : (existing.activatedBy || ''),
           activatedByPin: isNewNight ? '' : (existing.activatedByPin || ''),
-          maxUses: MAX_DEVICES_PER_CODE,
-          usedDevices: [],
-          approvedExtraDevices: [],
-          createdAt: Date.now(),
+          maxUses: Number(existing.maxUses) || MAX_DEVICES_PER_CODE,
+          usedDevices: isNewNight ? [] : (Array.isArray(existing.usedDevices) ? existing.usedDevices : []),
+          approvedExtraDevices: isNewNight ? [] : (Array.isArray(existing.approvedExtraDevices) ? existing.approvedExtraDevices : []),
+          createdAt: existing.createdAt || Date.now(),
           updatedAt: Date.now()
         };
-        window.PhantomState.tables[k] = updated;
+        window.PhantomState.tables[k] = { ...existing, ...patch };
         changed = true;
-        if (pushToFirebase) fbSetItem('tables', k, updated);
+        if (canPush) fbPatchItem('tables', k, patch);
       } else if (!Array.isArray(existing.usedDevices)) {
         existing.usedDevices = [];
         existing.approvedExtraDevices = Array.isArray(existing.approvedExtraDevices) ? existing.approvedExtraDevices : [];
@@ -472,8 +506,7 @@
       const k = normalizeTableId(tId);
       const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', tablePrice: 0 };
       const freshCode = generateFourDigitCode(k, nightKey);
-      const updated = {
-        ...existing,
+      const patch = {
         table: k,
         code: freshCode,
         nightKey,
@@ -481,11 +514,10 @@
         usedDevices: [],
         approvedExtraDevices: [],
         regeneratedBy: `${opObj.name} (${opObj.pin})`,
-        createdAt: Date.now(),
         updatedAt: Date.now()
       };
-      window.PhantomState.tables[k] = updated;
-      fbSetItem('tables', k, updated);
+      window.PhantomState.tables[k] = { ...existing, ...patch };
+      fbPatchItem('tables', k, patch);
     });
     saveLocal(true);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
@@ -500,8 +532,7 @@
     const priceVal = mode === 'paid' ? Math.max(0, Number(prev.tablePrice) || 0) : 0;
     const waiterInfo = getEffectiveWaiterInfoForTable(k, mode);
 
-    const updated = {
-      ...prev,
+    const patch = {
       table: k,
       sessionMode: mode,
       isFree: mode === 'free',
@@ -513,8 +544,8 @@
       updatedAt: Date.now()
     };
 
-    window.PhantomState.tables[k] = updated;
-    fbSetItem('tables', k, updated);
+    window.PhantomState.tables[k] = { ...prev, ...patch };
+    fbPatchItem('tables', k, patch);
     saveLocal(true);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   }
@@ -532,8 +563,7 @@
     const code = prev.code && prev.nightKey === nightKey ? prev.code : generateFourDigitCode(k, nightKey);
     const waiterInfo = getEffectiveWaiterInfoForTable(k, sessionMode);
 
-    const updated = {
-      ...prev,
+    const patch = {
       table: k,
       code,
       nightKey,
@@ -554,8 +584,8 @@
       updatedAt: Date.now()
     };
 
-    window.PhantomState.tables[k] = updated;
-    fbSetItem('tables', k, updated);
+    window.PhantomState.tables[k] = { ...prev, ...patch };
+    fbPatchItem('tables', k, patch);
     saveLocal(true);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   }
@@ -624,22 +654,23 @@
     const nightKey = getCurrentNightKey();
     const prev = window.PhantomState.tables[k] || {};
     const freshCode = generateFourDigitCode(k, nightKey);
-    const updated = {
-      ...prev,
+    const patch = {
       table: k,
       code: freshCode,
       nightKey,
       status: 'closed',
       sessionMode: 'paid',
       isFree: false,
+      tablePrice: 0,
+      price: '0',
       activatedBy: '',
       activatedByPin: '',
       usedDevices: [],
       approvedExtraDevices: [],
       updatedAt: Date.now()
     };
-    window.PhantomState.tables[k] = updated;
-    fbSetItem('tables', k, updated);
+    window.PhantomState.tables[k] = { ...prev, ...patch };
+    fbPatchItem('tables', k, patch);
     saveLocal(true);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   }
@@ -656,19 +687,15 @@
     const opObj = currentOperator && ops[currentOperator.id] ? ops[currentOperator.id] : { name: 'Admin', pin: '----' };
     const approverTag = `${opObj.name} (${opObj.pin})`;
 
-    window.PhantomState.tables[k] = {
-      ...tObj,
+    const patch = {
       approvedExtraDevices: approvedList,
       maxUses: newMaxUses,
       approvedBy: approverTag,
       updatedAt: Date.now()
     };
-    fbPatchItem('tables', k, {
-      approvedExtraDevices: approvedList,
-      maxUses: newMaxUses,
-      approvedBy: approverTag,
-      updatedAt: Date.now()
-    });
+
+    window.PhantomState.tables[k] = { ...tObj, ...patch };
+    fbPatchItem('tables', k, patch);
 
     if (window.PhantomState.codeAccessRequests && window.PhantomState.codeAccessRequests[reqId]) {
       window.PhantomState.codeAccessRequests[reqId].status = 'approved';
@@ -799,6 +826,9 @@
       ? allTables.filter(t => normalizeTableId(t).includes(searchQuery))
       : allTables;
 
+    const focusedId = document.activeElement ? document.activeElement.id : '';
+    const focusedVal = focusedId && focusedId.startsWith('doorPrice_') ? document.activeElement.value : null;
+
     const grid = document.getElementById('doorTablesGrid');
     if (grid) {
       grid.innerHTML = '';
@@ -815,9 +845,10 @@
         const maxUses = Number(tObj.maxUses) || MAX_DEVICES_PER_CODE;
         const isActive = tObj.status === 'active';
         const waiterInfo = getEffectiveWaiterInfoForTable(k, sMode);
+        const currentPriceVal = (focusedId === 'doorPrice_' + k && focusedVal !== null) ? focusedVal : (Number(tObj.tablePrice) || 0);
 
         const openerHtml = isActive && (tObj.activatedBy || tObj.activatedByPin)
-          ? `<div class="opener-banner">✅ فُتحت بواسطة: <strong>${tObj.activatedBy || '---'}</strong> • كود: <strong>${tObj.activatedByPin || '----'}</strong> ${tObj.activatedAtStr ? `(${tObj.activatedAtStr})` : ''}</div>`
+          ? `<div class="opener-banner">✅ فُتحت بواسطة: <strong>${tObj.activatedBy || '---'}</strong> • كود: <strong>${tObj.activatedByPin || '----'}</strong> ${tObj.activatedAtStr ? `(${tObj.activatedAtStr})` : ''} ${sMode === 'paid' ? `• السعر: <strong>${Number(tObj.tablePrice) || 0} AED</strong>` : ''}</div>`
           : '';
 
         const priceBoxHtml = sMode === 'paid'
@@ -825,7 +856,7 @@
             <div style="display:grid; grid-template-columns: 1fr auto; gap:6px; align-items:end;">
               <div>
                 <label style="font-size:11px; color:#a1a1aa;">السعر (AED)</label>
-                <input id="doorPrice_${k}" type="number" min="0" value="${Number(tObj.tablePrice) || 0}" placeholder="0">
+                <input id="doorPrice_${k}" type="number" min="0" value="${currentPriceVal}" placeholder="0" onchange="updateTablePriceOnly('${k}')" onkeydown="if(event.key==='Enter') updateTablePriceOnly('${k}')">
               </div>
               <button class="btn btn-dark btn-sm" onclick="updateTablePriceOnly('${k}')">تحديث</button>
             </div>`
@@ -874,6 +905,11 @@
             </div>
           </div>`;
       });
+
+      if (focusedId && document.getElementById(focusedId)) {
+        const el = document.getElementById(focusedId);
+        el.focus();
+      }
     }
   };
 
@@ -883,7 +919,6 @@
     ensureDailyCodesForAllTables(true);
   }, 1000);
 
-  ensureDailyCodesForAllTables(true);
   window.onPhantomUpdate();
 </script>
 </body>
