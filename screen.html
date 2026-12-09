@@ -58,6 +58,16 @@
       color: #d4af37;
       background: #241f10;
     }
+    .meta-pill.free-pill {
+      border-color: #38bdf8;
+      color: #7dd3fc;
+      background: #0c2230;
+    }
+    .meta-pill.paid-pill {
+      border-color: #a1a1aa;
+      color: #e4e4e7;
+      background: #18181b;
+    }
     .meta-pill.admin-pill {
       border-color: #c084fc;
       color: #e9d5ff;
@@ -135,7 +145,7 @@
     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:10px; align-items:end;">
       <div>
         <label style="font-size:12px; color:#a1a1aa; display:block; margin-bottom:4px;">رقم الطاولة أو التسمية</label>
-        <input type="text" id="screenGreetingTable" list="screenTablesDatalist" placeholder="مثال: 12 أو VIP">
+        <input type="text" id="screenGreetingTable" list="screenTablesDatalist" placeholder="مثال: 12 أو VIP1">
         <datalist id="screenTablesDatalist"></datalist>
       </div>
       <div style="grid-column: span 2;">
@@ -183,6 +193,23 @@
   const fbRoomRef = fbDb.ref('phantom_club_state');
   const bc = new BroadcastChannel(PHANTOM_ROOM);
 
+  function normalizeTableId(raw) {
+    return String(raw == null ? '' : raw).trim().toUpperCase();
+  }
+
+  function compareTableIds(a, b) {
+    const ka = normalizeTableId(a);
+    const kb = normalizeTableId(b);
+    const na = Number(ka);
+    const nb = Number(kb);
+    const aIsNum = !isNaN(na) && String(na) === ka;
+    const bIsNum = !isNaN(nb) && String(nb) === kb;
+    if (aIsNum && bIsNum) return na - nb;
+    if (aIsNum && !bIsNum) return -1;
+    if (!aIsNum && bIsNum) return 1;
+    return ka.localeCompare(kb, 'en', { numeric: true });
+  }
+
   const BILINGUAL_WAITER_NAMES = {
     'W1': 'Amira • أميرة',
     'W2': 'Hussen • حسين',
@@ -195,7 +222,12 @@
     'W9': 'Haidar • حيدر',
     'W10': 'Rita • ريتا',
     'W11': 'Somar • سومر',
-    'W12': 'Karim • كريم'
+    'W12': 'Karim • كريم',
+    'FW1': 'Abeba • أبيبا (Free)',
+    'FW2': 'Zinat • زينات (Free)',
+    'FW3': 'Abel • أبل (Free)',
+    'FW4': 'Mahi • ماهي (Free)',
+    'FW5': 'Salam • سلام (Free)'
   };
 
   window.PhantomState = {
@@ -256,11 +288,11 @@
   });
 
   window.PhantomAPI = {
-    getSectionForTable(tableNum) {
-      const num = Number(tableNum);
+    getSectionForTable(tableId) {
+      const target = normalizeTableId(tableId);
       for (const sec of Object.values(window.PhantomState.sections || {})) {
-        const arr = Array.isArray(sec.tables) ? sec.tables.map(Number) : [];
-        if (arr.includes(num)) return sec;
+        const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
+        if (arr.includes(target)) return sec;
       }
       return null;
     },
@@ -332,14 +364,22 @@
     if (!dl) return;
     const set = new Set();
     Object.values(window.PhantomState.sections || {}).forEach(sec => {
-      (sec.tables || []).forEach(t => set.add(Number(t)));
+      if (!sec || sec.active === false) return;
+      (sec.tables || []).forEach(t => {
+        const k = normalizeTableId(t);
+        if (k) set.add(k);
+      });
     });
-    const sorted = [...set].filter(n => !isNaN(n)).sort((a,b) => a - b);
-    dl.innerHTML = sorted.map(n => `<option value="${n}">`).join('');
+    Object.entries(window.PhantomState.tables || {}).forEach(([key, tObj]) => {
+      const k = normalizeTableId(tObj && tObj.table ? tObj.table : key);
+      if (k) set.add(k);
+    });
+    const sorted = [...set].sort(compareTableIds);
+    dl.innerHTML = sorted.map(k => `<option value="${escapeHtml(k)}">`).join('');
   }
 
   function sendDirectScreenGreeting() {
-    const rawTable = document.getElementById('screenGreetingTable').value.trim() || 'SCREEN';
+    const rawTable = normalizeTableId(document.getElementById('screenGreetingTable').value) || 'SCREEN';
     const text = document.getElementById('screenGreetingText').value.trim();
     if (!text) {
       const fb = document.getElementById('screenGreetingFeedback');
@@ -368,10 +408,11 @@
   }
 
   function resolveGreetingMeta(g) {
-    const rawTable = String(g.table || '').trim();
-    const tableLabel = rawTable
-      ? (/^\d+$/.test(rawTable) ? `طاولة #${rawTable}` : rawTable)
-      : 'غير محدد';
+    const rawTable = normalizeTableId(g.table);
+    const tableLabel = rawTable ? `طاولة #${rawTable}` : 'غير محدد';
+
+    const tObj = rawTable ? (window.PhantomState.tables || {})[rawTable] : null;
+    const mode = g.sessionMode || (tObj ? ((tObj.sessionMode === 'free' || tObj.isFree === true) ? 'free' : 'paid') : '');
 
     const wId = String(g.waiterId || '').trim();
     const wObj = (window.PhantomState.waiters || {})[wId];
@@ -380,13 +421,13 @@
     let senderType = 'waiter';
     let senderText = '';
 
-    if (g.senderRole === 'admin' || wId === 'ADMIN' || rawTable.toUpperCase() === 'ADMIN') {
+    if (g.senderRole === 'admin' || wId === 'ADMIN' || rawTable === 'ADMIN') {
       senderType = 'admin';
       senderText = g.senderLabel || 'مرسلة من: صفحة الأدمن • Admin';
-    } else if (g.senderRole === 'door' || wId === 'DOOR' || rawTable.toUpperCase() === 'DOOR') {
+    } else if (g.senderRole === 'door' || wId === 'DOOR' || rawTable === 'DOOR') {
       senderType = 'door';
       senderText = g.senderLabel || 'مرسلة من: صفحة الباب • Door';
-    } else if (g.senderRole === 'screen' || wId === 'SCREEN' || rawTable.toUpperCase() === 'SCREEN') {
+    } else if (g.senderRole === 'screen' || wId === 'SCREEN' || rawTable === 'SCREEN') {
       senderType = 'screen';
       senderText = g.senderLabel || 'مرسلة من: صفحة الشاشة • Screen';
     } else {
@@ -396,6 +437,7 @@
 
     return {
       tableLabel,
+      sessionMode: mode,
       senderType,
       senderText,
       timeStr: g.timeStr || ''
@@ -416,13 +458,20 @@
     const tablePill = document.createElement('span');
     tablePill.className = 'meta-pill table-pill';
     tablePill.innerText = `🪑 ${meta.tableLabel}`;
+    leftGroup.appendChild(tablePill);
+
+    if (meta.sessionMode === 'free' || meta.sessionMode === 'paid') {
+      const modePill = document.createElement('span');
+      modePill.className = `meta-pill ${meta.sessionMode === 'free' ? 'free-pill' : 'paid-pill'}`;
+      modePill.innerText = meta.sessionMode === 'free' ? 'FREE' : 'PAID';
+      leftGroup.appendChild(modePill);
+    }
 
     const senderPill = document.createElement('span');
     senderPill.className = `meta-pill ${meta.senderType}-pill`;
     const icon = meta.senderType === 'admin' ? '🛡️' : (meta.senderType === 'door' ? '🚪' : (meta.senderType === 'screen' ? '📺' : '🍽️'));
     senderPill.innerText = `${icon} ${meta.senderText}`;
 
-    leftGroup.appendChild(tablePill);
     leftGroup.appendChild(senderPill);
     strip.appendChild(leftGroup);
 
