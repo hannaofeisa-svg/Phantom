@@ -23,8 +23,8 @@
   .btn-dark { background: #22222a; color: #e4e4e7; border: 1px solid #32323e; }
   input, select, textarea { width: 100%; background: #0d0d11; border: 1px solid #2e2e38; color: #fff; padding: 11px 12px; border-radius: 12px; font-size: 15px; outline: none; }
   input:focus, select:focus, textarea:focus { border-color: #d4af37; }
-  .en-sub { display: block; font-size: 12px; color: #a1a1aa; font-weight: 600; direction: ltr; }
   .cooldown-note { font-size: 12px; color: #fbbf24; text-align: center; margin-top: 8px; min-height: 18px; font-weight: 700; }
+  .permission-wait-box { background: #291d07; border: 1px solid #f59e0b; color: #fde68a; border-radius: 12px; padding: 10px 12px; font-size: 12px; margin-bottom: 14px; display: none; }
 </style>
 <title>Phantom Club | خدمة الطاولات • Table Service</title>
 </head>
@@ -50,7 +50,9 @@
   <div id="authScreen" class="card" style="display:none; text-align:center;">
     <h1 class="gold" style="margin:0 0 4px; letter-spacing:2px;">PHANTOM CLUB</h1>
     <p style="color:#e4e4e7; margin:0 0 4px; font-size:14px;">أهلاً بك — أدخل رقم طاولتك وكود الدخول</p>
-    <p dir="ltr" style="color:#a1a1aa; margin:0 0 20px; font-size:13px;">Welcome — Enter your table number &amp; access code</p>
+    <p dir="ltr" style="color:#a1a1aa; margin:0 0 16px; font-size:13px;">Welcome — Enter your table number &amp; access code</p>
+
+    <div id="permissionWaitBox" class="permission-wait-box"></div>
 
     <div style="text-align:right; margin-bottom:14px;">
       <label style="font-size:13px; color:#e4e4e7; font-weight:700;">
@@ -61,7 +63,7 @@
 
     <div style="text-align:right; margin-bottom:18px;">
       <label style="font-size:13px; color:#e4e4e7; font-weight:700;">
-        كود الطاولة (من موظف الاستقبال) • Table Code (From Reception)
+        كود الطاولة • Table Code
       </label>
       <input type="tel" id="guestCodeInput" placeholder="****" maxlength="4" style="text-align:center; font-size:24px; letter-spacing:8px; font-weight:900; margin-top:4px;">
     </div>
@@ -86,10 +88,8 @@
       <button class="btn btn-dark" style="padding:7px 12px; font-size:12px;" onclick="logoutGuest()">خروج • Exit</button>
     </div>
 
-    <!-- إشعارات الطاولة (يتم تفريغها عند التصفير من الأدمن) -->
     <div id="guestNoticesBox" style="display:none; flex-direction:column; gap:8px; margin-bottom:14px;"></div>
 
-    <!-- استدعاء الويتر -->
     <div class="card" style="text-align:center; margin-bottom:14px; border-color:#d4af37;">
       <button id="callWaiterBtn" class="btn btn-primary" style="width:100%; padding:18px; font-size:18px; border-radius:16px; flex-direction:column; gap:2px;" onclick="sendCallWaiter()">
         <span>🔔 استدعاء الويتر الآن</span>
@@ -102,7 +102,6 @@
       <div id="cooldownStatusText" class="cooldown-note"></div>
     </div>
 
-    <!-- إرسال طلب -->
     <div class="card" style="margin-bottom:14px;">
       <h3 style="margin:0 0 8px; font-size:15px; color:#d4af37;">🍾 إرسال طلب محدد • Send a Specific Order</h3>
       <textarea id="orderText" rows="2" placeholder="اكتب طلبك هنا (ثلج، مشروب، حساب...) / Type your order here (Ice, Drink, Bill...)"></textarea>
@@ -111,7 +110,6 @@
       </button>
     </div>
 
-    <!-- إرسال تحية -->
     <div class="card">
       <h3 style="margin:0 0 8px; font-size:15px; color:#38bdf8;">✨ إرسال تحية للشاشات • Send Greeting to Screens</h3>
       <textarea id="greetingText" rows="2" placeholder="اكتب نص التحية لعرضها على شاشات النادي / Write your greeting for the club screens..."></textarea>
@@ -129,7 +127,9 @@
 <script>
   const PHANTOM_ROOM = 'phantom_club_abudhabi_live_v3_roster12_2026';
   const GUEST_SESSION_KEY = 'phantom_guest_session_persistent_v1';
+  const GUEST_DEVICE_ID_KEY = 'phantom_guest_device_unique_id_v1';
   const GUEST_COOLDOWN_MS = 45 * 1000;
+  const MAX_DEVICES_PER_CODE = 5;
   const FIREBASE_CONFIG = {
     databaseURL: 'https://phantom-e79ca-default-rtdb.firebaseio.com'
   };
@@ -141,6 +141,18 @@
   const fbRoomRef = fbDb.ref('phantom_club_state');
   const bc = new BroadcastChannel(PHANTOM_ROOM);
 
+  function getOrCreateGuestDeviceId() {
+    let id = '';
+    try { id = localStorage.getItem(GUEST_DEVICE_ID_KEY) || ''; } catch(e) {}
+    if (!id) {
+      id = 'DEV_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      try { localStorage.setItem(GUEST_DEVICE_ID_KEY, id); } catch(e) {}
+    }
+    return id;
+  }
+
+  const GUEST_DEVICE_ID = getOrCreateGuestDeviceId();
+
   function getCooldownStorageKey(tableNum) {
     return `phantom_guest_last_alert_ts_t_${String(tableNum || 'default')}`;
   }
@@ -150,8 +162,7 @@
       const raw = localStorage.getItem(getCooldownStorageKey(tableNum));
       const lastTs = Number(raw || 0);
       if (!lastTs) return 0;
-      const elapsed = Date.now() - lastTs;
-      const remMs = GUEST_COOLDOWN_MS - elapsed;
+      const remMs = GUEST_COOLDOWN_MS - (Date.now() - lastTs);
       return remMs > 0 ? Math.ceil(remMs / 1000) : 0;
     } catch(e) {
       return 0;
@@ -159,9 +170,7 @@
   }
 
   function startGuestCooldown(tableNum) {
-    try {
-      localStorage.setItem(getCooldownStorageKey(tableNum), String(Date.now()));
-    } catch(e) {}
+    try { localStorage.setItem(getCooldownStorageKey(tableNum), String(Date.now())); } catch(e) {}
     updateCooldownUI(tableNum);
   }
 
@@ -171,16 +180,12 @@
     const orderBtn = document.getElementById('sendOrderBtn');
     const greetBtn = document.getElementById('sendGreetingBtn');
     const noteEl = document.getElementById('cooldownStatusText');
-
     const locked = rem > 0;
     if (callBtn) callBtn.disabled = locked;
     if (orderBtn) orderBtn.disabled = locked;
     if (greetBtn) greetBtn.disabled = locked;
-
     if (noteEl) {
-      noteEl.innerText = locked
-        ? `⏳ يرجى الانتظار ${rem} ثانية قبل إرسال تنبيه أو طلب آخر • Please wait ${rem}s`
-        : '';
+      noteEl.innerText = locked ? `⏳ يرجى الانتظار ${rem} ثانية قبل إرسال تنبيه أو طلب آخر • Please wait ${rem}s` : '';
     }
   }
 
@@ -199,22 +204,15 @@
       const fromLocal = localStorage.getItem(GUEST_SESSION_KEY);
       if (fromLocal) return JSON.parse(fromLocal);
     } catch(e) {}
-    try {
-      const fromSession = sessionStorage.getItem('phantom_guest_session');
-      if (fromSession) return JSON.parse(fromSession);
-    } catch(e) {}
     return null;
   }
 
   function writeSavedGuestSession(sessObj) {
     try {
       if (sessObj) {
-        const raw = JSON.stringify(sessObj);
-        localStorage.setItem(GUEST_SESSION_KEY, raw);
-        sessionStorage.setItem('phantom_guest_session', raw);
+        localStorage.setItem(GUEST_SESSION_KEY, JSON.stringify(sessObj));
       } else {
         localStorage.removeItem(GUEST_SESSION_KEY);
-        sessionStorage.removeItem('phantom_guest_session');
       }
     } catch(e) {}
   }
@@ -225,50 +223,15 @@
     return new Date(utc + (3600000 * 4));
   }
 
-  function getCloseCutoffMinutes() {
-    const s = (window.PhantomState && window.PhantomState.settings) || {};
-    const h = Number.isFinite(Number(s.closeHour)) ? Number(s.closeHour) : 3;
-    const m = Number.isFinite(Number(s.closeMin)) ? Number(s.closeMin) : 20;
-    return (h * 60) + m;
-  }
-
-  function getOpenStartMinutes() {
-    const s = (window.PhantomState && window.PhantomState.settings) || {};
-    const h = Number.isFinite(Number(s.openHour)) ? Number(s.openHour) : 23;
-    const m = Number.isFinite(Number(s.openMin)) ? Number(s.openMin) : 30;
-    return (h * 60) + m;
-  }
-
   function getCurrentNightKey() {
     const uae = getUAEDateObj();
     const mins = uae.getHours() * 60 + uae.getMinutes();
-    const cutoffMins = getCloseCutoffMinutes();
     const shift = new Date(uae.getTime());
-    if (mins < cutoffMins) shift.setDate(shift.getDate() - 1);
+    if (mins < 210) shift.setDate(shift.getDate() - 1);
     const y = shift.getFullYear();
     const m = String(shift.getMonth() + 1).padStart(2, '0');
     const d = String(shift.getDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
-  }
-
-  function isTableCodeExpired(tObj) {
-    if (!tObj || tObj.status !== 'active' || !tObj.code) return true;
-
-    const nowTs = Date.now();
-    if (tObj.createdAt && (nowTs - Number(tObj.createdAt)) < (12 * 60 * 60 * 1000)) {
-      return false;
-    }
-
-    const currentNight = getCurrentNightKey();
-    if (tObj.nightKey && tObj.nightKey !== currentNight) return true;
-
-    const uae = getUAEDateObj();
-    const mins = uae.getHours() * 60 + uae.getMinutes();
-    const cutoffMins = getCloseCutoffMinutes();
-    const openMins = getOpenStartMinutes();
-
-    if (mins >= cutoffMins && mins < openMins) return true;
-    return false;
   }
 
   window.PhantomState = {
@@ -279,7 +242,7 @@
     requests: {},
     greetings: {},
     guestNotifications: {},
-    lastResetSignal: null
+    codeAccessRequests: {}
   };
 
   try {
@@ -291,25 +254,8 @@
     if (cached.requests) window.PhantomState.requests = cached.requests;
     if (cached.greetings) window.PhantomState.greetings = cached.greetings;
     if (cached.guestNotifications) window.PhantomState.guestNotifications = cached.guestNotifications;
-    if (cached.lastResetSignal) window.PhantomState.lastResetSignal = cached.lastResetSignal;
+    if (cached.codeAccessRequests) window.PhantomState.codeAccessRequests = cached.codeAccessRequests;
   } catch(e) {}
-
-  let lastHandledResetId = '';
-
-  function applyGuestHardResetIfNeeded(signal, targets = ['all']) {
-    if (!signal || !signal.id || signal.id === lastHandledResetId) return;
-    if (!targets.includes('all') && !targets.includes('guest')) return;
-    lastHandledResetId = signal.id;
-    window.PhantomState.guestNotifications = {};
-    window.PhantomState.requests = {};
-    const toastEl = document.getElementById('toastMsg');
-    if (toastEl) toastEl.style.display = 'none';
-    const noticesEl = document.getElementById('guestNoticesBox');
-    if (noticesEl) {
-      noticesEl.style.display = 'none';
-      noticesEl.innerHTML = '';
-    }
-  }
 
   function saveLocal(broadcast = true) {
     localStorage.setItem(PHANTOM_ROOM, JSON.stringify(window.PhantomState));
@@ -319,11 +265,8 @@
   function fbSetItem(col, key, val) { fbRoomRef.child(col).child(String(key)).set(val); }
 
   bc.onmessage = (ev) => {
-    if (ev.data && (ev.data.type === 'SYNC' || ev.data.type === 'HARD_RESET')) {
-      if (ev.data.state) window.PhantomState = ev.data.state;
-      if (ev.data.type === 'HARD_RESET') {
-        applyGuestHardResetIfNeeded(ev.data.signal, ev.data.targets || ['all']);
-      }
+    if (ev.data && ev.data.type === 'SYNC') {
+      window.PhantomState = ev.data.state;
       if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
     }
   };
@@ -338,10 +281,7 @@
     window.PhantomState.requests = remote.requests || {};
     window.PhantomState.greetings = remote.greetings || {};
     window.PhantomState.guestNotifications = remote.guestNotifications || {};
-    window.PhantomState.lastResetSignal = remote.lastResetSignal || null;
-    if (remote.lastResetSignal && remote.lastResetSignal.id) {
-      applyGuestHardResetIfNeeded(remote.lastResetSignal, remote.lastResetSignal.targets || ['all']);
-    }
+    window.PhantomState.codeAccessRequests = remote.codeAccessRequests || {};
     saveLocal(false);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   });
@@ -397,35 +337,80 @@
     setTimeout(() => { t.style.display = 'none'; }, 3200);
   }
 
+  function showPermissionWaitNotice(msg) {
+    const box = document.getElementById('permissionWaitBox');
+    if (box) {
+      box.innerText = msg;
+      box.style.display = 'block';
+    }
+  }
+
+  function registerDeviceAndEnter(table, code, tObj) {
+    const usedList = Array.isArray(tObj.usedDevices) ? [...tObj.usedDevices] : [];
+    const approvedExtra = Array.isArray(tObj.approvedExtraDevices) ? tObj.approvedExtraDevices : [];
+    const maxUses = Number(tObj.maxUses) || MAX_DEVICES_PER_CODE;
+
+    const alreadyRegistered = usedList.includes(GUEST_DEVICE_ID);
+    const isExplicitlyApproved = approvedExtra.includes(GUEST_DEVICE_ID);
+
+    if (!alreadyRegistered && !isExplicitlyApproved && usedList.length >= maxUses) {
+      const reqId = `REQ6_${table}_${GUEST_DEVICE_ID}`;
+      const existingReq = (window.PhantomState.codeAccessRequests || {})[reqId];
+      if (!existingReq || existingReq.status === 'denied') {
+        const reqObj = {
+          id: reqId,
+          table: String(table),
+          code: String(code),
+          deviceId: GUEST_DEVICE_ID,
+          attemptNumber: usedList.length + 1,
+          status: 'pending',
+          createdAt: Date.now(),
+          timeStr: window.PhantomAPI.getUAETimeString()
+        };
+        window.PhantomState.codeAccessRequests[reqId] = reqObj;
+        fbSetItem('codeAccessRequests', reqId, reqObj);
+        saveLocal(true);
+      }
+      showPermissionWaitNotice('⛔ بلغ هذا الكود الحد الأقصى (5 أجهزة). تم إرسال طلب إذن لصفحة الإدارة، يرجى انتظار الموافقة ثم إعادة المحاولة.');
+      return;
+    }
+
+    if (!alreadyRegistered) {
+      usedList.push(GUEST_DEVICE_ID);
+      window.PhantomState.tables[String(table)].usedDevices = usedList;
+      fbSetItem('tables/' + String(table) + '/usedDevices', usedList);
+      saveLocal(true);
+    }
+
+    const nightKey = tObj.nightKey || getCurrentNightKey();
+    session = {
+      table: String(table),
+      code: String(code),
+      nightKey,
+      deviceId: GUEST_DEVICE_ID
+    };
+    writeSavedGuestSession(session);
+
+    const permBox = document.getElementById('permissionWaitBox');
+    if (permBox) permBox.style.display = 'none';
+
+    renderGuestView();
+  }
+
   function verifyGuest() {
     const table = document.getElementById('guestTableInput').value.trim();
     const code = document.getElementById('guestCodeInput').value.trim();
     const tObj = window.PhantomState.tables[table];
+    const currentNight = getCurrentNightKey();
+
     if (!tObj || tObj.status !== 'active' || String(tObj.code || '').trim() !== code) {
-      return alert('رقم الطاولة أو الكود غير صحيح، يرجى التأكد من موظف الاستقبال.\nInvalid table number or access code. Please check with reception.');
+      return alert('رقم الطاولة أو الكود غير صحيح، يرجى التأكد من صفحة الإدارة.\nInvalid table number or code.');
     }
-    if (isTableCodeExpired(tObj)) {
-      return alert('انتهت صلاحية هذا الكود بعد انتهاء الليلة السابقة، يلزم تفعيل الطاولة وتوليد كود جديد لليوم.\nThis code has expired after last night\'s session. A new code is required for tonight.');
-    }
-
-    const alreadyNotified = localStorage.getItem(`phantom_table_activated_notified_${table}_${code}`);
-    if (!alreadyNotified) {
-      localStorage.setItem(`phantom_table_activated_notified_${table}_${code}`, '1');
-      window.PhantomAPI.addRequest({
-        id: 'ACT_' + Date.now() + '_' + table,
-        table: String(table),
-        waiterId: window.PhantomAPI.getEffectiveWaiterId(table),
-        type: 'table_activated',
-        text: 'قام الزبون بتفعيل الطاولة وإدخال الكود • Guest Activated Table with Code',
-        status: 'pending',
-        createdAt: Date.now(),
-        timeStr: window.PhantomAPI.getUAETimeString()
-      });
+    if (tObj.nightKey && tObj.nightKey !== currentNight) {
+      return alert('انتهى كود الليلة السابقة، يرجى أخذ كود اليوم الجديد من صفحة الإدارة.');
     }
 
-    session = { table: String(table), code: String(code) };
-    writeSavedGuestSession(session);
-    renderGuestView();
+    registerDeviceAndEnter(table, code, tObj);
   }
 
   function logoutGuest() {
@@ -436,18 +421,22 @@
 
   function getActiveTableObj() {
     if (!session || !session.table || !session.code) return null;
-    const tObj = (window.PhantomState.tables || {})[String(session.table)];
+    const currentNight = getCurrentNightKey();
+    if (session.nightKey && session.nightKey !== currentNight) {
+      logoutGuest();
+      return null;
+    }
 
+    const tObj = (window.PhantomState.tables || {})[String(session.table)];
     if (!tObj) {
       return {
         table: String(session.table),
         code: String(session.code),
-        status: 'active',
-        _pendingRemote: true
+        status: 'active'
       };
     }
 
-    if (tObj.status === 'closed' || !tObj.code || String(tObj.code).trim() !== String(session.code).trim() || isTableCodeExpired(tObj)) {
+    if (tObj.status === 'closed' || String(tObj.code || '').trim() !== String(session.code).trim()) {
       logoutGuest();
       return null;
     }
@@ -461,9 +450,13 @@
     if (!canSendGuestAlert(tObj.table)) return;
     startGuestCooldown(tObj.table);
     window.PhantomAPI.addRequest({
-      id: 'REQ_' + Date.now(), table: tObj.table, waiterId: window.PhantomAPI.getEffectiveWaiterId(tObj.table),
-      type: 'call', text: 'استدعاء ويتر عاجل • Urgent Waiter Call',
-      status: 'pending', createdAt: Date.now(),
+      id: 'REQ_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+      table: tObj.table,
+      waiterId: window.PhantomAPI.getEffectiveWaiterId(tObj.table),
+      type: 'call',
+      text: 'استدعاء ويتر عاجل • Urgent Waiter Call',
+      status: 'pending',
+      createdAt: Date.now(),
       timeStr: window.PhantomAPI.getUAETimeString()
     });
     showToast('✅ تم استدعاء الويتر بنجاح! • Waiter Called!');
@@ -477,9 +470,13 @@
     if (!canSendGuestAlert(tObj.table)) return;
     startGuestCooldown(tObj.table);
     window.PhantomAPI.addRequest({
-      id: 'REQ_' + Date.now(), table: tObj.table, waiterId: window.PhantomAPI.getEffectiveWaiterId(tObj.table),
-      type: 'order', text,
-      status: 'pending', createdAt: Date.now(),
+      id: 'REQ_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+      table: tObj.table,
+      waiterId: window.PhantomAPI.getEffectiveWaiterId(tObj.table),
+      type: 'order',
+      text,
+      status: 'pending',
+      createdAt: Date.now(),
       timeStr: window.PhantomAPI.getUAETimeString()
     });
     document.getElementById('orderText').value = '';
@@ -494,9 +491,13 @@
     if (!canSendGuestAlert(tObj.table)) return;
     startGuestCooldown(tObj.table);
     window.PhantomAPI.addRequest({
-      id: 'REQ_' + Date.now(), table: tObj.table, waiterId: window.PhantomAPI.getEffectiveWaiterId(tObj.table),
-      type: 'greeting', text,
-      status: 'pending', createdAt: Date.now(),
+      id: 'REQ_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+      table: tObj.table,
+      waiterId: window.PhantomAPI.getEffectiveWaiterId(tObj.table),
+      type: 'greeting',
+      text,
+      status: 'pending',
+      createdAt: Date.now(),
       timeStr: window.PhantomAPI.getUAETimeString()
     });
     document.getElementById('greetingText').value = '';
