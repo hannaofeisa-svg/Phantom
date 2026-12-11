@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <link rel="manifest" href="./manifest-screen.json">
+  <script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {})); }</script>
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -102,7 +103,6 @@
     }
     .screenshot-frame:active { cursor: grabbing; }
 
-    /* تنبيه بصري فقط (بدون صوت) عند وصول تحية جديدة */
     @keyframes visualPulseBorder {
       0%   { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.85); border-color: #fde047; }
       50%  { box-shadow: 0 0 24px 4px rgba(212, 175, 55, 0.55); border-color: #d4af37; }
@@ -133,9 +133,13 @@
       <h2 class="gold" style="margin:0;">PHANTOM CLUB — شاشة التحيات</h2>
       <div style="font-size:13px; color:#a1a1aa;">تصل التحية كصورة بخلفية سوداء داكنة تحتوي على نص التحية فقط، مع شريط معلومات منفصل للمرسل والطاولة</div>
     </div>
-    <div id="visualNewBanner" style="display:none; align-items:center; gap:8px; background:#241f10; border:1px solid #d4af37; color:#fde047; padding:6px 12px; border-radius:12px; font-size:12px; font-weight:800;">
-      <span>✨ تحية جديدة وصلت</span>
-      <button class="btn btn-dark" style="padding:4px 9px; font-size:11px;" onclick="acknowledgeVisualAlert()">تمت الرؤية</button>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <button id="enablePcAlertsBtn" class="btn btn-info" onclick="enablePcNotificationsAndSound()">🔊 تفعيل تنبيه الكمبيوتر</button>
+      <span id="pcAlertsStatusBadge" style="font-size:12px; color:#a1a1aa;">اضغط لتفعيل الإشعارات والصوت</span>
+      <div id="visualNewBanner" style="display:none; align-items:center; gap:8px; background:#241f10; border:1px solid #d4af37; color:#fde047; padding:6px 12px; border-radius:12px; font-size:12px; font-weight:800;">
+        <span>✨ تحية جديدة وصلت</span>
+        <button class="btn btn-dark" style="padding:4px 9px; font-size:11px;" onclick="acknowledgeVisualAlert()">تمت الرؤية</button>
+      </div>
     </div>
   </div>
 
@@ -327,6 +331,121 @@
   let visualAlertIds = new Set();
   const screenshotCache = {};
 
+  // ===== تنبيه الكمبيوتر (صوت + إشعار سطح المكتب + وميض العنوان في الخلفية) =====
+  const ORIGINAL_PAGE_TITLE = document.title || 'Phantom Club | شاشة التحيات';
+  let titleBlinkTimer = null;
+  let pcAlertSoundReady = false;
+
+  function updatePcAlertStatusUI() {
+    const badge = document.getElementById('pcAlertsStatusBadge');
+    if (!badge) return;
+    const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+    if (perm === 'granted') {
+      badge.innerText = pcAlertSoundReady
+        ? '✅ إشعارات الكمبيوتر والصوت مفعّلة'
+        : '🔔 إشعارات النظام مفعّلة (انقر لتفعيل الصوت)';
+      badge.style.color = '#4ade80';
+    } else if (perm === 'denied') {
+      badge.innerText = '⚠️ الإشعارات محظورة من إعدادات المتصفح';
+      badge.style.color = '#f87171';
+    } else {
+      badge.innerText = 'اضغط لتفعيل الإشعارات والصوت';
+      badge.style.color = '#a1a1aa';
+    }
+  }
+
+  function playPcNotificationChime() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const notes = [659.25, 880, 1046.5];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        const start = ctx.currentTime + idx * 0.14;
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.28, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.26);
+      });
+      pcAlertSoundReady = true;
+    } catch (e) {}
+  }
+
+  function startBackgroundTitleBlink(greeting) {
+    stopBackgroundTitleBlink();
+    const tbl = normalizeTableId(greeting && greeting.table) || 'تحية';
+    const msg = String((greeting && greeting.text) || '').slice(0, 35);
+    let flip = false;
+    titleBlinkTimer = setInterval(() => {
+      document.title = flip
+        ? `✨ تحية جديدة (#${tbl}): ${msg}`
+        : `🔔 رسالة جديدة — ${ORIGINAL_PAGE_TITLE}`;
+      flip = !flip;
+    }, 900);
+  }
+
+  function stopBackgroundTitleBlink() {
+    if (titleBlinkTimer) {
+      clearInterval(titleBlinkTimer);
+      titleBlinkTimer = null;
+    }
+    document.title = ORIGINAL_PAGE_TITLE;
+  }
+
+  window.addEventListener('focus', stopBackgroundTitleBlink);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) stopBackgroundTitleBlink();
+  });
+
+  async function sendDesktopAlertForGreeting(greeting) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const rawTable = normalizeTableId(greeting.table);
+    const title = rawTable ? `✨ تحية جديدة — طاولة #${rawTable}` : '✨ تحية جديدة وصلت';
+    const body = `${greeting.text || ''}${greeting.senderLabel ? ' • ' + greeting.senderLabel : ''}`;
+    const notifOptions = {
+      body,
+      tag: 'phantom-greeting-' + (greeting.id || Date.now()),
+      renotify: true,
+      silent: false
+    };
+
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification(title, notifOptions);
+          return;
+        }
+      }
+    } catch (e) {}
+
+    try {
+      const notif = new Notification(title, notifOptions);
+      notif.onclick = () => {
+        window.focus();
+        stopBackgroundTitleBlink();
+        notif.close();
+      };
+    } catch (e) {}
+  }
+
+  async function enablePcNotificationsAndSound() {
+    playPcNotificationChime();
+    if ('Notification' in window && Notification.permission === 'default') {
+      try {
+        await Notification.requestPermission();
+      } catch (e) {}
+    }
+    updatePcAlertStatusUI();
+  }
+
   function escapeHtml(str) {
     return String(str || '')
       .replace(/&/g, '&amp;')
@@ -335,8 +454,11 @@
       .replace(/"/g, '&quot;');
   }
 
-  function triggerVisualAlertOnly(newIds) {
-    if (!newIds || !newIds.length) return;
+  function triggerNewGreetingAlerts(newGreetings) {
+    if (!newGreetings || !newGreetings.length) return;
+    const newIds = newGreetings.map(g => g.id).filter(Boolean);
+    if (!newIds.length) return;
+
     newIds.forEach(id => visualAlertIds.add(id));
 
     const banner = document.getElementById('visualNewBanner');
@@ -348,10 +470,20 @@
       void stage.offsetWidth;
       stage.classList.add('visual-new-alert');
     }
+
+    playPcNotificationChime();
+    newGreetings.forEach(g => {
+      sendDesktopAlertForGreeting(g);
+    });
+
+    if (document.hidden || !document.hasFocus()) {
+      startBackgroundTitleBlink(newGreetings[newGreetings.length - 1]);
+    }
   }
 
   function acknowledgeVisualAlert() {
     visualAlertIds.clear();
+    stopBackgroundTitleBlink();
     const banner = document.getElementById('visualNewBanner');
     if (banner) banner.style.display = 'none';
     const stage = document.getElementById('liveStage');
@@ -630,6 +762,7 @@
   }
 
   window.onPhantomUpdate = function() {
+    updatePcAlertStatusUI();
     populateScreenTablesDatalist();
 
     const alertsBox = document.getElementById('delayAlertsBox');
@@ -657,19 +790,16 @@
 
     const q = document.getElementById('greetingsQueue');
     q.innerHTML = '';
-    const list = Object.values(window.PhantomState.greetings || {}).sort((a,b) => b.createdAt - a.createdAt);
+    const list = Object.values(window.PhantomState.greetings || {}).filter(Boolean).sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
 
     const currentIds = new Set(list.map(item => item.id));
     if (seenGreetingIds === null) {
       seenGreetingIds = currentIds;
     } else {
-      const newlyArrivedIds = [];
-      currentIds.forEach(id => {
-        if (!seenGreetingIds.has(id)) newlyArrivedIds.push(id);
-      });
+      const newlyArrived = list.filter(item => item && item.id && !seenGreetingIds.has(item.id));
       seenGreetingIds = currentIds;
-      if (newlyArrivedIds.length > 0) {
-        triggerVisualAlertOnly(newlyArrivedIds);
+      if (newlyArrived.length > 0) {
+        triggerNewGreetingAlerts(newlyArrived);
       }
     }
 
