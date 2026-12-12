@@ -48,7 +48,7 @@
       <span dir="ltr">Select the waiter assigned to this device to view tables &amp; receive requests</span>
     </p>
     <select id="deviceWaiterSelect" style="margin-bottom:14px;"></select>
-    <button class="btn btn-primary" style="width:100%;" onclick="lockDeviceToWaiter()">تفعيل وقفل الجهاز • Activate &amp; Lock</button>
+    <button type="button" class="btn btn-primary" style="width:100%;" onclick="lockDeviceToWaiter()">تفعيل وقفل الجهاز • Activate &amp; Lock</button>
   </div>
 </div>
 
@@ -61,8 +61,8 @@
       <div style="font-size:11px; color:#a1a1aa; margin-top:2px;" id="wakeLockStatus">💡 وضع الشاشة: جارٍ التحقق...</div>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="btn btn-dark" style="padding:8px 10px; font-size:12px;" onclick="enableAudioAndAlerts()">🔊 التنبيهات / Alerts</button>
-      <button class="btn btn-dark" style="padding:8px 10px; font-size:12px;" onclick="changeWaiterPrompt()">تبديل / Switch</button>
+      <button type="button" class="btn btn-dark" style="padding:8px 10px; font-size:12px;" onclick="enableAudioAndAlerts(true)">🔊 التنبيهات / Alerts</button>
+      <button type="button" class="btn btn-dark" style="padding:8px 10px; font-size:12px;" onclick="changeWaiterPrompt()">تبديل / Switch</button>
     </div>
   </div>
 
@@ -81,7 +81,7 @@
     <div style="display:flex; flex-direction:column; gap:10px;">
       <select id="directGreetingTableSelect"></select>
       <input type="text" id="directGreetingInput" placeholder="اكتب نص التحية للشاشة... • Type greeting message..." maxlength="140">
-      <button class="btn btn-primary" style="width:100%;" onclick="sendDirectGreetingToScreen()">
+      <button type="button" class="btn btn-primary" style="width:100%;" onclick="sendDirectGreetingToScreen()">
         📺 إرسال التحية للشاشة الآن • Send Greeting to Screen
       </button>
     </div>
@@ -90,7 +90,7 @@
   <div id="alarmBanner" style="display:none; background:#dc2626; color:#fff; padding:18px; border-radius:16px; text-align:center; margin-bottom:16px; box-shadow:0 0 30px rgba(220,38,38,0.8);">
     <div style="font-size:22px; font-weight:900; margin-bottom:6px;">🚨 تنبيه طلب عاجل! • URGENT ALERT! 🚨</div>
     <div id="alarmDetails" style="font-size:17px; font-weight:700; margin-bottom:14px;"></div>
-    <button class="btn" style="background:#fff; color:#dc2626; font-size:16px; font-weight:900; width:100%; padding:13px;" onclick="acknowledgeAllPending()">
+    <button type="button" class="btn" style="background:#fff; color:#dc2626; font-size:16px; font-weight:900; width:100%; padding:13px;" onclick="acknowledgeAllPending()">
       ✔ تم الاستلام / إيقاف الإنذار • Acknowledge &amp; Stop
     </button>
   </div>
@@ -112,7 +112,25 @@
   }
   const fbDb = firebase.database();
   const fbRoomRef = fbDb.ref('phantom_club_state');
-  const bc = new BroadcastChannel(PHANTOM_ROOM);
+
+  let bc = null;
+  try {
+    if ('BroadcastChannel' in window) {
+      bc = new BroadcastChannel(PHANTOM_ROOM);
+    }
+  } catch (e) {}
+
+  function safeStorageGet(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+
+  function safeStorageSet(key, val) {
+    try { localStorage.setItem(key, val); } catch (e) {}
+  }
+
+  function safeStorageRemove(key) {
+    try { localStorage.removeItem(key); } catch (e) {}
+  }
 
   function normalizeTableId(raw) {
     return String(raw == null ? '' : raw).trim().toUpperCase();
@@ -210,7 +228,7 @@
   };
 
   try {
-    const cached = JSON.parse(localStorage.getItem(PHANTOM_ROOM) || '{}');
+    const cached = JSON.parse(safeStorageGet(PHANTOM_ROOM) || '{}');
     if (cached.settings) Object.assign(window.PhantomState.settings, cached.settings);
     if (cached.waiters) window.PhantomState.waiters = cached.waiters;
     if (cached.sections) window.PhantomState.sections = cached.sections;
@@ -221,8 +239,10 @@
   } catch(e) {}
 
   function saveLocal(broadcast = true) {
-    localStorage.setItem(PHANTOM_ROOM, JSON.stringify(window.PhantomState));
-    if (broadcast) bc.postMessage({ type: 'SYNC', state: window.PhantomState });
+    safeStorageSet(PHANTOM_ROOM, JSON.stringify(window.PhantomState));
+    if (broadcast && bc) {
+      try { bc.postMessage({ type: 'SYNC', state: window.PhantomState }); } catch (e) {}
+    }
   }
 
   function fbSetItem(col, key, val) { fbRoomRef.child(col).child(String(key)).set(val); }
@@ -251,13 +271,15 @@
     }
   }
 
-  bc.onmessage = (ev) => {
-    if (ev.data && ev.data.type === 'SYNC') {
-      window.PhantomState = ev.data.state;
-      autoRotateFreeSectionsIfNewNight();
-      if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
-    }
-  };
+  if (bc) {
+    bc.onmessage = (ev) => {
+      if (ev.data && ev.data.type === 'SYNC') {
+        window.PhantomState = ev.data.state;
+        autoRotateFreeSectionsIfNewNight();
+        if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
+      }
+    };
+  }
 
   fbRoomRef.on('value', (snap) => {
     const remote = snap.val();
@@ -415,7 +437,7 @@
 </script>
 
 <script>
-  let assignedWaiterId = localStorage.getItem('phantom_kiosk_waiter_id') || '';
+  let assignedWaiterId = safeStorageGet('phantom_kiosk_waiter_id') || '';
   let audioCtx = null;
   let alarmInterval = null;
   let wakeLockSentinel = null;
@@ -448,17 +470,17 @@
   }
 
   async function requestNotificationPermission() {
-    if (!('Notification' in window)) return;
-    if (Notification.permission === 'default') {
-      try {
+    try {
+      if (!('Notification' in window)) return;
+      if (Notification.permission === 'default') {
         await Notification.requestPermission();
-      } catch(e) {}
-    }
+      }
+    } catch(e) {}
   }
 
   function triggerSystemNotification(title, body, tag) {
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
     try {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
       if (navigator.serviceWorker && navigator.serviceWorker.ready) {
         navigator.serviceWorker.ready.then(reg => {
           reg.showNotification(title, {
@@ -468,67 +490,102 @@
             requireInteraction: true,
             vibrate: [600, 200, 600, 200, 600]
           }).catch(() => {});
-        });
+        }).catch(() => {});
       }
     } catch(e) {}
   }
 
-  async function enableAudioAndAlerts() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') {
-      try { await audioCtx.resume(); } catch(e) {}
-    }
+  function getOrCreateAudioCtx() {
+    try {
+      if (!audioCtx) {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtor) audioCtx = new AudioCtor();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    } catch (e) {}
+    return audioCtx;
+  }
+
+  async function enableAudioAndAlerts(showConfirmation = false) {
+    try {
+      const ctx = getOrCreateAudioCtx();
+      if (ctx && ctx.state === 'suspended') {
+        await ctx.resume();
+      }
+    } catch (e) {}
+
     await requestNotificationPermission();
     await requestScreenWakeLock();
     playBeep();
-    if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
-    alert('تم تفعيل الصوت والاهتزاز والإشعارات وإبقاء الشاشة • Alerts & Screen Enabled');
+
+    try {
+      if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
+    } catch (e) {}
+
+    if (showConfirmation) {
+      alert('تم تفعيل الصوت والاهتزاز والإشعارات وإبقاء الشاشة • Alerts & Screen Enabled');
+    }
   }
 
   function playBeep() {
     try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      const ctx = getOrCreateAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
       osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.35);
-      gain.gain.setValueAtTime(1.0, audioCtx.currentTime);
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.35);
+      gain.gain.setValueAtTime(1.0, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.38);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(ctx.destination);
       osc.start();
-      osc.stop(audioCtx.currentTime + 0.38);
+      osc.stop(ctx.currentTime + 0.38);
     } catch(e) {}
   }
 
   function startDangerAlarm() {
-    document.getElementById('waiterBody').classList.add('danger-alarm-bg');
+    const bodyEl = document.getElementById('waiterBody');
+    if (bodyEl) bodyEl.classList.add('danger-alarm-bg');
     if (alarmInterval) return;
     playBeep();
-    if (navigator.vibrate) navigator.vibrate([600, 200, 600]);
+    try { if (navigator.vibrate) navigator.vibrate([600, 200, 600]); } catch (e) {}
     alarmInterval = setInterval(() => {
       playBeep();
-      if (navigator.vibrate) navigator.vibrate([600, 200, 600]);
+      try { if (navigator.vibrate) navigator.vibrate([600, 200, 600]); } catch (e) {}
     }, 900);
   }
 
   function stopDangerAlarm() {
-    document.getElementById('waiterBody').classList.remove('danger-alarm-bg');
+    const bodyEl = document.getElementById('waiterBody');
+    if (bodyEl) bodyEl.classList.remove('danger-alarm-bg');
     if (alarmInterval) {
       clearInterval(alarmInterval);
       alarmInterval = null;
     }
-    if (navigator.vibrate) navigator.vibrate(0);
+    try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
   }
 
   function lockDeviceToWaiter() {
-    const wId = document.getElementById('deviceWaiterSelect').value;
+    const sel = document.getElementById('deviceWaiterSelect');
+    let wId = sel ? sel.value : '';
+    if (!wId && sel && sel.options.length > 0) {
+      wId = sel.options[0].value;
+      sel.value = wId;
+    }
     if (!wId) return;
-    assignedWaiterId = wId;
-    localStorage.setItem('phantom_kiosk_waiter_id', wId);
-    enableAudioAndAlerts();
+
+    assignedWaiterId = String(wId);
+    safeStorageSet('phantom_kiosk_waiter_id', assignedWaiterId);
+
+    document.getElementById('setupScreen').style.display = 'none';
+    document.getElementById('kioskScreen').style.display = 'block';
+
     window.onPhantomUpdate();
+    enableAudioAndAlerts(false);
   }
 
   function changeWaiterPrompt() {
@@ -536,7 +593,7 @@
     if (pin === (window.PhantomState.settings.waiterPin || '9999')) {
       stopDangerAlarm();
       assignedWaiterId = '';
-      localStorage.removeItem('phantom_kiosk_waiter_id');
+      safeStorageRemove('phantom_kiosk_waiter_id');
       window.onPhantomUpdate();
     } else if (pin !== null) {
       alert('الرمز غير صحيح • Incorrect PIN');
@@ -651,21 +708,25 @@
     autoRotateFreeSectionsIfNewNight();
 
     const sel = document.getElementById('deviceWaiterSelect');
-    const activeWaiters = Object.values(window.PhantomState.waiters || {}).filter(w => w.active);
-    const prevSel = sel.value;
-    sel.innerHTML = '';
-
-    if (activeWaiters.length > 0) {
-      activeWaiters.forEach(w => {
-        sel.innerHTML += `<option value="${w.id}">${formatWaiterLabel(w.id, w.name)}</option>`;
-      });
-    } else {
-      Object.keys(BILINGUAL_WAITER_NAMES).forEach(wId => {
-        sel.innerHTML += `<option value="${wId}">${formatWaiterLabel(wId)}</option>`;
-      });
+    const activeWaiters = Object.values(window.PhantomState.waiters || {}).filter(w => w && w.active !== false);
+    const prevSel = sel ? sel.value : '';
+    if (sel) {
+      sel.innerHTML = '';
+      if (activeWaiters.length > 0) {
+        activeWaiters.forEach(w => {
+          sel.innerHTML += `<option value="${w.id}">${formatWaiterLabel(w.id, w.name)}</option>`;
+        });
+      } else {
+        Object.keys(BILINGUAL_WAITER_NAMES).forEach(wId => {
+          sel.innerHTML += `<option value="${wId}">${formatWaiterLabel(wId)}</option>`;
+        });
+      }
+      if (prevSel && sel.querySelector(`option[value="${prevSel}"]`)) {
+        sel.value = prevSel;
+      } else if (sel.options.length > 0) {
+        sel.selectedIndex = 0;
+      }
     }
-
-    if (prevSel && sel.querySelector(`option[value="${prevSel}"]`)) sel.value = prevSel;
 
     if (!assignedWaiterId) {
       document.getElementById('setupScreen').style.display = 'block';
@@ -802,16 +863,16 @@
       let actionBtns = '';
 
       if (isPending) {
-        actionBtns += `<button class="btn btn-success" style="flex:1;" onclick="acknowledgeRequest('${r.id}')">✔ استلام • Done</button>`;
+        actionBtns += `<button type="button" class="btn btn-success" style="flex:1;" onclick="acknowledgeRequest('${r.id}')">✔ استلام • Done</button>`;
       }
 
       if (r.type === 'greeting') {
         if (!r.forwarded) {
-          actionBtns += `<button class="btn btn-primary" style="flex:1;" onclick="forwardGreetingToScreen('${r.id}')">📺 إرسال للشاشة • Send to Screen</button>`;
+          actionBtns += `<button type="button" class="btn btn-primary" style="flex:1;" onclick="forwardGreetingToScreen('${r.id}')">📺 إرسال للشاشة • Send to Screen</button>`;
         } else {
           actionBtns += `<span class="badge" style="background:#0284c7; color:#fff;">مُرسلة للشاشة • Sent</span>`;
         }
-        actionBtns += `<button class="btn btn-warning" style="flex:1;" onclick="sendDelayAlertToScreen('${r.id}')">⚠️ تنبيه تأخر • Delay Alert</button>`;
+        actionBtns += `<button type="button" class="btn btn-warning" style="flex:1;" onclick="sendDelayAlertToScreen('${r.id}')">⚠️ تنبيه تأخر • Delay Alert</button>`;
       }
 
       const borderColor = isActivated ? '#22c55e' : (isPending ? '#ef4444' : '#27272f');
@@ -833,11 +894,11 @@
     });
   };
 
+  window.onPhantomUpdate();
   if (assignedWaiterId) {
     requestScreenWakeLock();
     requestNotificationPermission();
   }
-  window.onPhantomUpdate();
 </script>
 </body>
 </html>
