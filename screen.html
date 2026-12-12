@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#000000">
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Tajawal:wght@400;700;800&family=Amiri:wght@700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
     body { margin: 0; background: #09090b; color: #f4f4f5; min-height: 100vh; }
@@ -22,7 +22,7 @@
     .btn-danger { background: #dc2626; color: #fff; }
     .btn-info { background: #0284c7; color: #fff; }
     .btn-dark { background: #22222a; color: #e4e4e7; border: 1px solid #32323e; }
-    input {
+    input, select, textarea {
       width: 100%;
       background: #0d0d11;
       border: 1px solid #2e2e38;
@@ -32,7 +32,16 @@
       font-size: 14px;
       outline: none;
     }
-    input:focus { border-color: #d4af37; }
+    input:focus, select:focus, textarea:focus { border-color: #d4af37; }
+
+    .snap-studio-box { background: #0d0d11; border: 1px solid #2a2a35; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    .snap-controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+    .snap-control-item { background: #141418; border: 1px solid #27272f; border-radius: 10px; padding: 8px 10px; }
+    .snap-control-label { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; margin-bottom: 4px; font-weight: 700; }
+    .snap-control-item input[type="range"] { padding: 0; height: 18px; accent-color: #d4af37; cursor: pointer; }
+    .snap-bg-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .snap-pill { padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid #32323e; background: #18181f; color: #e4e4e7; cursor: pointer; }
+    .snap-pill.active { background: #d4af37; color: #09090b; border-color: #d4af37; }
 
     .meta-strip {
       display: flex;
@@ -131,7 +140,7 @@
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #27272f; padding-bottom:12px; margin-bottom:16px;">
     <div>
       <h2 class="gold" style="margin:0;">PHANTOM CLUB — شاشة التحيات</h2>
-      <div style="font-size:13px; color:#a1a1aa;">تصل التحية كصورة بخلفية سوداء داكنة تحتوي على نص التحية فقط، مع شريط معلومات منفصل للمرسل والطاولة</div>
+      <div style="font-size:13px; color:#a1a1aa;">تصل التحية كصورة بخلفية سوداء داكنة مع تنسيق النص وخلفية الكلام والأسطر والتباعد</div>
     </div>
     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
       <button id="enablePcAlertsBtn" class="btn btn-info" onclick="enablePcNotificationsAndSound()">🔊 تفعيل تنبيه الكمبيوتر</button>
@@ -153,11 +162,59 @@
         <datalist id="screenTablesDatalist"></datalist>
       </div>
       <div style="grid-column: span 2;">
-        <label style="font-size:12px; color:#a1a1aa; display:block; margin-bottom:4px;">نص التحية</label>
-        <input type="text" id="screenGreetingText" placeholder="اكتب نص التحية هنا..." onkeydown="if(event.key==='Enter') sendDirectScreenGreeting()">
+        <label style="font-size:12px; color:#a1a1aa; display:block; margin-bottom:4px;">نص التحية (يدعم تعدد الأسطر)</label>
+        <textarea id="screenGreetingText" rows="2" placeholder="اكتب نص التحية هنا... يمكنك النزول لسطر جديد والكتابة تحته" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendDirectScreenGreeting(); }"></textarea>
       </div>
       <button class="btn btn-primary" onclick="sendDirectScreenGreeting()">✨ إرسال تحية</button>
     </div>
+
+    <div class="snap-studio-box">
+      <div class="snap-bg-pills">
+        <button type="button" class="snap-pill active" id="scrBgPillWhite" onclick="setScreenGreetingBgMode('white')">⬜ خلفية نص بيضاء</button>
+        <button type="button" class="snap-pill" id="scrBgPillDark" onclick="setScreenGreetingBgMode('dark')">⬛ خلفية نص داكنة</button>
+        <button type="button" class="snap-pill" id="scrBgPillClear" onclick="setScreenGreetingBgMode('transparent')">🚫 بدون خلفية نص</button>
+        <button type="button" class="snap-pill" onclick="insertScreenGreetingNewLine()">↵ سطر جديد</button>
+      </div>
+
+      <div class="snap-controls-grid">
+        <div class="snap-control-item">
+          <div class="snap-control-label"><span>شكل الخط</span></div>
+          <select id="scrGreetingFontStyle" style="padding:6px 8px; font-size:12px;">
+            <option value="cairo_bold">كايرو عريض • Cairo Bold</option>
+            <option value="tajawal_clean">تجوال أنيق • Tajawal</option>
+            <option value="amiri_classic">أميري كلاسيكي • Classic</option>
+            <option value="modern_wide">عصري مائل • Modern</option>
+          </select>
+        </div>
+
+        <div class="snap-control-item">
+          <div class="snap-control-label"><span>لون الكتابة</span></div>
+          <select id="scrGreetingTextColor" style="padding:6px 8px; font-size:12px;">
+            <option value="#09090b">أسود • Black</option>
+            <option value="#ffffff">أبيض • White</option>
+            <option value="#d4af37">ذهبي • Gold</option>
+            <option value="#dc2626">أحمر • Red</option>
+            <option value="#0284c7">أزرق • Blue</option>
+          </select>
+        </div>
+
+        <div class="snap-control-item">
+          <div class="snap-control-label"><span>بين الحروف</span><span id="scrLetterSpacingVal">1px</span></div>
+          <input type="range" id="scrGreetingLetterSpacing" min="0" max="8" step="0.5" value="1" oninput="document.getElementById('scrLetterSpacingVal').innerText = this.value + 'px'">
+        </div>
+
+        <div class="snap-control-item">
+          <div class="snap-control-label"><span>بين الكلمات</span><span id="scrWordSpacingVal">4px</span></div>
+          <input type="range" id="scrGreetingWordSpacing" min="0" max="20" step="1" value="4" oninput="document.getElementById('scrWordSpacingVal').innerText = this.value + 'px'">
+        </div>
+
+        <div class="snap-control-item">
+          <div class="snap-control-label"><span>الفراغ بين الأسطر</span><span id="scrLineHeightVal">1.55</span></div>
+          <input type="range" id="scrGreetingLineHeight" min="1.15" max="2.4" step="0.05" value="1.55" oninput="document.getElementById('scrLineHeightVal').innerText = this.value">
+        </div>
+      </div>
+    </div>
+
     <div id="screenGreetingFeedback" style="font-size:12px; color:#4ade80; margin-top:8px; min-height:18px;"></div>
   </div>
 
@@ -330,6 +387,60 @@
   let seenGreetingIds = null;
   let visualAlertIds = new Set();
   const screenshotCache = {};
+  let currentScreenBgMode = 'white';
+
+  const FONT_PRESETS = {
+    cairo_bold: { family: 'Cairo, sans-serif', weight: '900', italic: false },
+    tajawal_clean: { family: 'Tajawal, sans-serif', weight: '700', italic: false },
+    amiri_classic: { family: 'Amiri, serif', weight: '700', italic: false },
+    modern_wide: { family: 'Cairo, sans-serif', weight: '800', italic: true }
+  };
+
+  function setScreenGreetingBgMode(mode) {
+    currentScreenBgMode = mode;
+    const colorSel = document.getElementById('scrGreetingTextColor');
+    if (mode === 'white' && colorSel && colorSel.value === '#ffffff') {
+      colorSel.value = '#09090b';
+    } else if (mode === 'transparent' && colorSel && colorSel.value === '#09090b') {
+      colorSel.value = '#ffffff';
+    }
+    document.getElementById('scrBgPillWhite')?.classList.toggle('active', mode === 'white');
+    document.getElementById('scrBgPillDark')?.classList.toggle('active', mode === 'dark');
+    document.getElementById('scrBgPillClear')?.classList.toggle('active', mode === 'transparent');
+  }
+
+  function insertScreenGreetingNewLine() {
+    const inputEl = document.getElementById('screenGreetingText');
+    if (!inputEl) return;
+    const start = inputEl.selectionStart ?? inputEl.value.length;
+    const end = inputEl.selectionEnd ?? inputEl.value.length;
+    inputEl.value = inputEl.value.slice(0, start) + '\n' + inputEl.value.slice(end);
+    inputEl.focus();
+    const nextPos = start + 1;
+    inputEl.setSelectionRange(nextPos, nextPos);
+  }
+
+  function getScreenGreetingStyleConfig() {
+    const fontStyle = document.getElementById('scrGreetingFontStyle')?.value || 'cairo_bold';
+    const textColor = document.getElementById('scrGreetingTextColor')?.value || '#09090b';
+    const letterSpacing = Number(document.getElementById('scrGreetingLetterSpacing')?.value ?? 1);
+    const wordSpacing = Number(document.getElementById('scrGreetingWordSpacing')?.value ?? 4);
+    const lineHeight = Number(document.getElementById('scrGreetingLineHeight')?.value ?? 1.55);
+
+    let bgColor = '#ffffff';
+    if (currentScreenBgMode === 'dark') bgColor = 'rgba(20, 20, 26, 0.94)';
+    if (currentScreenBgMode === 'transparent') bgColor = 'transparent';
+
+    return {
+      textBg: currentScreenBgMode,
+      bgColor,
+      textColor,
+      fontStyle,
+      letterSpacing,
+      wordSpacing,
+      lineHeight
+    };
+  }
 
   // ===== تنبيه الكمبيوتر (صوت + إشعار سطح المكتب + وميض العنوان في الخلفية) =====
   const ORIGINAL_PAGE_TITLE = document.title || 'Phantom Club | شاشة التحيات';
@@ -381,7 +492,7 @@
   function startBackgroundTitleBlink(greeting) {
     stopBackgroundTitleBlink();
     const tbl = normalizeTableId(greeting && greeting.table) || 'تحية';
-    const msg = String((greeting && greeting.text) || '').slice(0, 35);
+    const msg = String((greeting && greeting.text) || '').replace(/\s+/g, ' ').slice(0, 35);
     let flip = false;
     titleBlinkTimer = setInterval(() => {
       document.title = flip
@@ -408,7 +519,7 @@
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     const rawTable = normalizeTableId(greeting.table);
     const title = rawTable ? `✨ تحية جديدة — طاولة #${rawTable}` : '✨ تحية جديدة وصلت';
-    const body = `${greeting.text || ''}${greeting.senderLabel ? ' • ' + greeting.senderLabel : ''}`;
+    const body = `${String(greeting.text || '').replace(/\s+/g, ' ')}${greeting.senderLabel ? ' • ' + greeting.senderLabel : ''}`;
     const notifOptions = {
       body,
       tag: 'phantom-greeting-' + (greeting.id || Date.now()),
@@ -512,7 +623,7 @@
 
   function sendDirectScreenGreeting() {
     const rawTable = normalizeTableId(document.getElementById('screenGreetingTable').value) || 'SCREEN';
-    const text = document.getElementById('screenGreetingText').value.trim();
+    const text = (document.getElementById('screenGreetingText').value || '').replace(/\r\n/g, '\n').trim();
     if (!text) {
       const fb = document.getElementById('screenGreetingFeedback');
       if (fb) fb.innerText = 'يرجى كتابة نص التحية أولاً.';
@@ -523,6 +634,7 @@
       id: grId,
       table: rawTable,
       text,
+      style: getScreenGreetingStyleConfig(),
       waiterId: 'SCREEN',
       senderRole: 'screen',
       senderLabel: 'مرسلة من: صفحة الشاشة • Screen',
@@ -629,14 +741,23 @@
     return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(String(text || ''));
   }
 
-  function wrapCanvasText(ctx, text, maxWidth) {
-    const words = String(text || '').split(/\s+/).filter(Boolean);
+  function wrapSingleParagraph(ctx, paraText, maxWidth, letterSpacing, wordSpacing) {
+    if (!paraText || !paraText.trim()) return [''];
+    const words = paraText.split(/\s+/).filter(Boolean);
     const lines = [];
     let currentLine = '';
+
+    const measureWithSpacing = (str) => {
+      const baseW = ctx.measureText(str).width;
+      const charExtra = Math.max(0, str.length - 1) * letterSpacing;
+      const wordCount = Math.max(0, str.trim().split(/\s+/).length - 1);
+      return baseW + charExtra + wordCount * wordSpacing;
+    };
+
     for (let i = 0; i < words.length; i++) {
       const word = words[i];
       const testLine = currentLine ? currentLine + ' ' + word : word;
-      if (ctx.measureText(testLine).width > maxWidth && currentLine) {
+      if (measureWithSpacing(testLine) > maxWidth && currentLine) {
         lines.push(currentLine);
         currentLine = word;
       } else {
@@ -644,13 +765,91 @@
       }
     }
     if (currentLine) lines.push(currentLine);
-    return lines;
+    return lines.length ? lines : [''];
+  }
+
+  function buildWrappedLinesWithBreaks(ctx, text, maxWidth, letterSpacing, wordSpacing) {
+    const paragraphs = String(text || '').replace(/\r\n/g, '\n').split('\n');
+    const allLines = [];
+    paragraphs.forEach(p => {
+      const wrapped = wrapSingleParagraph(ctx, p, maxWidth, letterSpacing, wordSpacing);
+      wrapped.forEach(l => allLines.push(l));
+    });
+    return allLines;
+  }
+
+  function measureSpacedTextWidth(ctx, str, letterSpacing, wordSpacing) {
+    const clean = String(str || '');
+    if (!clean) return 0;
+    const baseW = ctx.measureText(clean).width;
+    const charExtra = Math.max(0, clean.length - 1) * letterSpacing;
+    const spaceCount = (clean.match(/\s/g) || []).length;
+    return baseW + charExtra + spaceCount * wordSpacing;
+  }
+
+  function drawSpacedLine(ctx, lineText, centerX, y, fontSize, letterSpacing, wordSpacing, textColor, bgMode, bgColor, isAr) {
+    const trimmed = String(lineText || '');
+    if (!trimmed.trim()) return;
+
+    const lineW = measureSpacedTextWidth(ctx, trimmed, letterSpacing, wordSpacing);
+    const padX = Math.max(14, Math.round(fontSize * 0.28));
+    const boxH = Math.round(fontSize * 1.18);
+    const boxY = y - boxH / 2;
+
+    if (bgMode && bgMode !== 'transparent') {
+      ctx.save();
+      ctx.fillStyle = bgColor || (bgMode === 'dark' ? 'rgba(20, 20, 26, 0.94)' : '#ffffff');
+      const boxW = lineW + padX * 2;
+      const boxX = centerX - boxW / 2;
+      const r = Math.min(12, boxH / 3);
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, r);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.fillStyle = textColor || '#ffffff';
+    ctx.textBaseline = 'middle';
+
+    if (letterSpacing <= 0 && wordSpacing <= 0) {
+      ctx.direction = isAr ? 'rtl' : 'ltr';
+      ctx.textAlign = 'center';
+      ctx.fillText(trimmed, centerX, y);
+      ctx.restore();
+      return;
+    }
+
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'left';
+    let cursorX = centerX - lineW / 2;
+    const chars = [...trimmed];
+
+    for (let i = 0; i < chars.length; i++) {
+      const ch = chars[i];
+      ctx.fillText(ch, cursorX, y);
+      const cw = ctx.measureText(ch).width;
+      const extraSpace = /\s/.test(ch) ? wordSpacing : 0;
+      const nextStep = i < chars.length - 1 ? letterSpacing : 0;
+      cursorX += cw + extraSpace + nextStep;
+    }
+    ctx.restore();
   }
 
   function buildPhoneScreenshotDataUrl(g) {
-    const cleanText = String(g.text || '').trim();
+    const cleanText = String(g.text || '').replace(/\r\n/g, '\n').trim();
     const isAr = isArabicMessage(cleanText);
-    const cacheKey = `${g.id}_${cleanText}_${isAr ? 'ar' : 'en'}_pitch_dark_v3`;
+    const st = g.style || {};
+    const fontStyle = st.fontStyle || 'cairo_bold';
+    const fontPreset = FONT_PRESETS[fontStyle] || FONT_PRESETS.cairo_bold;
+    const textBg = st.textBg || 'transparent';
+    const bgColor = st.bgColor || (textBg === 'white' ? '#ffffff' : (textBg === 'dark' ? 'rgba(20, 20, 26, 0.94)' : 'transparent'));
+    const textColor = st.textColor || (textBg === 'white' ? '#09090b' : '#ffffff');
+    const letterSpacing = Number(st.letterSpacing ?? 0);
+    const wordSpacing = Number(st.wordSpacing ?? 0);
+    const lineHeightFactor = Number(st.lineHeight ?? 1.45);
+
+    const cacheKey = `${g.id}_${cleanText}_${fontStyle}_${textBg}_${textColor}_${letterSpacing}_${wordSpacing}_${lineHeightFactor}_snap_v1`;
     if (screenshotCache[cacheKey]) return screenshotCache[cacheKey];
 
     const W = 720;
@@ -663,24 +862,32 @@
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, W, H);
 
-    ctx.direction = isAr ? 'rtl' : 'ltr';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    const maxTextWidth = W - 110;
+    const maxTextWidth = W - 120;
     const textLen = cleanText.length;
-    const fontSize = textLen > 120 ? 36 : (textLen > 70 ? 44 : (textLen > 35 ? 54 : 64));
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `900 ${fontSize}px Cairo, sans-serif`;
+    const fontSize = textLen > 120 ? 34 : (textLen > 70 ? 42 : (textLen > 35 ? 50 : 58));
+    const italicPrefix = fontPreset.italic ? 'italic ' : '';
+    ctx.font = `${italicPrefix}${fontPreset.weight} ${fontSize}px ${fontPreset.family}`;
 
-    const lines = wrapCanvasText(ctx, cleanText, maxTextWidth);
-    const lineHeight = fontSize * 1.45;
-    const totalHeight = lines.length * lineHeight;
-    let currentY = (H - totalHeight) / 2 + lineHeight / 2;
+    const lines = buildWrappedLinesWithBreaks(ctx, cleanText, maxTextWidth, letterSpacing, wordSpacing);
+    const lineStep = fontSize * lineHeightFactor;
+    const totalHeight = Math.max(lineStep, lines.length * lineStep);
+    let currentY = (H - totalHeight) / 2 + lineStep / 2;
 
     lines.forEach(line => {
-      ctx.fillText(line, W / 2, currentY);
-      currentY += lineHeight;
+      drawSpacedLine(
+        ctx,
+        line,
+        W / 2,
+        currentY,
+        fontSize,
+        letterSpacing,
+        wordSpacing,
+        textColor,
+        textBg,
+        bgColor,
+        isAr
+      );
+      currentY += lineStep;
     });
 
     const dataUrl = canvas.toDataURL('image/png');
