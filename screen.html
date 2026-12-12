@@ -132,6 +132,40 @@
       align-items: center;
       gap: 4px;
     }
+
+    /* نافذة تعديل الكتابة على الصورة */
+    .edit-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .edit-modal-backdrop.open {
+      display: flex;
+    }
+    .edit-modal-card {
+      background: #141418;
+      border: 1px solid #d4af37;
+      border-radius: 16px;
+      padding: 18px;
+      width: 100%;
+      max-width: 540px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .edit-live-preview {
+      display: inline;
+      white-space: pre-wrap;
+      word-break: break-word;
+      padding: 4px 10px;
+      border-radius: 8px;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
   </style>
   <title>Phantom Club | شاشة التحيات</title>
 </head>
@@ -229,6 +263,7 @@
       <div style="color:#a1a1aa; font-size:16px;">بانتظار وصول تحية...</div>
     </div>
     <div id="stageActions" style="display:none; margin-top:16px; justify-content:center; gap:10px; flex-wrap:wrap;">
+      <button id="stageEditBtn" class="btn btn-success" onclick="openGreetingTextEditor(currentDisplayedId)">✏️ تعديل الكتابة</button>
       <button class="btn btn-info" onclick="copyCurrentStageImage()">📋 نسخ الصورة للحافظة</button>
       <a id="stageDownloadBtn" class="btn btn-primary" download="phantom_greeting.png">⬇️ حفظ الصورة (PNG)</a>
       <button class="btn btn-dark" onclick="clearStage()">إخفاء من المعاينة</button>
@@ -237,6 +272,77 @@
 
   <h3 style="margin:0 0 12px; font-size:16px; color:#d4af37;">📸 صور التحيات الواردة (اسحب أي صورة لنقلها لصفحة ثانية)</h3>
   <div id="greetingsQueue" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:14px;"></div>
+</div>
+
+<!-- مودال تعديل الكتابة على صورة التحية -->
+<div id="greetingEditModal" class="edit-modal-backdrop" onclick="if(event.target===this) closeGreetingTextEditor()">
+  <div class="edit-modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+      <h3 class="gold" style="margin:0; font-size:16px;">✏️ تعديل الكتابة على صورة التحية</h3>
+      <button type="button" class="btn btn-dark" style="padding:5px 10px;" onclick="closeGreetingTextEditor()">✕</button>
+    </div>
+
+    <input type="hidden" id="editGreetingId">
+
+    <div style="margin-bottom:10px;">
+      <label style="font-size:12px; color:#a1a1aa; display:block; margin-bottom:4px;">النص المكتوب على الصورة</label>
+      <textarea id="editGreetingText" rows="3" placeholder="عدّل نص التحية هنا..." oninput="updateGreetingEditorPreview()"></textarea>
+    </div>
+
+    <div class="snap-bg-pills" style="margin-bottom:10px;">
+      <button type="button" class="snap-pill" id="editBgPillWhite" onclick="setEditGreetingBgMode('white')">⬜ خلفية نص بيضاء</button>
+      <button type="button" class="snap-pill" id="editBgPillDark" onclick="setEditGreetingBgMode('dark')">⬛ خلفية نص داكنة</button>
+      <button type="button" class="snap-pill" id="editBgPillClear" onclick="setEditGreetingBgMode('transparent')">🚫 بدون خلفية نص</button>
+      <button type="button" class="snap-pill" onclick="insertEditGreetingNewLine()">↵ سطر جديد</button>
+    </div>
+
+    <div class="snap-controls-grid" style="margin-bottom:12px;">
+      <div class="snap-control-item">
+        <div class="snap-control-label"><span>شكل الخط</span></div>
+        <select id="editGreetingFontStyle" style="padding:6px 8px; font-size:12px;" onchange="updateGreetingEditorPreview()">
+          <option value="cairo_bold">كايرو عريض • Cairo Bold</option>
+          <option value="tajawal_clean">تجوال أنيق • Tajawal</option>
+          <option value="amiri_classic">أميري كلاسيكي • Classic</option>
+          <option value="modern_wide">عصري مائل • Modern</option>
+        </select>
+      </div>
+
+      <div class="snap-control-item">
+        <div class="snap-control-label"><span>لون الكتابة</span></div>
+        <select id="editGreetingTextColor" style="padding:6px 8px; font-size:12px;" onchange="updateGreetingEditorPreview()">
+          <option value="#09090b">أسود • Black</option>
+          <option value="#ffffff">أبيض • White</option>
+          <option value="#d4af37">ذهبي • Gold</option>
+          <option value="#dc2626">أحمر • Red</option>
+          <option value="#0284c7">أزرق • Blue</option>
+        </select>
+      </div>
+
+      <div class="snap-control-item">
+        <div class="snap-control-label"><span>بين الحروف</span><span id="editLetterSpacingVal">1px</span></div>
+        <input type="range" id="editGreetingLetterSpacing" min="0" max="8" step="0.5" value="1" oninput="updateGreetingEditorPreview()">
+      </div>
+
+      <div class="snap-control-item">
+        <div class="snap-control-label"><span>بين الكلمات</span><span id="editWordSpacingVal">4px</span></div>
+        <input type="range" id="editGreetingWordSpacing" min="0" max="20" step="1" value="4" oninput="updateGreetingEditorPreview()">
+      </div>
+
+      <div class="snap-control-item">
+        <div class="snap-control-label"><span>الفراغ بين الأسطر</span><span id="editLineHeightVal">1.55</span></div>
+        <input type="range" id="editGreetingLineHeight" min="1.15" max="2.4" step="0.05" value="1.55" oninput="updateGreetingEditorPreview()">
+      </div>
+    </div>
+
+    <div style="background:#000000; border:1px dashed #3f3f4e; border-radius:12px; padding:16px 12px; min-height:84px; display:flex; align-items:center; justify-content:center; text-align:center; margin-bottom:14px;">
+      <span id="editGreetingPreviewText" class="edit-live-preview">معاينة التعديل</span>
+    </div>
+
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button type="button" class="btn btn-dark" onclick="closeGreetingTextEditor()">إلغاء</button>
+      <button type="button" class="btn btn-primary" onclick="saveGreetingTextEdit()">💾 حفظ وتحديث الصورة</button>
+    </div>
+  </div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -388,6 +494,7 @@
   let visualAlertIds = new Set();
   const screenshotCache = {};
   let currentScreenBgMode = 'white';
+  let currentEditBgMode = 'white';
 
   const FONT_PRESETS = {
     cairo_bold: { family: 'Cairo, sans-serif', weight: '900', italic: false },
@@ -440,6 +547,128 @@
       wordSpacing,
       lineHeight
     };
+  }
+
+  // ===== تعديل الكتابة على الصورة المرسلة إلى الشاشة =====
+  function setEditGreetingBgMode(mode) {
+    currentEditBgMode = mode;
+    const colorSel = document.getElementById('editGreetingTextColor');
+    if (mode === 'white' && colorSel && colorSel.value === '#ffffff') {
+      colorSel.value = '#09090b';
+    } else if (mode === 'transparent' && colorSel && colorSel.value === '#09090b') {
+      colorSel.value = '#ffffff';
+    }
+    document.getElementById('editBgPillWhite')?.classList.toggle('active', mode === 'white');
+    document.getElementById('editBgPillDark')?.classList.toggle('active', mode === 'dark');
+    document.getElementById('editBgPillClear')?.classList.toggle('active', mode === 'transparent');
+    updateGreetingEditorPreview();
+  }
+
+  function insertEditGreetingNewLine() {
+    const inputEl = document.getElementById('editGreetingText');
+    if (!inputEl) return;
+    const start = inputEl.selectionStart ?? inputEl.value.length;
+    const end = inputEl.selectionEnd ?? inputEl.value.length;
+    inputEl.value = inputEl.value.slice(0, start) + '\n' + inputEl.value.slice(end);
+    inputEl.focus();
+    const nextPos = start + 1;
+    inputEl.setSelectionRange(nextPos, nextPos);
+    updateGreetingEditorPreview();
+  }
+
+  function getEditGreetingStyleConfig() {
+    const fontStyle = document.getElementById('editGreetingFontStyle')?.value || 'cairo_bold';
+    const textColor = document.getElementById('editGreetingTextColor')?.value || '#09090b';
+    const letterSpacing = Number(document.getElementById('editGreetingLetterSpacing')?.value ?? 1);
+    const wordSpacing = Number(document.getElementById('editGreetingWordSpacing')?.value ?? 4);
+    const lineHeight = Number(document.getElementById('editGreetingLineHeight')?.value ?? 1.55);
+
+    let bgColor = '#ffffff';
+    if (currentEditBgMode === 'dark') bgColor = 'rgba(20, 20, 26, 0.94)';
+    if (currentEditBgMode === 'transparent') bgColor = 'transparent';
+
+    return {
+      textBg: currentEditBgMode,
+      bgColor,
+      textColor,
+      fontStyle,
+      letterSpacing,
+      wordSpacing,
+      lineHeight
+    };
+  }
+
+  function updateGreetingEditorPreview() {
+    const rawText = (document.getElementById('editGreetingText')?.value || '').replace(/\r\n/g, '\n').trim();
+    const cfg = getEditGreetingStyleConfig();
+    const preset = FONT_PRESETS[cfg.fontStyle] || FONT_PRESETS.cairo_bold;
+    const prevEl = document.getElementById('editGreetingPreviewText');
+
+    document.getElementById('editLetterSpacingVal').innerText = `${cfg.letterSpacing}px`;
+    document.getElementById('editWordSpacingVal').innerText = `${cfg.wordSpacing}px`;
+    document.getElementById('editLineHeightVal').innerText = `${cfg.lineHeight}`;
+
+    if (prevEl) {
+      prevEl.textContent = rawText || 'معاينة التعديل';
+      prevEl.style.fontFamily = preset.family;
+      prevEl.style.fontWeight = preset.weight;
+      prevEl.style.fontStyle = preset.italic ? 'italic' : 'normal';
+      prevEl.style.color = cfg.textColor;
+      prevEl.style.letterSpacing = `${cfg.letterSpacing}px`;
+      prevEl.style.wordSpacing = `${cfg.wordSpacing}px`;
+      prevEl.style.lineHeight = String(cfg.lineHeight);
+      prevEl.style.backgroundColor = cfg.bgColor;
+    }
+  }
+
+  function openGreetingTextEditor(greetingId) {
+    const id = greetingId || currentDisplayedId;
+    if (!id) return;
+    const g = (window.PhantomState.greetings || {})[id];
+    if (!g) return;
+
+    const st = g.style || {};
+    document.getElementById('editGreetingId').value = id;
+    document.getElementById('editGreetingText').value = String(g.text || '');
+    document.getElementById('editGreetingFontStyle').value = st.fontStyle || 'cairo_bold';
+    document.getElementById('editGreetingTextColor').value = st.textColor || ((st.textBg === 'transparent') ? '#ffffff' : '#09090b');
+    document.getElementById('editGreetingLetterSpacing').value = String(st.letterSpacing ?? 1);
+    document.getElementById('editGreetingWordSpacing').value = String(st.wordSpacing ?? 4);
+    document.getElementById('editGreetingLineHeight').value = String(st.lineHeight ?? 1.55);
+
+    const bgMode = st.textBg || 'white';
+    currentEditBgMode = bgMode;
+    document.getElementById('editBgPillWhite')?.classList.toggle('active', bgMode === 'white');
+    document.getElementById('editBgPillDark')?.classList.toggle('active', bgMode === 'dark');
+    document.getElementById('editBgPillClear')?.classList.toggle('active', bgMode === 'transparent');
+
+    updateGreetingEditorPreview();
+    document.getElementById('greetingEditModal').classList.add('open');
+    setTimeout(() => document.getElementById('editGreetingText')?.focus(), 50);
+  }
+
+  function closeGreetingTextEditor() {
+    document.getElementById('greetingEditModal')?.classList.remove('open');
+  }
+
+  function saveGreetingTextEdit() {
+    const id = document.getElementById('editGreetingId')?.value;
+    const nextText = (document.getElementById('editGreetingText')?.value || '').replace(/\r\n/g, '\n').trim();
+    if (!id) return;
+    if (!nextText) {
+      alert('يرجى إدخال نص التحية أولاً');
+      return;
+    }
+
+    const nextStyle = getEditGreetingStyleConfig();
+    window.PhantomAPI.updateGreeting(id, {
+      text: nextText,
+      style: nextStyle,
+      editedAt: Date.now()
+    });
+
+    currentDisplayedId = id;
+    closeGreetingTextEditor();
   }
 
   // ===== تنبيه الكمبيوتر (صوت + إشعار سطح المكتب + وميض العنوان في الخلفية) =====
@@ -848,8 +1077,9 @@
     const letterSpacing = Number(st.letterSpacing ?? 0);
     const wordSpacing = Number(st.wordSpacing ?? 0);
     const lineHeightFactor = Number(st.lineHeight ?? 1.45);
+    const verTag = g.editedAt || '';
 
-    const cacheKey = `${g.id}_${cleanText}_${fontStyle}_${textBg}_${textColor}_${letterSpacing}_${wordSpacing}_${lineHeightFactor}_snap_v1`;
+    const cacheKey = `${g.id}_${verTag}_${cleanText}_${fontStyle}_${textBg}_${textColor}_${letterSpacing}_${wordSpacing}_${lineHeightFactor}_snap_v1`;
     if (screenshotCache[cacheKey]) return screenshotCache[cacheKey];
 
     const W = 720;
@@ -1021,6 +1251,7 @@
     }
 
     if (!currentDisplayedId && list.length > 0) {
+      currentDisplayedId = list[0].id;
       renderStageWithGreeting(list[0]);
     } else if (currentDisplayedId && window.PhantomState.greetings[currentDisplayedId]) {
       renderStageWithGreeting(window.PhantomState.greetings[currentDisplayedId]);
@@ -1068,6 +1299,12 @@
       showBtn.innerText = isDisp ? (isAr ? '✔ في المعاينة' : '✔ In Preview') : (isAr ? 'تكبير' : 'Preview');
       showBtn.onclick = () => displayOnScreen(g.id);
 
+      const editBtn = document.createElement('button');
+      editBtn.className = 'btn btn-success';
+      editBtn.style.flex = '1';
+      editBtn.innerText = isAr ? '✏️ تعديل الكتابة' : '✏️ Edit Text';
+      editBtn.onclick = () => openGreetingTextEditor(g.id);
+
       const copyBtn = document.createElement('button');
       copyBtn.className = 'btn btn-info';
       copyBtn.style.flex = '1';
@@ -1082,6 +1319,7 @@
       dlLink.innerText = '⬇️ PNG';
 
       actions.appendChild(showBtn);
+      actions.appendChild(editBtn);
       actions.appendChild(copyBtn);
       actions.appendChild(dlLink);
       card.appendChild(actions);
