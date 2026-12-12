@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#09090b">
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Tajawal:wght@400;700;800&family=Amiri:wght@700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
     body { margin: 0; background: #09090b; color: #f4f4f5; min-height: 100vh; }
@@ -23,8 +23,39 @@
     .btn-danger { background: #dc2626; color: #fff; }
     .btn-info { background: #0284c7; color: #fff; }
     .btn-dark { background: #22222a; color: #e4e4e7; border: 1px solid #32323e; }
-    input, select { width: 100%; background: #0d0d11; border: 1px solid #2e2e38; color: #fff; padding: 9px 11px; border-radius: 11px; font-size: 14px; outline: none; }
-    input:focus, select:focus { border-color: #d4af37; }
+    input, select, textarea { width: 100%; background: #0d0d11; border: 1px solid #2e2e38; color: #fff; padding: 9px 11px; border-radius: 11px; font-size: 14px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: #d4af37; }
+
+    .snap-studio-box { background: #0d0d11; border: 1px solid #2a2a35; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    .snap-preview-stage {
+      min-height: 96px;
+      background: radial-gradient(circle at top, #1d1d24, #000000);
+      border: 1px dashed #3f3f4e;
+      border-radius: 12px;
+      padding: 14px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow-x: auto;
+    }
+    .snap-styled-text {
+      display: inline;
+      white-space: pre-wrap;
+      word-break: break-word;
+      padding: 4px 10px;
+      border-radius: 8px;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+    .snap-controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+    .snap-control-item { background: #141418; border: 1px solid #27272f; border-radius: 10px; padding: 8px 10px; }
+    .snap-control-label { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; margin-bottom: 4px; font-weight: 700; }
+    .snap-control-item input[type="range"] { padding: 0; height: 18px; accent-color: #d4af37; cursor: pointer; }
+    .snap-bg-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .snap-pill { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid #32323e; background: #18181f; color: #e4e4e7; cursor: pointer; }
+    .snap-pill.active { background: #d4af37; color: #09090b; border-color: #d4af37; }
+
     .badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
     .tables-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 12px; }
     .tbl-card { background: #0d0d11; border: 1px solid #2a2a35; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -95,7 +126,7 @@
     <div id="sixthDeviceRequestsList" style="display:flex; flex-direction:column; gap:8px;"></div>
   </div>
 
-  <!-- إرسال تحية مباشرة إلى صفحة الشاشة -->
+  <!-- إرسال تحية مباشرة إلى صفحة الشاشة بتنسيق شبيه بسناب شات -->
   <div class="card" style="margin-bottom:16px; border-color:#c084fc;">
     <div style="font-size:14px; font-weight:800; color:#d8b4fe; margin-bottom:10px;">✨ إرسال تحية مباشرة إلى صفحة الشاشة (screen.html)</div>
     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:10px; align-items:end;">
@@ -105,11 +136,63 @@
         <datalist id="doorTablesList"></datalist>
       </div>
       <div style="grid-column: span 2;">
-        <label style="font-size:12px; color:#a1a1aa;">نص التحية</label>
-        <input type="text" id="doorGreetingText" placeholder="اكتب التحية هنا..." onkeydown="if(event.key==='Enter') sendDoorGreeting()">
+        <label style="font-size:12px; color:#a1a1aa;">نص التحية (يدعم تعدد الأسطر)</label>
+        <textarea id="doorGreetingText" rows="2" placeholder="اكتب التحية هنا... يمكنك النزول لسطر جديد والكتابة تحته" oninput="renderDoorGreetingPreview()"></textarea>
       </div>
       <button class="btn btn-primary" onclick="sendDoorGreeting()">✨ إرسال للشاشة</button>
     </div>
+
+    <div class="snap-studio-box">
+      <div class="snap-bg-pills">
+        <button type="button" class="snap-pill active" id="doorBgPillWhite" onclick="setDoorGreetingBgMode('white')">⬜ خلفية نص بيضاء</button>
+        <button type="button" class="snap-pill" id="doorBgPillDark" onclick="setDoorGreetingBgMode('dark')">⬛ خلفية نص داكنة</button>
+        <button type="button" class="snap-pill" id="doorBgPillClear" onclick="setDoorGreetingBgMode('transparent')">🚫 بدون خلفية نص</button>
+        <button type="button" class="snap-pill" onclick="insertDoorGreetingNewLine()">↵ سطر جديد</button>
+      </div>
+
+      <div class="snap-controls-grid">
+        <div class="snap-control-item">
+          <div class="snap-control-label"><span>شكل الخط</span></div>
+          <select id="doorGreetingFontStyle" style="padding:6px 8px; font-size:12px;" onchange="renderDoorGreetingPreview()">
+            <option value="cairo_bold">كايرو عريض • Cairo Bold</option>
+            <option value="tajawal_clean">تجوال أنيق • Tajawal</option>
+            <option value="amiri_classic">أميري كلاسيكي • Classic</option>
+            <option value="modern_wide">عصري مائل • Modern</option>
+          </select>
+        </div>
+
+        <div class="snap-control-item">
+          <div class="snap-control-label"><span>لون الكتابة</span></div>
+          <select id="doorGreetingTextColor" style="padding:6px 8px; font-size:12px;" onchange="renderDoorGreetingPreview()">
+            <option value="#09090b">أسود • Black</option>
+            <option value="#ffffff">أبيض • White</option>
+            <option value="#d4af37">ذهبي • Gold</option>
+            <option value="#dc2626">أحمر • Red</option>
+            <option value="#0284c7">أزرق • Blue</option>
+          </select>
+        </div>
+
+        <div class="snap-control-item">
+          <div class="snap-control-label"><span>بين الحروف</span><span id="doorLetterSpacingVal">1px</span></div>
+          <input type="range" id="doorGreetingLetterSpacing" min="0" max="8" step="0.5" value="1" oninput="renderDoorGreetingPreview()">
+        </div>
+
+        <div class="snap-control-item">
+          <div class="snap-control-label"><span>بين الكلمات</span><span id="doorWordSpacingVal">4px</span></div>
+          <input type="range" id="doorGreetingWordSpacing" min="0" max="20" step="1" value="4" oninput="renderDoorGreetingPreview()">
+        </div>
+
+        <div class="snap-control-item">
+          <div class="snap-control-label"><span>الفراغ بين الأسطر</span><span id="doorLineHeightVal">1.55</span></div>
+          <input type="range" id="doorGreetingLineHeight" min="1.15" max="2.4" step="0.05" value="1.55" oninput="renderDoorGreetingPreview()">
+        </div>
+      </div>
+
+      <div class="snap-preview-stage">
+        <span id="doorGreetingPreviewText" class="snap-styled-text">معاينة التحية • Preview</span>
+      </div>
+    </div>
+
     <div id="doorGreetingFeedback" style="font-size:12px; color:#4ade80; margin-top:8px; min-height:18px;"></div>
   </div>
 
@@ -148,6 +231,92 @@
   const fbRoomRef = fbDb.ref('phantom_club_state');
   const bc = new BroadcastChannel(PHANTOM_ROOM);
   let hasInitialFirebaseSync = false;
+  let currentDoorBgMode = 'white';
+
+  const FONT_PRESETS = {
+    cairo_bold: { fontFamily: "'Cairo', sans-serif", fontWeight: '900', fontStyle: 'normal' },
+    tajawal_clean: { fontFamily: "'Tajawal', sans-serif", fontWeight: '700', fontStyle: 'normal' },
+    amiri_classic: { fontFamily: "'Amiri', serif", fontWeight: '700', fontStyle: 'normal' },
+    modern_wide: { fontFamily: "'Cairo', sans-serif", fontWeight: '800', fontStyle: 'italic' }
+  };
+
+  function setDoorGreetingBgMode(mode) {
+    currentDoorBgMode = mode;
+    const colorSel = document.getElementById('doorGreetingTextColor');
+    if (mode === 'white' && colorSel && colorSel.value === '#ffffff') {
+      colorSel.value = '#09090b';
+    } else if (mode === 'transparent' && colorSel && colorSel.value === '#09090b') {
+      colorSel.value = '#ffffff';
+    }
+    document.getElementById('doorBgPillWhite')?.classList.toggle('active', mode === 'white');
+    document.getElementById('doorBgPillDark')?.classList.toggle('active', mode === 'dark');
+    document.getElementById('doorBgPillClear')?.classList.toggle('active', mode === 'transparent');
+    renderDoorGreetingPreview();
+  }
+
+  function insertDoorGreetingNewLine() {
+    const inputEl = document.getElementById('doorGreetingText');
+    if (!inputEl) return;
+    const start = inputEl.selectionStart ?? inputEl.value.length;
+    const end = inputEl.selectionEnd ?? inputEl.value.length;
+    inputEl.value = inputEl.value.slice(0, start) + '\n' + inputEl.value.slice(end);
+    inputEl.focus();
+    const nextPos = start + 1;
+    inputEl.setSelectionRange(nextPos, nextPos);
+    renderDoorGreetingPreview();
+  }
+
+  function getDoorGreetingStyleConfig() {
+    const fontStyle = document.getElementById('doorGreetingFontStyle')?.value || 'cairo_bold';
+    const fontCfg = FONT_PRESETS[fontStyle] || FONT_PRESETS.cairo_bold;
+    const textColor = document.getElementById('doorGreetingTextColor')?.value || '#09090b';
+    const letterSpacing = Number(document.getElementById('doorGreetingLetterSpacing')?.value ?? 1);
+    const wordSpacing = Number(document.getElementById('doorGreetingWordSpacing')?.value ?? 4);
+    const lineHeight = Number(document.getElementById('doorGreetingLineHeight')?.value ?? 1.55);
+
+    let bgColor = '#ffffff';
+    if (currentDoorBgMode === 'dark') bgColor = 'rgba(20, 20, 26, 0.94)';
+    if (currentDoorBgMode === 'transparent') bgColor = 'transparent';
+
+    return {
+      textBg: currentDoorBgMode,
+      bgColor,
+      textColor,
+      fontStyle,
+      fontFamily: fontCfg.fontFamily,
+      fontWeight: fontCfg.fontWeight,
+      fontItalic: fontCfg.fontStyle,
+      letterSpacing,
+      wordSpacing,
+      lineHeight
+    };
+  }
+
+  function renderDoorGreetingPreview() {
+    const rawText = (document.getElementById('doorGreetingText')?.value || '').replace(/\r\n/g, '\n').trim();
+    const previewEl = document.getElementById('doorGreetingPreviewText');
+    const lsLabel = document.getElementById('doorLetterSpacingVal');
+    const wsLabel = document.getElementById('doorWordSpacingVal');
+    const lhLabel = document.getElementById('doorLineHeightVal');
+    const cfg = getDoorGreetingStyleConfig();
+
+    if (lsLabel) lsLabel.innerText = `${cfg.letterSpacing}px`;
+    if (wsLabel) wsLabel.innerText = `${cfg.wordSpacing}px`;
+    if (lhLabel) lhLabel.innerText = `${cfg.lineHeight}`;
+
+    if (previewEl) {
+      previewEl.textContent = rawText || 'معاينة التحية • Preview';
+      previewEl.style.fontFamily = cfg.fontFamily;
+      previewEl.style.fontWeight = cfg.fontWeight;
+      previewEl.style.fontStyle = cfg.fontItalic;
+      previewEl.style.color = cfg.textColor;
+      previewEl.style.letterSpacing = `${cfg.letterSpacing}px`;
+      previewEl.style.wordSpacing = `${cfg.wordSpacing}px`;
+      previewEl.style.lineHeight = String(cfg.lineHeight);
+      previewEl.style.backgroundColor = cfg.bgColor;
+      previewEl.style.boxShadow = cfg.textBg === 'transparent' ? 'none' : '0 4px 12px rgba(0, 0, 0, 0.35)';
+    }
+  }
 
   // مراقبة حالة الاتصال المباشر بالسحابة
   fbDb.ref('.info/connected').on('value', (snap) => {
@@ -722,7 +891,7 @@
 
   function sendDoorGreeting() {
     const rawTable = normalizeTableId(document.getElementById('doorGreetingTable').value) || 'ADMIN';
-    const text = document.getElementById('doorGreetingText').value.trim();
+    const text = (document.getElementById('doorGreetingText').value || '').replace(/\r\n/g, '\n').trim();
     if (!text) return alert('اكتب نص التحية أولاً');
     const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
     const opObj = currentOperator && ops[currentOperator.id] ? ops[currentOperator.id] : { name: 'صفحة الإدارة', pin: '' };
@@ -730,6 +899,7 @@
       id: 'GR_DOOR_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
       table: rawTable,
       text,
+      style: getDoorGreetingStyleConfig(),
       waiterId: 'DOOR',
       senderRole: 'door',
       senderLabel: `مرسلة من: ${opObj.name}`,
@@ -741,6 +911,7 @@
     fbSetItem('greetings', gr.id, gr);
     saveLocal(true);
     document.getElementById('doorGreetingText').value = '';
+    renderDoorGreetingPreview();
     const fb = document.getElementById('doorGreetingFeedback');
     if (fb) {
       fb.innerText = `✅ تم إرسال التحية (${rawTable}) إلى صفحة الشاشة.`;
@@ -770,6 +941,7 @@
 
   window.onPhantomUpdate = function() {
     ensureDailyCodesForAllTables(false);
+    renderDoorGreetingPreview();
     const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
 
     const opSel = document.getElementById('loginOperatorSelect');
