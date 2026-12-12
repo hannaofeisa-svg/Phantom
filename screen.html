@@ -133,7 +133,6 @@
       gap: 4px;
     }
 
-    /* نافذة تعديل الكتابة على الصورة */
     .edit-modal-backdrop {
       display: none;
       position: fixed;
@@ -233,8 +232,8 @@
         </div>
 
         <div class="snap-control-item">
-          <div class="snap-control-label"><span>بين الحروف</span><span id="scrLetterSpacingVal">1px</span></div>
-          <input type="range" id="scrGreetingLetterSpacing" min="0" max="8" step="0.5" value="1" oninput="document.getElementById('scrLetterSpacingVal').innerText = this.value + 'px'">
+          <div class="snap-control-label"><span>بين الحروف</span><span id="scrLetterSpacingVal">0px</span></div>
+          <input type="range" id="scrGreetingLetterSpacing" min="0" max="8" step="0.5" value="0" oninput="document.getElementById('scrLetterSpacingVal').innerText = this.value + 'px'">
         </div>
 
         <div class="snap-control-item">
@@ -319,8 +318,8 @@
       </div>
 
       <div class="snap-control-item">
-        <div class="snap-control-label"><span>بين الحروف</span><span id="editLetterSpacingVal">1px</span></div>
-        <input type="range" id="editGreetingLetterSpacing" min="0" max="8" step="0.5" value="1" oninput="updateGreetingEditorPreview()">
+        <div class="snap-control-label"><span>بين الحروف</span><span id="editLetterSpacingVal">0px</span></div>
+        <input type="range" id="editGreetingLetterSpacing" min="0" max="8" step="0.5" value="0" oninput="updateGreetingEditorPreview()">
       </div>
 
       <div class="snap-control-item">
@@ -503,6 +502,10 @@
     modern_wide: { family: 'Cairo, sans-serif', weight: '800', italic: true }
   };
 
+  function hasArabicCharacters(str) {
+    return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(String(str || ''));
+  }
+
   function setScreenGreetingBgMode(mode) {
     currentScreenBgMode = mode;
     const colorSel = document.getElementById('scrGreetingTextColor');
@@ -530,7 +533,7 @@
   function getScreenGreetingStyleConfig() {
     const fontStyle = document.getElementById('scrGreetingFontStyle')?.value || 'cairo_bold';
     const textColor = document.getElementById('scrGreetingTextColor')?.value || '#09090b';
-    const letterSpacing = Number(document.getElementById('scrGreetingLetterSpacing')?.value ?? 1);
+    const letterSpacing = Number(document.getElementById('scrGreetingLetterSpacing')?.value ?? 0);
     const wordSpacing = Number(document.getElementById('scrGreetingWordSpacing')?.value ?? 4);
     const lineHeight = Number(document.getElementById('scrGreetingLineHeight')?.value ?? 1.55);
 
@@ -549,7 +552,6 @@
     };
   }
 
-  // ===== تعديل الكتابة على الصورة المرسلة إلى الشاشة =====
   function setEditGreetingBgMode(mode) {
     currentEditBgMode = mode;
     const colorSel = document.getElementById('editGreetingTextColor');
@@ -579,7 +581,7 @@
   function getEditGreetingStyleConfig() {
     const fontStyle = document.getElementById('editGreetingFontStyle')?.value || 'cairo_bold';
     const textColor = document.getElementById('editGreetingTextColor')?.value || '#09090b';
-    const letterSpacing = Number(document.getElementById('editGreetingLetterSpacing')?.value ?? 1);
+    const letterSpacing = Number(document.getElementById('editGreetingLetterSpacing')?.value ?? 0);
     const wordSpacing = Number(document.getElementById('editGreetingWordSpacing')?.value ?? 4);
     const lineHeight = Number(document.getElementById('editGreetingLineHeight')?.value ?? 1.55);
 
@@ -614,7 +616,7 @@
       prevEl.style.fontWeight = preset.weight;
       prevEl.style.fontStyle = preset.italic ? 'italic' : 'normal';
       prevEl.style.color = cfg.textColor;
-      prevEl.style.letterSpacing = `${cfg.letterSpacing}px`;
+      prevEl.style.letterSpacing = hasArabicCharacters(rawText) ? '0px' : `${cfg.letterSpacing}px`;
       prevEl.style.wordSpacing = `${cfg.wordSpacing}px`;
       prevEl.style.lineHeight = String(cfg.lineHeight);
       prevEl.style.backgroundColor = cfg.bgColor;
@@ -632,7 +634,7 @@
     document.getElementById('editGreetingText').value = String(g.text || '');
     document.getElementById('editGreetingFontStyle').value = st.fontStyle || 'cairo_bold';
     document.getElementById('editGreetingTextColor').value = st.textColor || ((st.textBg === 'transparent') ? '#ffffff' : '#09090b');
-    document.getElementById('editGreetingLetterSpacing').value = String(st.letterSpacing ?? 1);
+    document.getElementById('editGreetingLetterSpacing').value = String(st.letterSpacing ?? 0);
     document.getElementById('editGreetingWordSpacing').value = String(st.wordSpacing ?? 4);
     document.getElementById('editGreetingLineHeight').value = String(st.lineHeight ?? 1.55);
 
@@ -671,7 +673,6 @@
     closeGreetingTextEditor();
   }
 
-  // ===== تنبيه الكمبيوتر (صوت + إشعار سطح المكتب + وميض العنوان في الخلفية) =====
   const ORIGINAL_PAGE_TITLE = document.title || 'Phantom Club | شاشة التحيات';
   let titleBlinkTimer = null;
   let pcAlertSoundReady = false;
@@ -967,7 +968,20 @@
   }
 
   function isArabicMessage(text) {
-    return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(String(text || ''));
+    return hasArabicCharacters(text);
+  }
+
+  function measureSpacedTextWidth(ctx, str, letterSpacing, wordSpacing) {
+    const clean = String(str || '');
+    if (!clean) return 0;
+    const isAr = hasArabicCharacters(clean);
+    const effLetter = isAr ? 0 : Math.max(0, Number(letterSpacing) || 0);
+    const effWord = Math.max(0, Number(wordSpacing) || 0);
+
+    const baseW = ctx.measureText(clean).width;
+    const charExtra = effLetter > 0 ? Math.max(0, clean.length - 1) * effLetter : 0;
+    const spaceCount = (clean.match(/\s/g) || []).length;
+    return baseW + charExtra + spaceCount * effWord;
   }
 
   function wrapSingleParagraph(ctx, paraText, maxWidth, letterSpacing, wordSpacing) {
@@ -976,17 +990,10 @@
     const lines = [];
     let currentLine = '';
 
-    const measureWithSpacing = (str) => {
-      const baseW = ctx.measureText(str).width;
-      const charExtra = Math.max(0, str.length - 1) * letterSpacing;
-      const wordCount = Math.max(0, str.trim().split(/\s+/).length - 1);
-      return baseW + charExtra + wordCount * wordSpacing;
-    };
-
     for (let i = 0; i < words.length; i++) {
       const word = words[i];
       const testLine = currentLine ? currentLine + ' ' + word : word;
-      if (measureWithSpacing(testLine) > maxWidth && currentLine) {
+      if (measureSpacedTextWidth(ctx, testLine, letterSpacing, wordSpacing) > maxWidth && currentLine) {
         lines.push(currentLine);
         currentLine = word;
       } else {
@@ -1007,20 +1014,15 @@
     return allLines;
   }
 
-  function measureSpacedTextWidth(ctx, str, letterSpacing, wordSpacing) {
-    const clean = String(str || '');
-    if (!clean) return 0;
-    const baseW = ctx.measureText(clean).width;
-    const charExtra = Math.max(0, clean.length - 1) * letterSpacing;
-    const spaceCount = (clean.match(/\s/g) || []).length;
-    return baseW + charExtra + spaceCount * wordSpacing;
-  }
-
   function drawSpacedLine(ctx, lineText, centerX, y, fontSize, letterSpacing, wordSpacing, textColor, bgMode, bgColor, isAr) {
     const trimmed = String(lineText || '');
     if (!trimmed.trim()) return;
 
-    const lineW = measureSpacedTextWidth(ctx, trimmed, letterSpacing, wordSpacing);
+    const arabicLine = isAr || hasArabicCharacters(trimmed);
+    const effectiveLetterSpacing = arabicLine ? 0 : Math.max(0, Number(letterSpacing) || 0);
+    const effectiveWordSpacing = Math.max(0, Number(wordSpacing) || 0);
+
+    const lineW = measureSpacedTextWidth(ctx, trimmed, effectiveLetterSpacing, effectiveWordSpacing);
     const padX = Math.max(14, Math.round(fontSize * 0.28));
     const boxH = Math.round(fontSize * 1.18);
     const boxY = y - boxH / 2;
@@ -1041,14 +1043,22 @@
     ctx.fillStyle = textColor || '#ffffff';
     ctx.textBaseline = 'middle';
 
-    if (letterSpacing <= 0 && wordSpacing <= 0) {
-      ctx.direction = isAr ? 'rtl' : 'ltr';
+    // رسم السطر كاملاً يحافظ على اتصال الحروف العربية وتشكيلها
+    if (arabicLine || (effectiveLetterSpacing <= 0 && effectiveWordSpacing <= 0)) {
+      ctx.direction = arabicLine ? 'rtl' : 'ltr';
       ctx.textAlign = 'center';
+      if ('letterSpacing' in ctx) {
+        ctx.letterSpacing = arabicLine ? '0px' : `${effectiveLetterSpacing}px`;
+      }
+      if ('wordSpacing' in ctx) {
+        ctx.wordSpacing = `${effectiveWordSpacing}px`;
+      }
       ctx.fillText(trimmed, centerX, y);
       ctx.restore();
       return;
     }
 
+    // للنصوص الإنجليزية فقط عند وجود تباعد مخصص
     ctx.direction = 'ltr';
     ctx.textAlign = 'left';
     let cursorX = centerX - lineW / 2;
@@ -1058,8 +1068,8 @@
       const ch = chars[i];
       ctx.fillText(ch, cursorX, y);
       const cw = ctx.measureText(ch).width;
-      const extraSpace = /\s/.test(ch) ? wordSpacing : 0;
-      const nextStep = i < chars.length - 1 ? letterSpacing : 0;
+      const extraSpace = /\s/.test(ch) ? effectiveWordSpacing : 0;
+      const nextStep = i < chars.length - 1 ? effectiveLetterSpacing : 0;
       cursorX += cw + extraSpace + nextStep;
     }
     ctx.restore();
@@ -1079,7 +1089,7 @@
     const lineHeightFactor = Number(st.lineHeight ?? 1.45);
     const verTag = g.editedAt || '';
 
-    const cacheKey = `${g.id}_${verTag}_${cleanText}_${fontStyle}_${textBg}_${textColor}_${letterSpacing}_${wordSpacing}_${lineHeightFactor}_snap_v1`;
+    const cacheKey = `${g.id}_${verTag}_${cleanText}_${fontStyle}_${textBg}_${textColor}_${letterSpacing}_${wordSpacing}_${lineHeightFactor}_snap_v2`;
     if (screenshotCache[cacheKey]) return screenshotCache[cacheKey];
 
     const W = 720;
