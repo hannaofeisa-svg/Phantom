@@ -60,7 +60,7 @@
       <div style="font-size:18px; font-weight:900; color:#d4af37;" id="currentWaiterTitle"></div>
       <div style="font-size:12px; color:#38bdf8;" id="currentSectionSubtitle"></div>
       <div style="font-size:11px; color:#a1a1aa; margin-top:2px;" id="wakeLockStatus">💡 وضع الشاشة: جارٍ التحقق...</div>
-      <div style="font-size:11px; color:#fbbf24; margin-top:2px;" id="audioReadyStatus">🔇 الصوت: اضغط "فحص الصوت" لتفعيل صوت Safari</div>
+      <div style="font-size:11px; color:#fbbf24; margin-top:2px;" id="audioReadyStatus">🔇 الصوت: يُفعّل تلقائياً عند أول لمسة أو عبر "فحص الصوت"</div>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button type="button" class="btn btn-info" style="padding:8px 10px; font-size:12px;" onclick="testAlarmSoundNow()">🔊 فحص الصوت / Test</button>
@@ -449,6 +449,15 @@
   let wakeLockSentinel = null;
   let notifiedRequestIds = new Set();
 
+  // أنواع الأحداث التي تشغّل التنبيه (إضاءة حمراء + صوت) فقط عند وصولها للويتر
+  const TRIGGER_ALERT_TYPES = new Set(['table_activated', 'call', 'order', 'greeting']);
+
+  function isAlertTriggeringRequest(r) {
+    if (!r || r.status !== 'pending') return false;
+    const reqType = String(r.type || 'order');
+    return TRIGGER_ALERT_TYPES.has(reqType);
+  }
+
   function createAlarmWavDataUrl() {
     const sampleRate = 22050;
     const duration = 0.55;
@@ -501,6 +510,7 @@
       alarmPlayer = new Audio(alarmWavUrl);
       alarmPlayer.preload = 'auto';
       alarmPlayer.volume = 1.0;
+      alarmPlayer.muted = false;
     }
     return alarmPlayer;
   }
@@ -509,39 +519,50 @@
     const el = document.getElementById('audioReadyStatus');
     if (!el) return;
     if (unlocked) {
-      el.innerText = '🔊 الصوت جاهز للعمل على Safari • Audio Ready';
+      el.innerText = '🔊 الصوت جاهز وينتظر التنبيهات فقط • Audio Armed';
       el.style.color = '#4ade80';
     } else {
-      el.innerText = '🔇 الصوت: اضغط "فحص الصوت" لتفعيل صوت Safari';
+      el.innerText = '🔇 الصوت: يُفعّل تلقائياً عند أول لمسة أو عبر "فحص الصوت"';
       el.style.color = '#fbbf24';
     }
   }
 
-  function unlockSafariAudioOnGesture() {
+  // فك قفل الصوت بصمت تام عند لمس الشاشة دون إخراج أي نغمة تنبيه
+  function silentlyArmSafariAudio() {
     try {
-      const player = ensureAlarmAudioElement();
       const ctx = getOrCreateAudioCtx();
       if (ctx && ctx.state === 'suspended') {
         ctx.resume().catch(() => {});
       }
+      const player = ensureAlarmAudioElement();
+      player.muted = true;
+      player.currentTime = 0;
       const p = player.play();
       if (p && typeof p.then === 'function') {
         p.then(() => {
+          player.pause();
+          player.currentTime = 0;
+          player.muted = false;
           safariAudioUnlocked = true;
           updateAudioStatusLabel(true);
-        }).catch(() => {});
+        }).catch(() => {
+          player.muted = false;
+        });
       } else {
+        player.pause();
+        player.currentTime = 0;
+        player.muted = false;
         safariAudioUnlocked = true;
         updateAudioStatusLabel(true);
       }
     } catch (e) {}
   }
 
-  document.addEventListener('pointerdown', unlockSafariAudioOnGesture, { passive: true });
-  document.addEventListener('touchstart', unlockSafariAudioOnGesture, { passive: true });
+  document.addEventListener('pointerdown', silentlyArmSafariAudio, { passive: true });
+  document.addEventListener('touchstart', silentlyArmSafariAudio, { passive: true });
 
   function testAlarmSoundNow() {
-    unlockSafariAudioOnGesture();
+    silentlyArmSafariAudio();
     playBeep();
     try {
       if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
@@ -614,17 +635,12 @@
   }
 
   async function enableAudioAndAlerts(showConfirmation = false) {
-    unlockSafariAudioOnGesture();
+    silentlyArmSafariAudio();
     await requestNotificationPermission();
     await requestScreenWakeLock();
-    playBeep();
-
-    try {
-      if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
-    } catch (e) {}
 
     if (showConfirmation) {
-      alert('تم تفعيل الصوت والاهتزاز والإشعارات وإبقاء الشاشة • Alerts & Screen Enabled');
+      alert('تم تفعيل إعدادات التنبيه والإشعارات وإبقاء الشاشة • Alerts & Screen Enabled');
     }
   }
 
@@ -632,6 +648,7 @@
     let played = false;
     try {
       const player = ensureAlarmAudioElement();
+      player.muted = false;
       player.currentTime = 0;
       player.volume = 1.0;
       const p = player.play();
@@ -711,7 +728,7 @@
     document.getElementById('kioskScreen').style.display = 'block';
 
     window.onPhantomUpdate();
-    unlockSafariAudioOnGesture();
+    silentlyArmSafariAudio();
     requestScreenWakeLock();
     requestNotificationPermission();
   }
@@ -738,7 +755,7 @@
       const tObj = (window.PhantomState.tables || {})[k] || {};
       const rMode = r.sessionMode || getTableSessionMode(tObj);
       const effW = window.PhantomAPI.getEffectiveWaiterId(k, rMode) || String(r.waiterId || '');
-      if (effW === String(assignedWaiterId) && r.status === 'pending') {
+      if (effW === String(assignedWaiterId) && isAlertTriggeringRequest(r)) {
         window.PhantomAPI.updateRequest(r.id, { status: 'done' });
       }
     });
@@ -860,6 +877,7 @@
     if (!assignedWaiterId) {
       document.getElementById('setupScreen').style.display = 'block';
       document.getElementById('kioskScreen').style.display = 'none';
+      stopDangerAlarm();
       return;
     }
 
@@ -940,8 +958,14 @@
       })
       .sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-    const pendingReqs = myReqs.filter(r => r.status === 'pending');
-    pendingReqs.forEach(r => {
+    // يشتغل التنبيه فقط عند وصول طلب جديد معلق من الأنواع المحددة:
+    // 1. تفعيل طاولة من كود الباب (table_activated)
+    // 2. استدعاء ويتر من الزبون (call)
+    // 3. طلب من الزبون (order)
+    // 4. تحية من الزبون (greeting)
+    const pendingAlertReqs = myReqs.filter(r => isAlertTriggeringRequest(r));
+
+    pendingAlertReqs.forEach(r => {
       if (!notifiedRequestIds.has(r.id)) {
         notifiedRequestIds.add(r.id);
         triggerSystemNotification(
@@ -954,9 +978,9 @@
 
     const alarmBanner = document.getElementById('alarmBanner');
 
-    if (pendingReqs.length > 0) {
+    if (pendingAlertReqs.length > 0) {
       alarmBanner.style.display = 'block';
-      const latest = pendingReqs[0];
+      const latest = pendingAlertReqs[0];
       const latestTbl = normalizeTableId(latest.table);
       const pVal = window.PhantomAPI.getTablePrice(latestTbl);
       const pTxt = pVal > 0 ? ` • ${pVal} AED` : '';
@@ -982,7 +1006,7 @@
       const cleanTbl = normalizeTableId(r.table);
       const tObj = (window.PhantomState.tables || {})[cleanTbl] || {};
       const rMode = r.sessionMode || getTableSessionMode(tObj);
-      const isPending = r.status === 'pending';
+      const isPending = isAlertTriggeringRequest(r);
       const isActivated = r.type === 'table_activated';
       const pVal = window.PhantomAPI.getTablePrice(cleanTbl);
       const modeBadge = rMode === 'free'
