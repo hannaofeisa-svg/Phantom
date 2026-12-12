@@ -163,7 +163,7 @@
 
   function getTableSessionMode(tObj) {
     if (!tObj) return 'paid';
-    return (tObj.sessionMode === 'free' || tObj.isFree === true) ? 'free' : 'paid';
+    return (tObj.sessionMode === 'free' || tObj.isFree === true || tObj.free === true || String(tObj.mode || '').toLowerCase() === 'free') ? 'free' : 'paid';
   }
 
   function getCurrentNightKey() {
@@ -338,6 +338,9 @@
             return String(sec.waiterId);
           }
         }
+        if (tObj.waiterId && waiters[tObj.waiterId] && waiters[tObj.waiterId].active !== false) {
+          return String(tObj.waiterId);
+        }
         return '';
       }
 
@@ -448,7 +451,7 @@
   let alarmInterval = null;
   let wakeLockSentinel = null;
   let notifiedRequestIds = new Set();
-  let lastKnownTableStatuses = {};
+  let lastKnownTableSignatures = {};
   let syntheticActivationAlerts = {};
   let tablesBaselineInitialized = false;
 
@@ -460,13 +463,21 @@
     'door_activated',
     'table_open',
     'table_opened',
-    'unlock_table'
+    'unlock_table',
+    'free_activate',
+    'free_table_activated'
   ]);
 
   function normalizeEventKind(r) {
     const rawType = String((r && r.type) || '').trim().toLowerCase();
     const rawText = String((r && r.text) || '').trim().toLowerCase();
-    if (ACTIVATION_TYPES.has(rawType) || rawText.includes('تفعيل الطاولة') || rawText.includes('table activated')) {
+    if (
+      ACTIVATION_TYPES.has(rawType) ||
+      rawText.includes('تفعيل الطاولة') ||
+      rawText.includes('table activated') ||
+      rawText.includes('فري') ||
+      rawText.includes('free')
+    ) {
       return 'table_activated';
     }
     if (rawType === 'call' || rawType.includes('call')) return 'call';
@@ -879,21 +890,24 @@
 
   function syncTableActivationsFromState() {
     const tablesMap = window.PhantomState.tables || {};
-    const currentStatuses = {};
+    const currentSignatures = {};
 
     Object.entries(tablesMap).forEach(([key, tObj]) => {
       if (!tObj || typeof tObj !== 'object') return;
       const k = normalizeTableId(tObj.table || key);
       if (!k) return;
       const st = String(tObj.status || 'idle').toLowerCase();
-      currentStatuses[k] = st;
+      const rMode = getTableSessionMode(tObj);
+      const token = String(tObj.code || tObj.sessionId || tObj.activatedAt || tObj.updatedAt || '');
+      const sig = `${st}|${rMode}|${token}`;
+      currentSignatures[k] = sig;
 
       if (tablesBaselineInitialized) {
-        const prevSt = lastKnownTableStatuses[k] || 'idle';
-        if (prevSt !== 'active' && st === 'active') {
-          const rMode = getTableSessionMode(tObj);
+        const prevSig = lastKnownTableSignatures[k] || 'idle|paid|';
+        const isNowActiveOrFreeActivated = (st === 'active' || rMode === 'free') && prevSig !== sig;
+        if (isNowActiveOrFreeActivated) {
           const effW = window.PhantomAPI.getEffectiveWaiterId(k, rMode) || String(tObj.waiterId || '');
-          const synId = `SYN_ACT_${k}_${tObj.code || tObj.updatedAt || Date.now()}`;
+          const synId = `SYN_ACT_${k}_${rMode}_${token || Date.now()}`;
           if (!syntheticActivationAlerts[synId]) {
             syntheticActivationAlerts[synId] = {
               id: synId,
@@ -910,7 +924,7 @@
       }
     });
 
-    lastKnownTableStatuses = currentStatuses;
+    lastKnownTableSignatures = currentSignatures;
     tablesBaselineInitialized = true;
   }
 
