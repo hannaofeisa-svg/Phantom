@@ -52,6 +52,16 @@
     margin-top: 6px;
     line-height: 1.5;
   }
+  .free-note-box {
+    background: #0d2230;
+    border-right: 3px solid #38bdf8;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    color: #bae6fd;
+    margin-top: 6px;
+    line-height: 1.5;
+  }
   .chat-messages-box {
     background: #0b0b0f;
     border: 1px solid #27272f;
@@ -328,6 +338,17 @@
     return (w.mode === 'free' || w.type === 'free' || w.isFree === true) ? 'free' : 'regular';
   }
 
+  function isFreeWaiterId(wId) {
+    const idStr = String(wId || '');
+    if (!idStr) return false;
+    if (idStr.toUpperCase().startsWith('FW')) return true;
+    const wObj = (window.PhantomState.waiters || {})[idStr];
+    if (getWaiterMode(wObj) === 'free') return true;
+    return Object.values(window.PhantomState.sections || {}).some(
+      s => s && s.active !== false && isFreeSectionItem(s) && String(s.waiterId || '') === idStr
+    );
+  }
+
   function getTableSessionMode(tObj) {
     if (!tObj) return 'paid';
     const raw = String(tObj.sessionMode || '').trim().toLowerCase();
@@ -370,7 +391,7 @@
     const key = String(wId || '');
     if (BILINGUAL_WAITER_NAMES[key]) return BILINGUAL_WAITER_NAMES[key];
     const wObj = (window.PhantomState.waiters || {})[key];
-    const modeTag = getWaiterMode(wObj) === 'free' ? ' (Free)' : '';
+    const modeTag = isFreeWaiterId(key) ? ' (Free)' : '';
     return (wObj && wObj.name) ? (wObj.name + modeTag) : (fallbackName || key || '---');
   }
 
@@ -503,21 +524,29 @@
       const waiters = window.PhantomState.waiters || {};
       const allSecs = Object.values(window.PhantomState.sections || {}).filter(s => s && s.active !== false);
 
+      const isWaiterAvailable = (wId) => {
+        if (!wId) return false;
+        if (BILINGUAL_WAITER_NAMES[wId]) return true;
+        return Boolean(waiters[wId] && waiters[wId].active !== false);
+      };
+
+      // إذا كانت الطاولة مفعّلة كـ FREE، الأولوية لسكشن الفري المسؤول عن هذه الطاولة
       if (mode === 'free') {
         for (const sec of allSecs) {
           if (!isFreeSectionItem(sec)) continue;
           const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
-          if (arr.includes(k) && sec.waiterId && waiters[sec.waiterId] && waiters[sec.waiterId].active !== false) {
+          if (arr.includes(k) && sec.waiterId && isWaiterAvailable(String(sec.waiterId))) {
             return String(sec.waiterId);
           }
         }
-        if (tObj.waiterId && waiters[tObj.waiterId] && waiters[tObj.waiterId].active !== false) {
+        if (tObj.waiterId && isFreeWaiterId(String(tObj.waiterId)) && isWaiterAvailable(String(tObj.waiterId))) {
           return String(tObj.waiterId);
         }
         return '';
       }
 
-      if (tObj.waiterId && waiters[tObj.waiterId] && waiters[tObj.waiterId].active !== false) {
+      // إذا كانت الطاولة مدفوعة أو مشاريب، الأولوية للسكشن العادي أو الويتر العادي المخصص
+      if (tObj.waiterId && !isFreeWaiterId(String(tObj.waiterId)) && isWaiterAvailable(String(tObj.waiterId))) {
         return String(tObj.waiterId);
       }
       for (const sec of allSecs) {
@@ -525,19 +554,21 @@
         const arr = Array.isArray(sec.tables) ? sec.tables.map(normalizeTableId) : [];
         if (arr.includes(k) && sec.waiterId) return String(sec.waiterId);
       }
+      if (tObj.waiterId && isWaiterAvailable(String(tObj.waiterId))) {
+        return String(tObj.waiterId);
+      }
       return '';
     },
     getTablePrice(tableId) {
       const k = normalizeTableId(tableId);
       const tObj = (window.PhantomState.tables || {})[k];
-      if (!tObj || getTableSessionMode(tObj) === 'free') return 0;
+      if (!tObj || getTableSessionMode(tObj) !== 'paid') return 0;
       return (Number(tObj.tablePrice) > 0) ? Number(tObj.tablePrice) : 0;
     },
     getTablesForWaiter(waiterId) {
       const wId = String(waiterId || '');
       const result = [];
-      const wObj = (window.PhantomState.waiters || {})[wId];
-      const wMode = getWaiterMode(wObj);
+      const wIsFree = isFreeWaiterId(wId);
 
       Object.values(window.PhantomState.sections || {}).forEach(sec => {
         if (!sec || sec.active === false) return;
@@ -549,8 +580,6 @@
           if (!k) return;
           const tObj = (window.PhantomState.tables || {})[k] || {};
           const sMode = getTableSessionMode(tObj);
-          if (isFreeSec && sMode !== 'free') return;
-          if (!isFreeSec && sMode === 'free' && wMode !== 'free') return;
 
           result.push({
             table: k,
@@ -558,7 +587,7 @@
             sectionName: sec.name,
             isFreeSection: isFreeSec,
             sessionMode: sMode,
-            tablePrice: sMode === 'free' ? 0 : ((Number(tObj.tablePrice) > 0) ? Number(tObj.tablePrice) : 0),
+            tablePrice: sMode === 'paid' ? ((Number(tObj.tablePrice) > 0) ? Number(tObj.tablePrice) : 0) : 0,
             paymentNote: String(tObj.paymentNote || '').trim(),
             code: tObj.status === 'active' ? tObj.code : '',
             status: tObj.status || 'idle'
@@ -571,21 +600,21 @@
         if (!k || String(tObj.waiterId || '') !== wId) return;
         if (result.some(item => item.table === k)) return;
         const sMode = getTableSessionMode(tObj);
-        const sec = this.getSectionForTable(k, sMode === 'free');
+        const sec = this.getSectionForTable(k, wIsFree || sMode === 'free');
         result.push({
           table: k,
           sectionId: sec ? sec.id : '',
           sectionName: sec ? sec.name : 'No Section • بدون سكشن',
-          isFreeSection: sec ? isFreeSectionItem(sec) : false,
+          isFreeSection: sec ? isFreeSectionItem(sec) : wIsFree,
           sessionMode: sMode,
-          tablePrice: sMode === 'free' ? 0 : ((Number(tObj.tablePrice) > 0) ? Number(tObj.tablePrice) : 0),
+          tablePrice: sMode === 'paid' ? ((Number(tObj.tablePrice) > 0) ? Number(tObj.tablePrice) : 0) : 0,
           paymentNote: String(tObj.paymentNote || '').trim(),
           code: tObj.status === 'active' ? tObj.code : '',
           status: tObj.status || 'idle'
         });
       });
 
-      return result;
+      return result.sort((a, b) => compareTableIds(a.table, b.table));
     },
     updateRequest(id, patch) {
       if (window.PhantomState.requests[id]) {
@@ -638,7 +667,6 @@
     modern_wide: { fontFamily: "'Cairo', sans-serif", fontWeight: '800', fontStyle: 'italic' }
   };
 
-  // --- نظام المحادثة مع صفحة الشاشة ---
   function getWaiterRelevantChatThreads() {
     const chatsMap = window.PhantomState.screenWaiterChats || {};
     const threads = Object.values(chatsMap).filter(th => {
@@ -649,7 +677,6 @@
       return !wId || wId === String(assignedWaiterId);
     });
 
-    // إضافة خيوط التحيات الخاصة بالويتر حتى يتمكن من بدء محادثة إذا أراد
     Object.values(window.PhantomState.greetings || {}).forEach(g => {
       if (!g || !g.id) return;
       if (String(g.waiterId || '') === String(assignedWaiterId) && !threads.some(t => t.key === g.id)) {
@@ -1468,8 +1495,11 @@
         ? `<span class="badge" style="background:#241f10; color:#d4af37; border:1px solid #d4af37;">${item.tablePrice} AED</span>`
         : '';
 
+      const noteClass = item.sessionMode === 'drinks'
+        ? 'drinks-note-box'
+        : (item.sessionMode === 'free' ? 'free-note-box' : 'note-box');
       const noteHtml = item.paymentNote
-        ? `<div class="${item.sessionMode === 'drinks' ? 'drinks-note-box' : 'note-box'}">📝 ${escapeHtml(item.paymentNote)}</div>`
+        ? `<div class="${noteClass}">📝 ${escapeHtml(item.paymentNote)}</div>`
         : '';
 
       myTablesEl.innerHTML += `
@@ -1580,8 +1610,11 @@
 
       const pBadge = (rMode === 'paid' && pVal > 0) ? `<span class="badge" style="background:#241f10; color:#d4af37; border:1px solid #d4af37;">${pVal} AED</span>` : '';
       const noteText = String(r.paymentNote || tObj.paymentNote || '').trim();
+      const noteClass = rMode === 'drinks'
+        ? 'drinks-note-box'
+        : (rMode === 'free' ? 'free-note-box' : 'note-box');
       const extraNoteHtml = noteText
-        ? `<div class="${rMode === 'drinks' ? 'drinks-note-box' : 'note-box'}" style="margin-bottom:10px;">📝 ${escapeHtml(noteText)}</div>`
+        ? `<div class="${noteClass}" style="margin-bottom:10px;">📝 ${escapeHtml(noteText)}</div>`
         : '';
 
       let actionBtns = '';
@@ -1627,3 +1660,4 @@
 </script>
 </body>
 </html>
+
