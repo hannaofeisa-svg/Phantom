@@ -28,9 +28,66 @@
   .btn-success { background: #16a34a; color: #fff; }
   .btn-warning { background: #d97706; color: #fff; }
   .btn-info { background: #0284c7; color: #fff; }
+  .btn-purple { background: #7e22ce; color: #fff; }
   .btn-dark { background: #22222a; color: #e4e4e7; border: 1px solid #32323e; }
   input, select, textarea { width: 100%; background: #0d0d11; border: 1px solid #2e2e38; color: #fff; padding: 11px 12px; border-radius: 12px; font-size: 15px; outline: none; }
   .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .note-box {
+    background: #181820;
+    border-right: 3px solid #d4af37;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    color: #fde68a;
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+  .drinks-note-box {
+    background: #1d1329;
+    border-right: 3px solid #c084fc;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    color: #e9d5ff;
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+  .chat-messages-box {
+    background: #0b0b0f;
+    border: 1px solid #27272f;
+    border-radius: 12px;
+    padding: 10px;
+    max-height: 210px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  .chat-msg {
+    max-width: 86%;
+    padding: 7px 11px;
+    border-radius: 11px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .chat-msg.from-screen {
+    align-self: flex-start;
+    background: #231336;
+    border: 1px solid #9333ea;
+    color: #f3e8ff;
+  }
+  .chat-msg.from-waiter {
+    align-self: flex-end;
+    background: #0f2417;
+    border: 1px solid #16a34a;
+    color: #dcfce7;
+  }
+  .chat-msg-meta {
+    font-size: 10px;
+    opacity: 0.75;
+    margin-top: 2px;
+  }
   @keyframes flashDanger {
     0%, 100% { background-color: #09090b; }
     50% { background-color: #7f1d1d; }
@@ -103,7 +160,26 @@
     <div style="font-size:14px; font-weight:700; color:#d4af37; margin-bottom:8px;">
       طاولاتك اليوم وأسعارها • Today's Tables &amp; Prices
     </div>
-    <div id="myTablesList" style="display:flex; flex-direction:column; gap:6px; max-height:210px; overflow-y:auto;"></div>
+    <div id="myTablesList" style="display:flex; flex-direction:column; gap:6px; max-height:240px; overflow-y:auto;"></div>
+  </div>
+
+  <!-- محادثة مباشرة بين صفحة الشاشة والويتر -->
+  <div class="card" style="margin-bottom:14px; border-color:#7e22ce;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+      <div style="font-size:14px; font-weight:800; color:#e9d5ff;">
+        💬 محادثة مع صفحة الشاشة • Screen Chat
+      </div>
+      <span id="waiterChatUnreadBadge" class="badge" style="display:none; background:#ef4444; color:#fff;"></span>
+    </div>
+
+    <select id="waiterChatThreadSelect" style="margin-bottom:8px; font-size:13px;" onchange="renderWaiterScreenChat()"></select>
+
+    <div id="waiterScreenChatMessages" class="chat-messages-box"></div>
+
+    <div style="display:flex; gap:8px;">
+      <input type="text" id="waiterScreenChatInput" placeholder="اكتب ردك للشاشة (مثلاً: تمام، ناطرينك)..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); sendWaiterChatReply(); }">
+      <button type="button" class="btn btn-purple" onclick="sendWaiterChatReply()">إرسال</button>
+    </div>
   </div>
 
   <!-- إرسال تحية مباشرة للشاشة بتنسيق شبيه بسناب شات -->
@@ -222,6 +298,14 @@
     return String(raw == null ? '' : raw).trim().toUpperCase();
   }
 
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   function compareTableIds(a, b) {
     const ka = normalizeTableId(a);
     const kb = normalizeTableId(b);
@@ -246,7 +330,10 @@
 
   function getTableSessionMode(tObj) {
     if (!tObj) return 'paid';
-    return (tObj.sessionMode === 'free' || tObj.isFree === true || tObj.free === true || String(tObj.mode || '').toLowerCase() === 'free') ? 'free' : 'paid';
+    const raw = String(tObj.sessionMode || '').trim().toLowerCase();
+    if (raw === 'free' || tObj.isFree === true || tObj.free === true || String(tObj.mode || '').toLowerCase() === 'free') return 'free';
+    if (raw === 'drinks' || raw === 'drink') return 'drinks';
+    return 'paid';
   }
 
   function getCurrentNightKey() {
@@ -310,7 +397,8 @@
     tables: {},
     requests: {},
     greetings: {},
-    screenAlerts: {}
+    screenAlerts: {},
+    screenWaiterChats: {}
   };
 
   try {
@@ -322,6 +410,7 @@
     if (cached.requests) window.PhantomState.requests = cached.requests;
     if (cached.greetings) window.PhantomState.greetings = cached.greetings;
     if (cached.screenAlerts) window.PhantomState.screenAlerts = cached.screenAlerts;
+    if (cached.screenWaiterChats) window.PhantomState.screenWaiterChats = cached.screenWaiterChats;
   } catch(e) {}
 
   function saveLocal(broadcast = true) {
@@ -377,6 +466,7 @@
     window.PhantomState.requests = remote.requests || {};
     window.PhantomState.greetings = remote.greetings || {};
     window.PhantomState.screenAlerts = remote.screenAlerts || {};
+    window.PhantomState.screenWaiterChats = remote.screenWaiterChats || {};
     autoRotateFreeSectionsIfNewNight();
     saveLocal(false);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
@@ -469,6 +559,7 @@
             isFreeSection: isFreeSec,
             sessionMode: sMode,
             tablePrice: sMode === 'free' ? 0 : ((Number(tObj.tablePrice) > 0) ? Number(tObj.tablePrice) : 0),
+            paymentNote: String(tObj.paymentNote || '').trim(),
             code: tObj.status === 'active' ? tObj.code : '',
             status: tObj.status || 'idle'
           });
@@ -488,6 +579,7 @@
           isFreeSection: sec ? isFreeSectionItem(sec) : false,
           sessionMode: sMode,
           tablePrice: sMode === 'free' ? 0 : ((Number(tObj.tablePrice) > 0) ? Number(tObj.tablePrice) : 0),
+          paymentNote: String(tObj.paymentNote || '').trim(),
           code: tObj.status === 'active' ? tObj.code : '',
           status: tObj.status || 'idle'
         });
@@ -545,6 +637,175 @@
     amiri_classic: { fontFamily: "'Amiri', serif", fontWeight: '700', fontStyle: 'normal' },
     modern_wide: { fontFamily: "'Cairo', sans-serif", fontWeight: '800', fontStyle: 'italic' }
   };
+
+  // --- نظام المحادثة مع صفحة الشاشة ---
+  function getWaiterRelevantChatThreads() {
+    const chatsMap = window.PhantomState.screenWaiterChats || {};
+    const threads = Object.values(chatsMap).filter(th => {
+      if (!th || !th.messages) return false;
+      const msgs = Object.values(th.messages).filter(Boolean);
+      if (!msgs.length) return false;
+      const wId = String(th.waiterId || '');
+      return !wId || wId === String(assignedWaiterId);
+    });
+
+    // إضافة خيوط التحيات الخاصة بالويتر حتى يتمكن من بدء محادثة إذا أراد
+    Object.values(window.PhantomState.greetings || {}).forEach(g => {
+      if (!g || !g.id) return;
+      if (String(g.waiterId || '') === String(assignedWaiterId) && !threads.some(t => t.key === g.id)) {
+        threads.push({
+          key: g.id,
+          greetingId: g.id,
+          table: normalizeTableId(g.table) || 'SCREEN',
+          waiterId: String(assignedWaiterId),
+          messages: {},
+          _previewText: String(g.text || '').replace(/\s+/g, ' ').slice(0, 25),
+          updatedAt: g.createdAt || 0
+        });
+      }
+    });
+
+    return threads.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  }
+
+  function syncWaiterChatSelectorAndMessages() {
+    const sel = document.getElementById('waiterChatThreadSelect');
+    const badge = document.getElementById('waiterChatUnreadBadge');
+    if (!sel) return;
+
+    const threads = getWaiterRelevantChatThreads();
+    let totalUnread = 0;
+    threads.forEach(th => {
+      const msgs = Object.values((th && th.messages) || {}).filter(Boolean);
+      totalUnread += msgs.filter(m => m.sender === 'screen' && m.readByWaiter !== true).length;
+    });
+
+    if (badge) {
+      if (totalUnread > 0) {
+        badge.style.display = 'inline-block';
+        badge.innerText = `رسالة جديدة (${totalUnread})`;
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
+    const prevKey = sel.value;
+    sel.innerHTML = '';
+    if (!threads.length) {
+      sel.innerHTML = '<option value="">لا توجد محادثات مع الشاشة حالياً</option>';
+    } else {
+      threads.forEach(th => {
+        const msgs = Object.values((th && th.messages) || {}).filter(Boolean);
+        const unread = msgs.filter(m => m.sender === 'screen' && m.readByWaiter !== true).length;
+        const lbl = `طاولة #${th.table || '---'}${th._previewText ? ` • "${th._previewText}"` : ''}${unread > 0 ? ` (${unread} جديد)` : ''}`;
+        sel.innerHTML += `<option value="${escapeHtml(th.key)}">${escapeHtml(lbl)}</option>`;
+      });
+      if (prevKey && sel.querySelector(`option[value="${prevKey}"]`)) {
+        sel.value = prevKey;
+      }
+    }
+
+    renderWaiterScreenChat();
+  }
+
+  function renderWaiterScreenChat() {
+    const sel = document.getElementById('waiterChatThreadSelect');
+    const box = document.getElementById('waiterScreenChatMessages');
+    if (!sel || !box) return;
+
+    const key = sel.value;
+    if (!key) {
+      box.innerHTML = '<div style="text-align:center; color:#71717a; font-size:12px; padding:12px;">عندما تبعث الشاشة رسالة (مثل: لحظة بس أو انتظر)، ستظهر هنا للرد عليها فوراً.</div>';
+      return;
+    }
+
+    const thread = (window.PhantomState.screenWaiterChats || {})[key];
+    const msgs = thread && thread.messages
+      ? Object.values(thread.messages).filter(Boolean).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+      : [];
+
+    let markedAny = false;
+    msgs.forEach(m => {
+      if (m && m.sender === 'screen' && m.readByWaiter !== true) {
+        m.readByWaiter = true;
+        fbPatchItem(`screenWaiterChats/${key}/messages`, m.id, { readByWaiter: true });
+        markedAny = true;
+      }
+    });
+    if (markedAny) saveLocal(true);
+
+    if (!msgs.length) {
+      box.innerHTML = '<div style="text-align:center; color:#71717a; font-size:12px; padding:12px;">لا توجد رسائل في هذه المحادثة بعد.</div>';
+      return;
+    }
+
+    box.innerHTML = msgs.map(m => {
+      const isScr = m.sender === 'screen';
+      return `
+        <div class="chat-msg ${isScr ? 'from-screen' : 'from-waiter'}">
+          <div>${escapeHtml(m.text)}</div>
+          <div class="chat-msg-meta">${isScr ? '📺 الشاشة' : '🍽️ أنت'} • ${escapeHtml(m.timeStr || '')}</div>
+        </div>
+      `;
+    }).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function sendWaiterChatReply() {
+    const sel = document.getElementById('waiterChatThreadSelect');
+    const input = document.getElementById('waiterScreenChatInput');
+    if (!sel || !input) return;
+
+    const key = sel.value;
+    const text = (input.value || '').trim();
+    if (!key) return alert('لا توجد محادثة محددة');
+    if (!text) return;
+
+    const existingThread = (window.PhantomState.screenWaiterChats || {})[key] || {};
+    const gr = (window.PhantomState.greetings || {})[key] || {};
+    const tableId = normalizeTableId(existingThread.table || gr.table) || 'SCREEN';
+    const msgId = 'MSG_WTR_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+    const msgObj = {
+      id: msgId,
+      greetingId: existingThread.greetingId || gr.id || key,
+      table: tableId,
+      waiterId: String(assignedWaiterId),
+      sender: 'waiter',
+      senderName: formatWaiterLabel(assignedWaiterId),
+      text,
+      readByWaiter: true,
+      readByScreen: false,
+      createdAt: Date.now(),
+      timeStr: window.PhantomAPI.getUAETimeString()
+    };
+
+    if (!window.PhantomState.screenWaiterChats) window.PhantomState.screenWaiterChats = {};
+    if (!window.PhantomState.screenWaiterChats[key]) {
+      window.PhantomState.screenWaiterChats[key] = {
+        key,
+        greetingId: existingThread.greetingId || gr.id || key,
+        table: tableId,
+        waiterId: String(assignedWaiterId),
+        messages: {}
+      };
+    }
+    window.PhantomState.screenWaiterChats[key].updatedAt = Date.now();
+    window.PhantomState.screenWaiterChats[key].messages = window.PhantomState.screenWaiterChats[key].messages || {};
+    window.PhantomState.screenWaiterChats[key].messages[msgId] = msgObj;
+
+    fbPatchItem('screenWaiterChats', key, {
+      key,
+      greetingId: existingThread.greetingId || gr.id || key,
+      table: tableId,
+      waiterId: String(assignedWaiterId),
+      updatedAt: Date.now()
+    });
+    fbSetItem(`screenWaiterChats/${key}/messages`, msgId, msgObj);
+
+    input.value = '';
+    saveLocal(true);
+    renderWaiterScreenChat();
+  }
 
   function setGreetingBgMode(mode) {
     currentGreetingBgMode = mode;
@@ -641,6 +902,7 @@
 
   const ACTIVATION_TYPES = new Set([
     'table_activated',
+    'table_updated',
     'table_activate',
     'activate',
     'door_activate',
@@ -658,6 +920,8 @@
     if (
       ACTIVATION_TYPES.has(rawType) ||
       rawText.includes('تفعيل الطاولة') ||
+      rawText.includes('تم تفعيل طاولة') ||
+      rawText.includes('تم تحديث طاولة') ||
       rawText.includes('table activated') ||
       rawText.includes('فري') ||
       rawText.includes('free')
@@ -1073,7 +1337,10 @@
     const kind = normalizeEventKind(r);
     if (kind === 'call') return '🔔 استدعاء ويتر عاجل • Urgent Waiter Call';
     if (kind === 'greeting') return `✨ تحية • Greeting: ${r.text}`;
-    if (kind === 'table_activated') return '🟢 تم تفعيل الطاولة من كود الباب • Table Activated from Door Code';
+    if (kind === 'table_activated') {
+      if (r && r.text) return r.text;
+      return '🟢 تم تفعيل الطاولة من كود الباب • Table Activated from Door Code';
+    }
     return `🍾 طلب • Order: ${r.text}`;
   }
 
@@ -1087,16 +1354,18 @@
       if (!k) return;
       const st = String(tObj.status || 'idle').toLowerCase();
       const rMode = getTableSessionMode(tObj);
+      const noteSig = String(tObj.paymentNote || '');
+      const priceSig = String(tObj.tablePrice || 0);
       const token = String(tObj.code || tObj.sessionId || tObj.activatedAt || tObj.updatedAt || '');
-      const sig = `${st}|${rMode}|${token}`;
+      const sig = `${st}|${rMode}|${priceSig}|${noteSig}|${token}`;
       currentSignatures[k] = sig;
 
       if (tablesBaselineInitialized) {
-        const prevSig = lastKnownTableSignatures[k] || 'idle|paid|';
+        const prevSig = lastKnownTableSignatures[k] || 'idle|paid|0||';
         const isNowActiveOrFreeActivated = (st === 'active' || rMode === 'free') && prevSig !== sig;
         if (isNowActiveOrFreeActivated) {
           const effW = window.PhantomAPI.getEffectiveWaiterId(k, rMode) || String(tObj.waiterId || '');
-          const synId = `SYN_ACT_${k}_${rMode}_${token || Date.now()}`;
+          const synId = `SYN_ACT_${k}_${rMode}_${token || Date.now()}_${Math.random().toString(36).slice(2, 4)}`;
           if (!syntheticActivationAlerts[synId]) {
             syntheticActivationAlerts[synId] = {
               id: synId,
@@ -1104,6 +1373,7 @@
               type: 'table_activated',
               waiterId: effW,
               sessionMode: rMode,
+              paymentNote: noteSig,
               status: 'pending',
               createdAt: Date.now(),
               timeStr: window.PhantomAPI.getUAETimeString()
@@ -1165,6 +1435,8 @@
     document.getElementById('kioskScreen').style.display = 'block';
     document.getElementById('currentWaiterTitle').innerText = formatWaiterLabel(assignedWaiterId);
 
+    syncWaiterChatSelectorAndMessages();
+
     const mySecs = Object.values(window.PhantomState.sections || {})
       .filter(s => s && s.active !== false && String(s.waiterId || '') === String(assignedWaiterId))
       .map(s => s.name);
@@ -1184,19 +1456,31 @@
       const badge = item.status === 'active'
         ? '<span class="badge" style="background:#16a34a; color:#fff;">مفعّلة • Active</span>'
         : '<span class="badge" style="background:#27272f; color:#a1a1aa;">فارغة • Idle</span>';
-      const modeBadge = item.sessionMode === 'free'
-        ? '<span class="badge" style="background:#0c4a6e; color:#7dd3fc;">FREE</span>'
-        : '<span class="badge" style="background:#27272f; color:#e4e4e7;">PAID</span>';
-      const priceBadge = (item.sessionMode !== 'free' && item.tablePrice > 0)
+
+      let modeBadge = '<span class="badge" style="background:#27272f; color:#e4e4e7;">PAID</span>';
+      if (item.sessionMode === 'free') {
+        modeBadge = '<span class="badge" style="background:#0c4a6e; color:#7dd3fc;">FREE</span>';
+      } else if (item.sessionMode === 'drinks') {
+        modeBadge = '<span class="badge" style="background:#3b0764; color:#e9d5ff; border:1px solid #c084fc;">على المشاريب • By Order</span>';
+      }
+
+      const priceBadge = (item.sessionMode === 'paid' && item.tablePrice > 0)
         ? `<span class="badge" style="background:#241f10; color:#d4af37; border:1px solid #d4af37;">${item.tablePrice} AED</span>`
         : '';
 
+      const noteHtml = item.paymentNote
+        ? `<div class="${item.sessionMode === 'drinks' ? 'drinks-note-box' : 'note-box'}">📝 ${escapeHtml(item.paymentNote)}</div>`
+        : '';
+
       myTablesEl.innerHTML += `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#0d0d11; padding:8px 10px; border-radius:10px; border:1px solid #27272f;">
-          <div style="font-size:13px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <strong class="gold">طاولة #${item.table} • Table #${item.table}</strong> ${modeBadge} ${badge} ${priceBadge}
+        <div style="background:#0d0d11; padding:8px 10px; border-radius:10px; border:1px solid #27272f;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div style="font-size:13px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <strong class="gold">طاولة #${item.table} • Table #${item.table}</strong> ${modeBadge} ${badge} ${priceBadge}
+            </div>
+            <span style="font-size:11px; color:#a1a1aa;">${escapeHtml(item.sectionName)}</span>
           </div>
-          <span style="font-size:11px; color:#a1a1aa;">${item.sectionName}</span>
+          ${noteHtml}
         </div>`;
     });
 
@@ -1264,12 +1548,7 @@
       const latestTbl = normalizeTableId(latest.table);
       const pVal = window.PhantomAPI.getTablePrice(latestTbl);
       const pTxt = pVal > 0 ? ` • ${pVal} AED` : '';
-      const kind = normalizeEventKind(latest);
-      const reqDesc = kind === 'table_activated'
-        ? 'تفعيل طاولة من كود الباب • Table Activated'
-        : (kind === 'call'
-          ? 'استدعاء ويتر • Call Waiter'
-          : (kind === 'greeting' ? `تحية • Greeting: ${latest.text}` : `طلب • Order: ${latest.text}`));
+      const reqDesc = formatRequestLine(latest);
       document.getElementById('alarmDetails').innerText = `طاولة #${latestTbl} • Table #${latestTbl}${pTxt} — ${reqDesc}`;
       startDangerAlarm();
     } else {
@@ -1291,10 +1570,20 @@
       const kind = normalizeEventKind(r);
       const isActivated = kind === 'table_activated';
       const pVal = window.PhantomAPI.getTablePrice(cleanTbl);
-      const modeBadge = rMode === 'free'
-        ? '<span class="badge" style="background:#0c4a6e; color:#7dd3fc;">FREE</span>'
-        : '<span class="badge" style="background:#27272f; color:#e4e4e7;">PAID</span>';
-      const pBadge = (rMode !== 'free' && pVal > 0) ? `<span class="badge" style="background:#241f10; color:#d4af37; border:1px solid #d4af37;">${pVal} AED</span>` : '';
+
+      let modeBadge = '<span class="badge" style="background:#27272f; color:#e4e4e7;">PAID</span>';
+      if (rMode === 'free') {
+        modeBadge = '<span class="badge" style="background:#0c4a6e; color:#7dd3fc;">FREE</span>';
+      } else if (rMode === 'drinks') {
+        modeBadge = '<span class="badge" style="background:#3b0764; color:#e9d5ff; border:1px solid #c084fc;">على المشاريب • By Order</span>';
+      }
+
+      const pBadge = (rMode === 'paid' && pVal > 0) ? `<span class="badge" style="background:#241f10; color:#d4af37; border:1px solid #d4af37;">${pVal} AED</span>` : '';
+      const noteText = String(r.paymentNote || tObj.paymentNote || '').trim();
+      const extraNoteHtml = noteText
+        ? `<div class="${rMode === 'drinks' ? 'drinks-note-box' : 'note-box'}" style="margin-bottom:10px;">📝 ${escapeHtml(noteText)}</div>`
+        : '';
+
       let actionBtns = '';
 
       if (isPending) {
@@ -1321,9 +1610,10 @@
               ${modeBadge}
               ${pBadge}
             </div>
-            <span style="font-size:12px; color:#a1a1aa;">${r.timeStr || ''}</span>
+            <span style="font-size:12px; color:#a1a1aa;">${escapeHtml(r.timeStr || '')}</span>
           </div>
-          <div style="font-size:15px; font-weight:700; margin-bottom:12px;">${formatRequestLine(r)}</div>
+          <div style="font-size:15px; font-weight:700; margin-bottom:6px;">${escapeHtml(formatRequestLine(r))}</div>
+          ${extraNoteHtml}
           <div style="display:flex; gap:8px; flex-wrap:wrap;">${actionBtns}</div>
         </div>`;
     });
