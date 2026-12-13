@@ -20,6 +20,7 @@
     .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 10px; }
     .btn-primary { background: linear-gradient(135deg, #d4af37, #b38b22); color: #09090b; }
     .btn-success { background: #16a34a; color: #fff; }
+    .btn-update { background: #0284c7; color: #fff; }
     .btn-danger { background: #dc2626; color: #fff; }
     .btn-info { background: #0284c7; color: #fff; }
     .btn-dark { background: #22222a; color: #e4e4e7; border: 1px solid #32323e; }
@@ -57,13 +58,13 @@
     .snap-pill.active { background: #d4af37; color: #09090b; border-color: #d4af37; }
 
     .badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
-    .tables-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 12px; }
+    .tables-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(285px, 1fr)); gap: 12px; }
     .tbl-card { background: #0d0d11; border: 1px solid #2a2a35; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
     .tbl-card.is-active { border-color: #22c55e; }
     .tbl-card.is-free-active { border-color: #38bdf8; }
     .tbl-card.is-drinks-active { border-color: #c084fc; }
     .code-box { background: #181820; border: 1px dashed #d4af37; color: #fde047; border-radius: 10px; padding: 6px 10px; font-weight: 900; letter-spacing: 3px; font-size: 16px; text-align: center; }
-    .opener-banner { background: #102619; border: 1px solid #16a34a; color: #86efac; border-radius: 9px; padding: 5px 9px; font-size: 12px; font-weight: 700; }
+    .opener-banner { background: #102619; border: 1px solid #16a34a; color: #86efac; border-radius: 9px; padding: 6px 9px; font-size: 12px; font-weight: 700; line-height: 1.5; }
     .mode-segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #141418; border: 1px solid #2a2a35; border-radius: 11px; padding: 4px; }
     .mode-seg-btn { border: 1px solid transparent; background: transparent; color: #a1a1aa; border-radius: 8px; padding: 7px 6px; font-weight: 800; font-size: 12px; cursor: pointer; transition: 0.15s; }
     .mode-seg-btn.active-paid { background: #241f10; color: #fde047; border-color: #d4af37; }
@@ -72,10 +73,31 @@
     .sync-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; }
     .sync-online { background: #14532d; color: #86efac; border: 1px solid #22c55e; }
     .sync-offline { background: #450a0a; color: #fca5a5; border: 1px solid #ef4444; }
+    .door-toast {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      max-width: 520px;
+      margin: 0 auto;
+      background: #102619;
+      border: 1px solid #22c55e;
+      color: #dcfce7;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 800;
+      z-index: 9999;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+      display: none;
+      text-align: center;
+    }
   </style>
   <title>Phantom Club | صفحة الإدارة • Table Control</title>
 </head>
 <body>
+
+<div id="doorToast" class="door-toast"></div>
 
 <!-- شاشة دخول الإدارة متعددة الأجهزة -->
 <div id="doorLoginBox" style="max-width:420px; margin:70px auto; padding:16px;">
@@ -173,8 +195,8 @@
         </div>
 
         <div class="snap-control-item">
-          <div class="snap-control-label"><span>بين الحروف</span><span id="doorLetterSpacingVal">1px</span></div>
-          <input type="range" id="doorGreetingLetterSpacing" min="0" max="8" step="0.5" value="1" oninput="renderDoorGreetingPreview()">
+          <div class="snap-control-label"><span>بين الحروف</span><span id="doorLetterSpacingVal">0px</span></div>
+          <input type="range" id="doorGreetingLetterSpacing" min="0" max="8" step="0.5" value="0" oninput="renderDoorGreetingPreview()">
         </div>
 
         <div class="snap-control-item">
@@ -201,7 +223,7 @@
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
       <div>
         <h3 style="margin:0; color:#d4af37;">🪑 الطاولات وأكواد التفعيل اليومية (مزامنة لحظية بين جميع الأجهزة)</h3>
-        <div style="font-size:12px; color:#a1a1aa;">أي تعديل في السعر أو النمط (مدفوعة / فري / ع مشاريب) أو فتح الطاولة يظهر فوراً على باقي الأجهزة.</div>
+        <div style="font-size:12px; color:#a1a1aa;">أي تعديل في السعر أو التفاصيل أو النمط (مدفوعة / فري / ع مشاريب) أو فتح الطاولة يظهر فوراً ويرسل تنبيهاً للويتر.</div>
       </div>
 
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; min-width:260px;">
@@ -232,6 +254,71 @@
   const bc = new BroadcastChannel(PHANTOM_ROOM);
   let hasInitialFirebaseSync = false;
   let currentDoorBgMode = 'white';
+  let toastTimer = null;
+
+  function showDoorToast(msg) {
+    const el = document.getElementById('doorToast');
+    if (!el) return;
+    el.innerText = msg;
+    el.style.display = 'block';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3200);
+  }
+
+  function hasArabicText(str) {
+    return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(String(str || ''));
+  }
+
+  // ترجمة تلقائية مبسطة للعبارات العربية الشائعة في ملاحظات الباب، مع إبقاء الإنجليزية كما هي
+  function translateArabicNoteToEnglish(arText) {
+    let s = String(arText || '').trim();
+    if (!s) return '';
+
+    const phrases = [
+      { ar: /دافع\s*حسابه\s*بالكامل|دافع\s*الحساب\s*كامل|دافع\s*كل\s*شي/gi, en: 'Paid in full' },
+      { ar: /دافع\s*حسابه|دافع\s*على\s*الباب|خالص\s*على\s*الباب/gi, en: 'Paid at the door' },
+      { ar: /تيكتات|تذاكر|تكتات/gi, en: 'tickets' },
+      { ar: /الباقي\s*كاش\s*جوا|الباقي\s*جوا\s*كاش/gi, en: 'rest cash inside' },
+      { ar: /الباقي\s*جوا|الباقي\s*داخل/gi, en: 'remaining inside' },
+      { ar: /والباقي/gi, en: ', rest' },
+      { ar: /الباقي/gi, en: 'remaining' },
+      { ar: /دافع/gi, en: 'Paid' },
+      { ar: /الطاولة\s*بـ?|سعر\s*الطاولة/gi, en: 'Table' },
+      { ar: /درهم/gi, en: 'AED' },
+      { ar: /كاش/gi, en: 'cash' },
+      { ar: /كارت|بطاقة/gi, en: 'card' },
+      { ar: /مشاريب|باي\s*أوردر|باي\s*اوردر/gi, en: 'By Order' }
+    ];
+
+    phrases.forEach(({ ar, en }) => {
+      s = s.replace(ar, ` ${en} `);
+    });
+
+    s = s.replace(/\s+/g, ' ').replace(/\s*,\s*/g, ', ').trim();
+    if (hasArabicText(s)) {
+      return 'Door payment note';
+    }
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  function formatBilingualNote(rawNote) {
+    const clean = String(rawNote || '').trim();
+    if (!clean) return '';
+    if (clean.includes('•')) return clean;
+    if (hasArabicText(clean)) {
+      const en = translateArabicNoteToEnglish(clean);
+      return en ? `${clean} • ${en}` : clean;
+    }
+    return clean;
+  }
+
+  function escapeAttr(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
 
   const FONT_PRESETS = {
     cairo_bold: { fontFamily: "'Cairo', sans-serif", fontWeight: '900', fontStyle: 'normal' },
@@ -270,7 +357,7 @@
     const fontStyle = document.getElementById('doorGreetingFontStyle')?.value || 'cairo_bold';
     const fontCfg = FONT_PRESETS[fontStyle] || FONT_PRESETS.cairo_bold;
     const textColor = document.getElementById('doorGreetingTextColor')?.value || '#09090b';
-    const letterSpacing = Number(document.getElementById('doorGreetingLetterSpacing')?.value ?? 1);
+    const letterSpacing = Number(document.getElementById('doorGreetingLetterSpacing')?.value ?? 0);
     const wordSpacing = Number(document.getElementById('doorGreetingWordSpacing')?.value ?? 4);
     const lineHeight = Number(document.getElementById('doorGreetingLineHeight')?.value ?? 1.55);
 
@@ -299,6 +386,7 @@
     const wsLabel = document.getElementById('doorWordSpacingVal');
     const lhLabel = document.getElementById('doorLineHeightVal');
     const cfg = getDoorGreetingStyleConfig();
+    const isAr = hasArabicText(rawText);
 
     if (lsLabel) lsLabel.innerText = `${cfg.letterSpacing}px`;
     if (wsLabel) wsLabel.innerText = `${cfg.wordSpacing}px`;
@@ -310,7 +398,7 @@
       previewEl.style.fontWeight = cfg.fontWeight;
       previewEl.style.fontStyle = cfg.fontItalic;
       previewEl.style.color = cfg.textColor;
-      previewEl.style.letterSpacing = `${cfg.letterSpacing}px`;
+      previewEl.style.letterSpacing = isAr ? '0px' : `${cfg.letterSpacing}px`;
       previewEl.style.wordSpacing = `${cfg.wordSpacing}px`;
       previewEl.style.lineHeight = String(cfg.lineHeight);
       previewEl.style.backgroundColor = cfg.bgColor;
@@ -318,7 +406,6 @@
     }
   }
 
-  // مراقبة حالة الاتصال المباشر بالسحابة
   fbDb.ref('.info/connected').on('value', (snap) => {
     const badge = document.getElementById('firebaseSyncBadge');
     if (!badge) return;
@@ -434,7 +521,7 @@
     }
     if (mode === 'drinks') {
       return {
-        label: 'ع مشاريب • DRINKS',
+        label: 'ع مشاريب • By Order',
         badgeBg: '#3b0764',
         badgeColor: '#e9d5ff',
         cardClass: 'is-drinks-active',
@@ -632,7 +719,7 @@
 
     allTables.forEach(tId => {
       const k = normalizeTableId(tId);
-      const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', tablePrice: 0, sessionMode: 'paid', isFree: false };
+      const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', tablePrice: 0, paymentNote: '', sessionMode: 'paid', isFree: false };
       if (!existing.code || existing.nightKey !== nightKey) {
         const freshCode = generateFourDigitCode(k, nightKey);
         const isNewNight = Boolean(existing.nightKey && existing.nightKey !== nightKey);
@@ -644,6 +731,7 @@
           status: isNewNight ? 'idle' : (existing.status || 'idle'),
           sessionMode: modeVal,
           isFree: modeVal === 'free',
+          paymentNote: isNewNight ? '' : (existing.paymentNote || ''),
           activatedBy: isNewNight ? '' : (existing.activatedBy || ''),
           activatedByPin: isNewNight ? '' : (existing.activatedByPin || ''),
           maxUses: Number(existing.maxUses) || MAX_DEVICES_PER_CODE,
@@ -692,6 +780,42 @@
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   }
 
+  // إرسال تنبيه إلى صفحة الويتر عند التفعيل الأول أو التحديث
+  function sendTableStatusAlertToWaiter(tableId, mode, priceVal, formattedNote, waiterInfo, isUpdate) {
+    const k = normalizeTableId(tableId);
+    const wId = waiterInfo && waiterInfo.waiterId ? waiterInfo.waiterId : '';
+    const modeLabel = mode === 'free' ? 'فري • FREE' : (mode === 'drinks' ? 'ع مشاريب • By Order' : 'مدفوعة • PAID');
+    const details = [];
+    if (mode === 'paid' && Number(priceVal) > 0) details.push(`السعر: ${Number(priceVal)} AED`);
+    if (formattedNote) details.push(formattedNote);
+    const detailText = details.length ? ` (${details.join(' | ')})` : '';
+
+    const messageText = isUpdate
+      ? `🔄 تم تحديث طاولة #${k} — ${modeLabel}${detailText}`
+      : `🟢 تم تفعيل طاولة #${k} — ${modeLabel}${detailText}`;
+
+    const reqId = `REQ_DOOR_${isUpdate ? 'UPD' : 'ACT'}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+    const reqObj = {
+      id: reqId,
+      table: k,
+      sessionMode: mode,
+      tablePrice: mode === 'paid' ? (Number(priceVal) || 0) : 0,
+      paymentNote: formattedNote || '',
+      waiterId: wId,
+      source: 'door',
+      type: isUpdate ? 'table_updated' : 'table_activated',
+      text: messageText,
+      status: 'pending',
+      createdAt: Date.now(),
+      timeStr: getUAEDateObj().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })
+    };
+
+    if (!window.PhantomState.requests) window.PhantomState.requests = {};
+    window.PhantomState.requests[reqId] = reqObj;
+    fbSetItem('requests', reqId, reqObj);
+    return messageText;
+  }
+
   function selectDoorTableMode(tId, nextMode) {
     const k = normalizeTableId(tId);
     const mode = nextMode === 'free' ? 'free' : (nextMode === 'drinks' ? 'drinks' : 'paid');
@@ -701,12 +825,17 @@
     const priceVal = mode === 'paid' ? Math.max(0, Number(prev.tablePrice) || 0) : 0;
     const waiterInfo = getEffectiveWaiterInfoForTable(k, mode);
 
+    const autoDrinksNote = mode === 'drinks'
+      ? (prev.paymentNote && prev.paymentNote.trim() ? formatBilingualNote(prev.paymentNote) : 'على المشاريب • By Order')
+      : (mode === 'free' ? '' : (prev.paymentNote || ''));
+
     const patch = {
       table: k,
       sessionMode: mode,
       isFree: mode === 'free',
       tablePrice: priceVal,
       price: String(priceVal),
+      paymentNote: autoDrinksNote,
       sectionId: waiterInfo.sectionId || prev.sectionId || '',
       waiterId: waiterInfo.waiterId || '',
       updatedBy: `${opObj.name} (${opObj.pin})`,
@@ -722,15 +851,27 @@
   function activateAndSaveTable(tId) {
     const k = normalizeTableId(tId);
     const prev = window.PhantomState.tables[k] || {};
+    const wasAlreadyActive = prev.status === 'active';
     const sessionMode = getTableSessionMode(prev);
     const priceInput = document.getElementById('doorPrice_' + k);
+    const noteInput = document.getElementById('doorNote_' + k);
+
     const isFreeSession = sessionMode === 'free';
-    const priceVal = sessionMode === 'paid' ? Math.max(0, Number(priceInput ? priceInput.value : (prev.tablePrice || 0)) || 0) : 0;
+    const priceVal = sessionMode === 'paid'
+      ? Math.max(0, Number(priceInput ? priceInput.value : (prev.tablePrice || 0)) || 0)
+      : 0;
+
+    const rawNote = noteInput ? noteInput.value : (prev.paymentNote || '');
+    const formattedNote = sessionMode === 'drinks'
+      ? (String(rawNote || '').trim() ? formatBilingualNote(rawNote) : 'على المشاريب • By Order')
+      : (sessionMode === 'paid' ? formatBilingualNote(rawNote) : '');
+
     const nightKey = getCurrentNightKey();
     const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
     const opObj = currentOperator && ops[currentOperator.id] ? ops[currentOperator.id] : { name: 'Admin', pin: '----' };
     const code = prev.code && prev.nightKey === nightKey ? prev.code : generateFourDigitCode(k, nightKey);
     const waiterInfo = getEffectiveWaiterInfoForTable(k, sessionMode);
+    const nowTimeStr = getUAEDateObj().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
 
     const patch = {
       table: k,
@@ -741,21 +882,27 @@
       isFree: isFreeSession,
       tablePrice: priceVal,
       price: String(priceVal),
+      paymentNote: formattedNote,
       sectionId: waiterInfo.sectionId || prev.sectionId || '',
       waiterId: waiterInfo.waiterId || '',
       maxUses: Number(prev.maxUses) || MAX_DEVICES_PER_CODE,
       usedDevices: Array.isArray(prev.usedDevices) ? prev.usedDevices : [],
       approvedExtraDevices: Array.isArray(prev.approvedExtraDevices) ? prev.approvedExtraDevices : [],
-      activatedBy: opObj.name,
-      activatedByPin: opObj.pin,
-      activatedAtStr: getUAEDateObj().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }),
+      activatedBy: wasAlreadyActive ? (prev.activatedBy || opObj.name) : opObj.name,
+      activatedByPin: wasAlreadyActive ? (prev.activatedByPin || opObj.pin) : opObj.pin,
+      activatedAtStr: wasAlreadyActive ? (prev.activatedAtStr || nowTimeStr) : nowTimeStr,
+      updatedBy: `${opObj.name} (${opObj.pin})`,
+      updatedAtStr: nowTimeStr,
       createdAt: prev.createdAt || Date.now(),
       updatedAt: Date.now()
     };
 
     window.PhantomState.tables[k] = { ...prev, ...patch };
     fbPatchItem('tables', k, patch);
+
+    const alertMsg = sendTableStatusAlertToWaiter(k, sessionMode, priceVal, formattedNote, waiterInfo, wasAlreadyActive);
     saveLocal(true);
+    showDoorToast(alertMsg);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   }
 
@@ -763,27 +910,41 @@
     const k = normalizeTableId(tId);
     const prev = window.PhantomState.tables[k] || { table: k, status: 'idle' };
     const sessionMode = getTableSessionMode(prev);
-    if (sessionMode !== 'paid') return;
     const priceInput = document.getElementById('doorPrice_' + k);
-    const priceVal = Math.max(0, Number(priceInput ? priceInput.value : 0) || 0);
+    const noteInput = document.getElementById('doorNote_' + k);
+
+    const priceVal = sessionMode === 'paid'
+      ? Math.max(0, Number(priceInput ? priceInput.value : (prev.tablePrice || 0)) || 0)
+      : 0;
+    const rawNote = noteInput ? noteInput.value : (prev.paymentNote || '');
+    const formattedNote = sessionMode === 'drinks'
+      ? (String(rawNote || '').trim() ? formatBilingualNote(rawNote) : 'على المشاريب • By Order')
+      : (sessionMode === 'paid' ? formatBilingualNote(rawNote) : '');
+
     const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
     const opObj = currentOperator && ops[currentOperator.id] ? ops[currentOperator.id] : { name: 'Admin', pin: '----' };
     const waiterInfo = getEffectiveWaiterInfoForTable(k, sessionMode);
+    const nowTimeStr = getUAEDateObj().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
 
     const patch = {
-      sessionMode: 'paid',
-      isFree: false,
+      sessionMode,
+      isFree: sessionMode === 'free',
       tablePrice: priceVal,
       price: String(priceVal),
+      paymentNote: formattedNote,
       sectionId: waiterInfo.sectionId || prev.sectionId || '',
       waiterId: waiterInfo.waiterId || '',
       updatedBy: `${opObj.name} (${opObj.pin})`,
+      updatedAtStr: nowTimeStr,
       updatedAt: Date.now()
     };
 
     window.PhantomState.tables[k] = { ...prev, ...patch };
     fbPatchItem('tables', k, patch);
+
+    const alertMsg = sendTableStatusAlertToWaiter(k, sessionMode, priceVal, formattedNote, waiterInfo, true);
     saveLocal(true);
+    showDoorToast(alertMsg);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   }
 
@@ -815,7 +976,7 @@
     fbSetItem('requests', reqId, reqObj);
     saveLocal(true);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
-    alert(`🔔 تم إرسال استدعاء الويتر (${waiterInfo.waiterName}) لطاولة #${k}`);
+    showDoorToast(`🔔 تم إرسال استدعاء الويتر (${waiterInfo.waiterName}) لطاولة #${k}`);
   }
 
   function closeTableSession(tId) {
@@ -832,6 +993,7 @@
       isFree: false,
       tablePrice: 0,
       price: '0',
+      paymentNote: '',
       activatedBy: '',
       activatedByPin: '',
       usedDevices: [],
@@ -998,8 +1160,11 @@
       ? allTables.filter(t => normalizeTableId(t).includes(searchQuery))
       : allTables;
 
-    const focusedId = document.activeElement ? document.activeElement.id : '';
-    const focusedVal = focusedId && focusedId.startsWith('doorPrice_') ? document.activeElement.value : null;
+    const focusedEl = document.activeElement;
+    const focusedId = focusedEl ? focusedEl.id : '';
+    const focusedVal = (focusedId && (focusedId.startsWith('doorPrice_') || focusedId.startsWith('doorNote_')))
+      ? focusedEl.value
+      : null;
 
     const grid = document.getElementById('doorTablesGrid');
     if (grid) {
@@ -1010,43 +1175,67 @@
 
       filteredTables.forEach(tId => {
         const k = normalizeTableId(tId);
-        const tObj = window.PhantomState.tables[k] || { table: k, status: 'idle', tablePrice: 0, sessionMode: 'paid', isFree: false, usedDevices: [] };
+        const tObj = window.PhantomState.tables[k] || { table: k, status: 'idle', tablePrice: 0, paymentNote: '', sessionMode: 'paid', isFree: false, usedDevices: [] };
         const sMode = getTableSessionMode(tObj);
         const modeMeta = getModeDisplayMeta(sMode);
         const usedCount = Array.isArray(tObj.usedDevices) ? tObj.usedDevices.length : 0;
         const maxUses = Number(tObj.maxUses) || MAX_DEVICES_PER_CODE;
         const isActive = tObj.status === 'active';
         const waiterInfo = getEffectiveWaiterInfoForTable(k, sMode);
-        const currentPriceVal = (focusedId === 'doorPrice_' + k && focusedVal !== null) ? focusedVal : (Number(tObj.tablePrice) || 0);
+
+        const currentPriceVal = (focusedId === 'doorPrice_' + k && focusedVal !== null)
+          ? focusedVal
+          : (Number(tObj.tablePrice) || 0);
+
+        const currentNoteVal = (focusedId === 'doorNote_' + k && focusedVal !== null)
+          ? focusedVal
+          : String(tObj.paymentNote || '');
 
         const openerHtml = isActive && (tObj.activatedBy || tObj.activatedByPin)
-          ? `<div class="opener-banner">✅ فُتحت بواسطة: <strong>${tObj.activatedBy || '---'}</strong> • كود: <strong>${tObj.activatedByPin || '----'}</strong> ${tObj.activatedAtStr ? `(${tObj.activatedAtStr})` : ''} ${sMode === 'paid' ? `• السعر: <strong>${Number(tObj.tablePrice) || 0} AED</strong>` : ''}</div>`
+          ? `<div class="opener-banner">
+               ✅ <strong>مفعّلة ومحفوظة</strong> بواسطة: <strong>${escapeAttr(tObj.activatedBy || '---')}</strong>
+               ${tObj.activatedAtStr ? `(${escapeAttr(tObj.activatedAtStr)})` : ''}
+               ${sMode === 'paid' && Number(tObj.tablePrice) > 0 ? `<br>💰 السعر: <strong>${Number(tObj.tablePrice)} AED</strong>` : ''}
+               ${tObj.paymentNote ? `<br>📝 البيان: <strong>${escapeAttr(tObj.paymentNote)}</strong>` : ''}
+             </div>`
           : '';
 
-        const priceBoxHtml = sMode === 'paid'
+        const paymentDetailsHtml = sMode === 'paid'
           ? `
-            <div style="display:grid; grid-template-columns: 1fr auto; gap:6px; align-items:end;">
+            <div style="background:#141418; border:1px solid #2a2a35; border-radius:10px; padding:8px; display:flex; flex-direction:column; gap:6px;">
               <div>
                 <label style="font-size:11px; color:#a1a1aa;">السعر (AED)</label>
-                <input id="doorPrice_${k}" type="number" min="0" value="${currentPriceVal}" placeholder="0" onchange="updateTablePriceOnly('${k}')" onkeydown="if(event.key==='Enter') updateTablePriceOnly('${k}')">
+                <input id="doorPrice_${k}" type="number" min="0" value="${escapeAttr(currentPriceVal)}" placeholder="0" onkeydown="if(event.key==='Enter') updateTablePriceOnly('${k}')">
               </div>
-              <button class="btn btn-dark btn-sm" onclick="updateTablePriceOnly('${k}')">تحديث</button>
+              <div>
+                <label style="font-size:11px; color:#fde047;">تفاصيل الدفع / ملاحظة (كتابة أو أرقام)</label>
+                <input id="doorNote_${k}" type="text" value="${escapeAttr(currentNoteVal)}" placeholder="مثال: دافع 500 والباقي كاش جوا أو 200 تيكتات" onkeydown="if(event.key==='Enter') updateTablePriceOnly('${k}')">
+              </div>
             </div>`
-          : '';
+          : (sMode === 'drinks'
+            ? `
+              <div style="background:#1a1224; border:1px solid #6b21a8; border-radius:10px; padding:8px;">
+                <label style="font-size:11px; color:#e9d5ff;">ملاحظة ع مشاريب • By Order (اختياري)</label>
+                <input id="doorNote_${k}" type="text" value="${escapeAttr(currentNoteVal)}" placeholder="على المشاريب • By Order" onkeydown="if(event.key==='Enter') updateTablePriceOnly('${k}')">
+              </div>`
+            : '');
+
+        const actionBtnClass = isActive ? 'btn-update' : 'btn-success';
+        const actionBtnLabel = isActive ? '🔄 تحديث / تعديل' : '✅ فتح الطاولة والحفظ';
 
         grid.innerHTML += `
           <div class="tbl-card ${isActive ? modeMeta.cardClass : ''}">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
               <div>
                 <strong class="gold" style="font-size:16px;">طاولة #${k}</strong>
-                <span style="font-size:12px; color:${modeMeta.waiterColor}; font-weight:800; margin-right:6px;">الويتر: ${waiterInfo.waiterName}</span>
+                <span style="font-size:12px; color:${modeMeta.waiterColor}; font-weight:800; margin-right:6px;">الويتر: ${escapeAttr(waiterInfo.waiterName)}</span>
               </div>
-              <div style="display:flex; gap:4px; align-items:center;">
+              <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
                 <span class="badge" style="background:${modeMeta.badgeBg}; color:${modeMeta.badgeColor};">
                   ${modeMeta.label}
                 </span>
-                <span class="badge" style="background:${isActive ? '#14532d' : '#27272f'}; color:#fff;">
-                  ${isActive ? 'مفتوحة' : 'جاهزة/مغلقة'}
+                <span class="badge" style="background:${isActive ? '#14532d' : '#27272f'}; color:${isActive ? '#86efac' : '#e4e4e7'};">
+                  ${isActive ? '✔ مفعّلة' : 'جاهزة/مغلقة'}
                 </span>
               </div>
             </div>
@@ -1057,7 +1246,7 @@
 
             <div style="display:flex; justify-content:space-between; font-size:12px; color:#a1a1aa;">
               <span>الأجهزة الداخلة: <strong style="color:${usedCount >= maxUses ? '#f87171' : '#4ade80'};">${usedCount} / ${maxUses}</strong></span>
-              <span>${waiterInfo.sectionName || ''}</span>
+              <span>${escapeAttr(waiterInfo.sectionName || '')}</span>
             </div>
 
             <div class="mode-segmented">
@@ -1066,11 +1255,11 @@
               <button type="button" class="mode-seg-btn ${sMode === 'drinks' ? 'active-drinks' : ''}" onclick="selectDoorTableMode('${k}', 'drinks')">ع مشاريب</button>
             </div>
 
-            ${priceBoxHtml}
+            ${paymentDetailsHtml}
 
-            <div style="display:flex; gap:6px;">
-              <button class="btn btn-success btn-sm" style="flex:1;" onclick="activateAndSaveTable('${k}')">
-                ${isActive ? 'حفظ وتفعيل' : 'تفعيل الطاولة'}
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn ${actionBtnClass} btn-sm" style="flex:1;" onclick="activateAndSaveTable('${k}')">
+                ${actionBtnLabel}
               </button>
               <button class="btn btn-danger btn-sm" onclick="callWaiterForTableFromDoor('${k}')">🔔 استدعاء الويتر</button>
               ${isActive ? `<button class="btn btn-dark btn-sm" onclick="closeTableSession('${k}')">إغلاق</button>` : ''}
