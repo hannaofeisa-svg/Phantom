@@ -269,7 +269,6 @@
     return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(String(str || ''));
   }
 
-  // ترجمة تلقائية مبسطة للعبارات العربية الشائعة في ملاحظات الباب، مع إبقاء الإنجليزية كما هي
   function translateArabicNoteToEnglish(arText) {
     let s = String(arText || '').trim();
     if (!s) return '';
@@ -780,7 +779,14 @@
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   }
 
-  // إرسال تنبيه إلى صفحة الويتر عند التفعيل الأول أو التحديث
+  function buildNormalizedNoteForMode(sessionMode, rawNote) {
+    const clean = String(rawNote || '').trim();
+    if (sessionMode === 'drinks') {
+      return clean ? formatBilingualNote(clean) : 'على المشاريب • By Order';
+    }
+    return formatBilingualNote(clean);
+  }
+
   function sendTableStatusAlertToWaiter(tableId, mode, priceVal, formattedNote, waiterInfo, isUpdate) {
     const k = normalizeTableId(tableId);
     const wId = waiterInfo && waiterInfo.waiterId ? waiterInfo.waiterId : '';
@@ -825,9 +831,11 @@
     const priceVal = mode === 'paid' ? Math.max(0, Number(prev.tablePrice) || 0) : 0;
     const waiterInfo = getEffectiveWaiterInfoForTable(k, mode);
 
-    const autoDrinksNote = mode === 'drinks'
-      ? (prev.paymentNote && prev.paymentNote.trim() ? formatBilingualNote(prev.paymentNote) : 'على المشاريب • By Order')
-      : (mode === 'free' ? '' : (prev.paymentNote || ''));
+    const noteInput = document.getElementById('doorNote_' + k);
+    const rawNote = noteInput ? noteInput.value : (prev.paymentNote || '');
+    const nextNote = mode === 'drinks'
+      ? buildNormalizedNoteForMode('drinks', rawNote)
+      : formatBilingualNote(rawNote);
 
     const patch = {
       table: k,
@@ -835,7 +843,7 @@
       isFree: mode === 'free',
       tablePrice: priceVal,
       price: String(priceVal),
-      paymentNote: autoDrinksNote,
+      paymentNote: nextNote,
       sectionId: waiterInfo.sectionId || prev.sectionId || '',
       waiterId: waiterInfo.waiterId || '',
       updatedBy: `${opObj.name} (${opObj.pin})`,
@@ -862,9 +870,7 @@
       : 0;
 
     const rawNote = noteInput ? noteInput.value : (prev.paymentNote || '');
-    const formattedNote = sessionMode === 'drinks'
-      ? (String(rawNote || '').trim() ? formatBilingualNote(rawNote) : 'على المشاريب • By Order')
-      : (sessionMode === 'paid' ? formatBilingualNote(rawNote) : '');
+    const formattedNote = buildNormalizedNoteForMode(sessionMode, rawNote);
 
     const nightKey = getCurrentNightKey();
     const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
@@ -917,9 +923,7 @@
       ? Math.max(0, Number(priceInput ? priceInput.value : (prev.tablePrice || 0)) || 0)
       : 0;
     const rawNote = noteInput ? noteInput.value : (prev.paymentNote || '');
-    const formattedNote = sessionMode === 'drinks'
-      ? (String(rawNote || '').trim() ? formatBilingualNote(rawNote) : 'على المشاريب • By Order')
-      : (sessionMode === 'paid' ? formatBilingualNote(rawNote) : '');
+    const formattedNote = buildNormalizedNoteForMode(sessionMode, rawNote);
 
     const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
     const opObj = currentOperator && ops[currentOperator.id] ? ops[currentOperator.id] : { name: 'Admin', pin: '----' };
@@ -1200,25 +1204,32 @@
              </div>`
           : '';
 
-        const paymentDetailsHtml = sMode === 'paid'
-          ? `
+        let paymentDetailsHtml = '';
+        if (sMode === 'paid') {
+          paymentDetailsHtml = `
             <div style="background:#141418; border:1px solid #2a2a35; border-radius:10px; padding:8px; display:flex; flex-direction:column; gap:6px;">
               <div>
                 <label style="font-size:11px; color:#a1a1aa;">السعر (AED)</label>
                 <input id="doorPrice_${k}" type="number" min="0" value="${escapeAttr(currentPriceVal)}" placeholder="0" onkeydown="if(event.key==='Enter') updateTablePriceOnly('${k}')">
               </div>
               <div>
-                <label style="font-size:11px; color:#fde047;">تفاصيل الدفع / ملاحظة (كتابة أو أرقام)</label>
-                <input id="doorNote_${k}" type="text" value="${escapeAttr(currentNoteVal)}" placeholder="مثال: دافع 500 والباقي كاش جوا أو 200 تيكتات" onkeydown="if(event.key==='Enter') updateTablePriceOnly('${k}')">
+                <label style="font-size:11px; color:#fde047;">تفاصيل الدفع / ملاحظة للويتر</label>
+                <input id="doorNote_${k}" type="text" value="${escapeAttr(currentNoteVal)}" placeholder="مثال: دافع 500 والباقي كاش جوا أو ملاحظة..." onkeydown="if(event.key==='Enter') updateTablePriceOnly('${k}')">
               </div>
-            </div>`
-          : (sMode === 'drinks'
-            ? `
-              <div style="background:#1a1224; border:1px solid #6b21a8; border-radius:10px; padding:8px;">
-                <label style="font-size:11px; color:#e9d5ff;">ملاحظة ع مشاريب • By Order (اختياري)</label>
-                <input id="doorNote_${k}" type="text" value="${escapeAttr(currentNoteVal)}" placeholder="على المشاريب • By Order" onkeydown="if(event.key==='Enter') updateTablePriceOnly('${k}')">
-              </div>`
-            : '');
+            </div>`;
+        } else if (sMode === 'drinks') {
+          paymentDetailsHtml = `
+            <div style="background:#1a1224; border:1px solid #6b21a8; border-radius:10px; padding:8px;">
+              <label style="font-size:11px; color:#e9d5ff;">ملاحظة ع مشاريب • By Order (للوتر)</label>
+              <input id="doorNote_${k}" type="text" value="${escapeAttr(currentNoteVal)}" placeholder="اكتب ملاحظة للويتر أو اتركها على المشاريب..." onkeydown="if(event.key==='Enter') updateTablePriceOnly('${k}')">
+            </div>`;
+        } else {
+          paymentDetailsHtml = `
+            <div style="background:#0a1c26; border:1px solid #0284c7; border-radius:10px; padding:8px;">
+              <label style="font-size:11px; color:#7dd3fc;">ملاحظة فري • FREE Note (للوتر)</label>
+              <input id="doorNote_${k}" type="text" value="${escapeAttr(currentNoteVal)}" placeholder="اكتب ملاحظة للطاولة الفري للويتر..." onkeydown="if(event.key==='Enter') updateTablePriceOnly('${k}')">
+            </div>`;
+        }
 
         const actionBtnClass = isActive ? 'btn-update' : 'btn-success';
         const actionBtnLabel = isActive ? '🔄 تحديث / تعديل' : '✅ فتح الطاولة والحفظ';
@@ -1284,3 +1295,4 @@
 </script>
 </body>
 </html>
+
