@@ -330,7 +330,13 @@
   }
 
   function isFreeSectionItem(sec) {
-    return Boolean(sec && (sec.isFree === true || sec.type === 'free' || String(sec.id || '').startsWith('FS')));
+    if (!sec || typeof sec !== 'object' || sec.active === false) return false;
+    if (sec.isFree === true || sec.isFree === 'true' || sec.isFree === 1) return true;
+    const typeStr = String(sec.type || '').trim().toLowerCase();
+    if (typeStr === 'free' || typeStr === 'free_section') return true;
+    const idStr = String(sec.id || '').trim().toUpperCase();
+    const nameStr = String(sec.name || '').trim().toLowerCase();
+    return idStr.startsWith('FS') || idStr.startsWith('FREE') || nameStr.includes('free') || nameStr.includes('فري');
   }
 
   function getWaiterMode(w) {
@@ -530,7 +536,6 @@
         return Boolean(waiters[wId] && waiters[wId].active !== false);
       };
 
-      // إذا كانت الطاولة مفعّلة كـ FREE، الأولوية لسكشن الفري المسؤول عن هذه الطاولة
       if (mode === 'free') {
         for (const sec of allSecs) {
           if (!isFreeSectionItem(sec)) continue;
@@ -545,7 +550,6 @@
         return '';
       }
 
-      // إذا كانت الطاولة مدفوعة أو مشاريب، الأولوية للسكشن العادي أو الويتر العادي المخصص
       if (tObj.waiterId && !isFreeWaiterId(String(tObj.waiterId)) && isWaiterAvailable(String(tObj.waiterId))) {
         return String(tObj.waiterId);
       }
