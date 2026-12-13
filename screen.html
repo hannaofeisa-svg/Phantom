@@ -21,6 +21,7 @@
     .btn-success { background: #16a34a; color: #fff; }
     .btn-danger { background: #dc2626; color: #fff; }
     .btn-info { background: #0284c7; color: #fff; }
+    .btn-purple { background: #7e22ce; color: #fff; }
     .btn-dark { background: #22222a; color: #e4e4e7; border: 1px solid #32323e; }
     input, select, textarea {
       width: 100%;
@@ -63,41 +64,13 @@
       font-weight: 700;
       color: #f4f4f5;
     }
-    .meta-pill.table-pill {
-      border-color: #d4af37;
-      color: #d4af37;
-      background: #241f10;
-    }
-    .meta-pill.free-pill {
-      border-color: #38bdf8;
-      color: #7dd3fc;
-      background: #0c2230;
-    }
-    .meta-pill.paid-pill {
-      border-color: #a1a1aa;
-      color: #e4e4e7;
-      background: #18181b;
-    }
-    .meta-pill.admin-pill {
-      border-color: #c084fc;
-      color: #e9d5ff;
-      background: #231336;
-    }
-    .meta-pill.door-pill {
-      border-color: #38bdf8;
-      color: #bae6fd;
-      background: #0c2230;
-    }
-    .meta-pill.screen-pill {
-      border-color: #f59e0b;
-      color: #fde68a;
-      background: #291d07;
-    }
-    .meta-pill.waiter-pill {
-      border-color: #4ade80;
-      color: #bbf7d0;
-      background: #0f2417;
-    }
+    .meta-pill.table-pill { border-color: #d4af37; color: #d4af37; background: #241f10; }
+    .meta-pill.free-pill { border-color: #38bdf8; color: #7dd3fc; background: #0c2230; }
+    .meta-pill.paid-pill { border-color: #a1a1aa; color: #e4e4e7; background: #18181b; }
+    .meta-pill.admin-pill { border-color: #c084fc; color: #e9d5ff; background: #231336; }
+    .meta-pill.door-pill { border-color: #38bdf8; color: #bae6fd; background: #0c2230; }
+    .meta-pill.screen-pill { border-color: #f59e0b; color: #fde68a; background: #291d07; }
+    .meta-pill.waiter-pill { border-color: #4ade80; color: #bbf7d0; background: #0f2417; }
     .screenshot-frame {
       width: 100%;
       max-width: 260px;
@@ -132,6 +105,14 @@
       align-items: center;
       gap: 4px;
     }
+    .unread-chat-badge {
+      background: #ef4444;
+      color: #fff;
+      font-weight: 900;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
 
     .edit-modal-backdrop {
       display: none;
@@ -143,9 +124,7 @@
       justify-content: center;
       padding: 16px;
     }
-    .edit-modal-backdrop.open {
-      display: flex;
-    }
+    .edit-modal-backdrop.open { display: flex; }
     .edit-modal-card {
       background: #141418;
       border: 1px solid #d4af37;
@@ -165,6 +144,60 @@
       -webkit-box-decoration-break: clone;
       box-decoration-break: clone;
     }
+
+    .chat-messages-box {
+      background: #0b0b0f;
+      border: 1px solid #27272f;
+      border-radius: 12px;
+      padding: 12px;
+      max-height: 290px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .chat-msg {
+      max-width: 85%;
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .chat-msg.from-screen {
+      align-self: flex-start;
+      background: #231336;
+      border: 1px solid #9333ea;
+      color: #f3e8ff;
+    }
+    .chat-msg.from-waiter {
+      align-self: flex-end;
+      background: #0f2417;
+      border: 1px solid #16a34a;
+      color: #dcfce7;
+    }
+    .chat-msg-meta {
+      font-size: 10px;
+      opacity: 0.75;
+      margin-top: 3px;
+    }
+    .quick-replies-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .quick-reply-chip {
+      background: #1c1c24;
+      border: 1px solid #383846;
+      color: #fde047;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .quick-reply-chip:hover { border-color: #d4af37; }
   </style>
   <title>Phantom Club | شاشة التحيات</title>
 </head>
@@ -262,6 +295,7 @@
       <div style="color:#a1a1aa; font-size:16px;">بانتظار وصول تحية...</div>
     </div>
     <div id="stageActions" style="display:none; margin-top:16px; justify-content:center; gap:10px; flex-wrap:wrap;">
+      <button id="stageChatBtn" class="btn btn-purple" onclick="openScreenWaiterChat(currentDisplayedId)">💬 محادثة الويتر</button>
       <button id="stageEditBtn" class="btn btn-success" onclick="openGreetingTextEditor(currentDisplayedId)">✏️ تعديل الكتابة</button>
       <button class="btn btn-info" onclick="copyCurrentStageImage()">📋 نسخ الصورة للحافظة</button>
       <a id="stageDownloadBtn" class="btn btn-primary" download="phantom_greeting.png">⬇️ حفظ الصورة (PNG)</a>
@@ -344,6 +378,35 @@
   </div>
 </div>
 
+<!-- مودال المحادثة المباشرة بين صفحة الشاشة والويتر -->
+<div id="screenWaiterChatModal" class="edit-modal-backdrop" onclick="if(event.target===this) closeScreenWaiterChat()">
+  <div class="edit-modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+      <div>
+        <h3 class="gold" style="margin:0; font-size:16px;" id="chatModalTitle">💬 محادثة مع الويتر</h3>
+        <div style="font-size:12px; color:#a1a1aa;" id="chatModalSubtitle"></div>
+      </div>
+      <button type="button" class="btn btn-dark" style="padding:5px 10px;" onclick="closeScreenWaiterChat()">✕</button>
+    </div>
+
+    <input type="hidden" id="activeChatGreetingId">
+
+    <div class="quick-replies-row">
+      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('لحظة بس، عم نجهزها')">⏱️ لحظة بس</button>
+      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('طول بالك شوي، في ضغط على الشاشة')">⏳ طول بالك شوي</button>
+      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('انتظر حالياً في عرض شغال على الشاشة')">🎬 في عرض حالياً، انتظر</button>
+      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('في مشكلة مؤقتة بالسيستم، لحظة وننزّلها')">⚠️ مشكلة بالسيستم، لحظة</button>
+    </div>
+
+    <div id="screenWaiterChatMessages" class="chat-messages-box"></div>
+
+    <div style="display:flex; gap:8px;">
+      <input type="text" id="screenChatInput" placeholder="اكتب رسالة للويتر (مثلاً: شوي، انتظر...)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); sendScreenChatMessage(); }">
+      <button type="button" class="btn btn-primary" onclick="sendScreenChatMessage()">إرسال</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
@@ -403,7 +466,8 @@
     tables: {},
     requests: {},
     greetings: {},
-    screenAlerts: {}
+    screenAlerts: {},
+    screenWaiterChats: {}
   };
 
   try {
@@ -415,6 +479,7 @@
     if (cached.requests) window.PhantomState.requests = cached.requests;
     if (cached.greetings) window.PhantomState.greetings = cached.greetings;
     if (cached.screenAlerts) window.PhantomState.screenAlerts = cached.screenAlerts;
+    if (cached.screenWaiterChats) window.PhantomState.screenWaiterChats = cached.screenWaiterChats;
   } catch(e) {}
 
   function saveLocal(broadcast = true) {
@@ -449,6 +514,7 @@
     window.PhantomState.requests = remote.requests || {};
     window.PhantomState.greetings = remote.greetings || {};
     window.PhantomState.screenAlerts = remote.screenAlerts || {};
+    window.PhantomState.screenWaiterChats = remote.screenWaiterChats || {};
     saveLocal(false);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   });
@@ -490,6 +556,7 @@
 <script>
   let currentDisplayedId = null;
   let seenGreetingIds = null;
+  let seenWaiterChatMsgIds = null;
   let visualAlertIds = new Set();
   const screenshotCache = {};
   let currentScreenBgMode = 'white';
@@ -506,6 +573,193 @@
     return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(String(str || ''));
   }
 
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // --- نظام المحادثة بين صفحة الشاشة والويتر ---
+  function getChatThreadKeyForGreeting(g) {
+    if (!g) return '';
+    return g.id || ('TBL_' + normalizeTableId(g.table));
+  }
+
+  function getUnreadWaiterCountForGreeting(g) {
+    const key = getChatThreadKeyForGreeting(g);
+    if (!key) return 0;
+    const thread = (window.PhantomState.screenWaiterChats || {})[key];
+    if (!thread || !thread.messages) return 0;
+    return Object.values(thread.messages).filter(m => m && m.sender === 'waiter' && m.readByScreen !== true).length;
+  }
+
+  function markWaiterMessagesReadByScreen(threadKey) {
+    if (!threadKey) return;
+    const thread = (window.PhantomState.screenWaiterChats || {})[threadKey];
+    if (!thread || !thread.messages) return;
+    let changed = false;
+    Object.entries(thread.messages).forEach(([msgId, m]) => {
+      if (m && m.sender === 'waiter' && m.readByScreen !== true) {
+        m.readByScreen = true;
+        fbPatchItem(`screenWaiterChats/${threadKey}/messages`, msgId, { readByScreen: true });
+        changed = true;
+      }
+    });
+    if (changed) saveLocal(true);
+  }
+
+  function openScreenWaiterChat(greetingId) {
+    const id = greetingId || currentDisplayedId;
+    const g = id ? (window.PhantomState.greetings || {})[id] : null;
+    if (!g) return;
+
+    const threadKey = getChatThreadKeyForGreeting(g);
+    const meta = resolveGreetingMeta(g);
+    document.getElementById('activeChatGreetingId').value = id;
+    document.getElementById('chatModalTitle').innerText = `💬 محادثة مع الويتر • ${meta.tableLabel}`;
+    document.getElementById('chatModalSubtitle').innerText = `${meta.senderText} — التحية: "${String(g.text || '').replace(/\s+/g, ' ').slice(0, 45)}"`;
+
+    markWaiterMessagesReadByScreen(threadKey);
+    renderScreenWaiterChatMessages(threadKey);
+    document.getElementById('screenWaiterChatModal').classList.add('open');
+    setTimeout(() => document.getElementById('screenChatInput')?.focus(), 50);
+  }
+
+  function closeScreenWaiterChat() {
+    document.getElementById('screenWaiterChatModal')?.classList.remove('open');
+    document.getElementById('activeChatGreetingId').value = '';
+  }
+
+  function renderScreenWaiterChatMessages(threadKey) {
+    const box = document.getElementById('screenWaiterChatMessages');
+    if (!box || !threadKey) return;
+    const thread = (window.PhantomState.screenWaiterChats || {})[threadKey];
+    const msgs = thread && thread.messages
+      ? Object.values(thread.messages).filter(Boolean).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+      : [];
+
+    if (!msgs.length) {
+      box.innerHTML = '<div style="text-align:center; color:#71717a; font-size:12px; padding:16px;">لا توجد رسائل بعد. يمكنك إرسال «لحظة بس» أو «طول بالك شوي» للويتر.</div>';
+      return;
+    }
+
+    box.innerHTML = msgs.map(m => {
+      const isScr = m.sender === 'screen';
+      return `
+        <div class="chat-msg ${isScr ? 'from-screen' : 'from-waiter'}">
+          <div>${escapeHtml(m.text)}</div>
+          <div class="chat-msg-meta">${isScr ? '📺 الشاشة' : escapeHtml(m.senderName || '🍽️ الويتر')} • ${escapeHtml(m.timeStr || '')}</div>
+        </div>
+      `;
+    }).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function sendScreenChatMessage(customText = null) {
+    const id = document.getElementById('activeChatGreetingId')?.value || currentDisplayedId;
+    const g = id ? (window.PhantomState.greetings || {})[id] : null;
+    if (!g) return;
+
+    const inputEl = document.getElementById('screenChatInput');
+    const text = String(customText != null ? customText : (inputEl ? inputEl.value : '')).trim();
+    if (!text) return;
+
+    const threadKey = getChatThreadKeyForGreeting(g);
+    const msgId = 'MSG_SCR_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+    const msgObj = {
+      id: msgId,
+      greetingId: g.id || '',
+      table: normalizeTableId(g.table) || 'SCREEN',
+      waiterId: String(g.waiterId || '').trim(),
+      sender: 'screen',
+      senderName: 'صفحة الشاشة • Screen',
+      text,
+      readByWaiter: false,
+      readByScreen: true,
+      createdAt: Date.now(),
+      timeStr: getUAETimeString()
+    };
+
+    if (!window.PhantomState.screenWaiterChats) window.PhantomState.screenWaiterChats = {};
+    if (!window.PhantomState.screenWaiterChats[threadKey]) {
+      window.PhantomState.screenWaiterChats[threadKey] = {
+        key: threadKey,
+        greetingId: g.id || '',
+        table: normalizeTableId(g.table) || 'SCREEN',
+        waiterId: String(g.waiterId || '').trim(),
+        messages: {}
+      };
+    }
+    window.PhantomState.screenWaiterChats[threadKey].table = normalizeTableId(g.table) || 'SCREEN';
+    window.PhantomState.screenWaiterChats[threadKey].waiterId = String(g.waiterId || '').trim();
+    window.PhantomState.screenWaiterChats[threadKey].updatedAt = Date.now();
+    window.PhantomState.screenWaiterChats[threadKey].messages = window.PhantomState.screenWaiterChats[threadKey].messages || {};
+    window.PhantomState.screenWaiterChats[threadKey].messages[msgId] = msgObj;
+
+    fbPatchItem('screenWaiterChats', threadKey, {
+      key: threadKey,
+      greetingId: g.id || '',
+      table: normalizeTableId(g.table) || 'SCREEN',
+      waiterId: String(g.waiterId || '').trim(),
+      updatedAt: Date.now()
+    });
+    fbSetItem(`screenWaiterChats/${threadKey}/messages`, msgId, msgObj);
+
+    if (customText == null && inputEl) inputEl.value = '';
+    saveLocal(true);
+    renderScreenWaiterChatMessages(threadKey);
+    if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
+  }
+
+  function sendQuickScreenChat(phrase) {
+    sendScreenChatMessage(phrase);
+  }
+
+  function checkNewWaiterReplies() {
+    const allReplyMsgs = [];
+    Object.values(window.PhantomState.screenWaiterChats || {}).forEach(thread => {
+      if (!thread || !thread.messages) return;
+      Object.values(thread.messages).forEach(m => {
+        if (m && m.id && m.sender === 'waiter') {
+          allReplyMsgs.push({ ...m, _threadKey: thread.key });
+        }
+      });
+    });
+
+    const currentIds = new Set(allReplyMsgs.map(m => m.id));
+    if (seenWaiterChatMsgIds === null) {
+      seenWaiterChatMsgIds = currentIds;
+      return;
+    }
+
+    const newReplies = allReplyMsgs.filter(m => !seenWaiterChatMsgIds.has(m.id));
+    seenWaiterChatMsgIds = currentIds;
+
+    if (newReplies.length > 0) {
+      playPcNotificationChime();
+      const activeModalId = document.getElementById('activeChatGreetingId')?.value;
+      const activeG = activeModalId ? (window.PhantomState.greetings || {})[activeModalId] : null;
+      const activeKey = activeG ? getChatThreadKeyForGreeting(activeG) : '';
+      const modalOpen = document.getElementById('screenWaiterChatModal')?.classList.contains('open');
+
+      newReplies.forEach(rep => {
+        if (modalOpen && activeKey && rep._threadKey === activeKey) {
+          markWaiterMessagesReadByScreen(activeKey);
+          renderScreenWaiterChatMessages(activeKey);
+        }
+        sendDesktopAlertForGreeting({
+          id: rep.id,
+          table: rep.table,
+          text: `رد من الويتر: ${rep.text}`,
+          senderLabel: rep.senderName || 'الويتر'
+        });
+      });
+    }
+  }
+
+  // --- إعدادات التنسيق وتعديل الكتابة ---
   function setScreenGreetingBgMode(mode) {
     currentScreenBgMode = mode;
     const colorSel = document.getElementById('scrGreetingTextColor');
@@ -673,6 +927,7 @@
     closeGreetingTextEditor();
   }
 
+  // --- التنبيهات الصوتية والمرئية ---
   const ORIGINAL_PAGE_TITLE = document.title || 'Phantom Club | شاشة التحيات';
   let titleBlinkTimer = null;
   let pcAlertSoundReady = false;
@@ -785,14 +1040,6 @@
       } catch (e) {}
     }
     updatePcAlertStatusUI();
-  }
-
-  function escapeHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
   }
 
   function triggerNewGreetingAlerts(newGreetings) {
@@ -948,6 +1195,14 @@
 
     leftGroup.appendChild(senderPill);
     strip.appendChild(leftGroup);
+
+    const unreadCount = getUnreadWaiterCountForGreeting(g);
+    if (unreadCount > 0) {
+      const unreadPill = document.createElement('span');
+      unreadPill.className = 'unread-chat-badge';
+      unreadPill.innerText = `💬 رد جديد (${unreadCount})`;
+      strip.appendChild(unreadPill);
+    }
 
     if (visualAlertIds.has(g.id)) {
       const newTag = document.createElement('span');
@@ -1211,6 +1466,13 @@
   window.onPhantomUpdate = function() {
     updatePcAlertStatusUI();
     populateScreenTablesDatalist();
+    checkNewWaiterReplies();
+
+    const activeModalId = document.getElementById('activeChatGreetingId')?.value;
+    if (activeModalId && document.getElementById('screenWaiterChatModal')?.classList.contains('open')) {
+      const activeG = (window.PhantomState.greetings || {})[activeModalId];
+      if (activeG) renderScreenWaiterChatMessages(getChatThreadKeyForGreeting(activeG));
+    }
 
     const alertsBox = document.getElementById('delayAlertsBox');
     if (alertsBox) {
@@ -1271,6 +1533,7 @@
       const isAr = isArabicMessage(g.text);
       const isDisp = g.status === 'displayed' || currentDisplayedId === g.id;
       const isNewlyAlerted = visualAlertIds.has(g.id);
+      const unreadCount = getUnreadWaiterCountForGreeting(g);
       const dataUrl = buildPhoneScreenshotDataUrl(g);
 
       const card = document.createElement('div');
@@ -1309,16 +1572,24 @@
       showBtn.innerText = isDisp ? (isAr ? '✔ في المعاينة' : '✔ In Preview') : (isAr ? 'تكبير' : 'Preview');
       showBtn.onclick = () => displayOnScreen(g.id);
 
+      const chatBtn = document.createElement('button');
+      chatBtn.className = 'btn btn-purple';
+      chatBtn.style.flex = '1';
+      chatBtn.innerText = unreadCount > 0
+        ? (isAr ? `💬 محادثة (${unreadCount})` : `💬 Chat (${unreadCount})`)
+        : (isAr ? '💬 محادثة' : '💬 Chat');
+      chatBtn.onclick = () => openScreenWaiterChat(g.id);
+
       const editBtn = document.createElement('button');
       editBtn.className = 'btn btn-success';
       editBtn.style.flex = '1';
-      editBtn.innerText = isAr ? '✏️ تعديل الكتابة' : '✏️ Edit Text';
+      editBtn.innerText = isAr ? '✏️ تعديل' : '✏️ Edit';
       editBtn.onclick = () => openGreetingTextEditor(g.id);
 
       const copyBtn = document.createElement('button');
       copyBtn.className = 'btn btn-info';
       copyBtn.style.flex = '1';
-      copyBtn.innerText = isAr ? '📋 نسخ الصورة' : '📋 Copy';
+      copyBtn.innerText = isAr ? '📋 نسخ' : '📋 Copy';
       copyBtn.onclick = () => copyImageDataUrlToClipboard(dataUrl);
 
       const dlLink = document.createElement('a');
@@ -1329,6 +1600,7 @@
       dlLink.innerText = '⬇️ PNG';
 
       actions.appendChild(showBtn);
+      actions.appendChild(chatBtn);
       actions.appendChild(editBtn);
       actions.appendChild(copyBtn);
       actions.appendChild(dlLink);
@@ -1342,3 +1614,4 @@
 </script>
 </body>
 </html>
+
