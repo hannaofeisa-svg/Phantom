@@ -27,20 +27,17 @@
     input, select, textarea { width: 100%; background: #0d0d11; border: 1px solid #2e2e38; color: #fff; padding: 9px 11px; border-radius: 11px; font-size: 14px; outline: none; }
     input:focus, select:focus, textarea:focus { border-color: #d4af37; }
 
-    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-    .filter-btn { background: #181820; border: 1px solid #2e2e3a; color: #a1a1aa; border-radius: 11px; padding: 7px 13px; font-size: 12px; font-weight: 800; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 6px; }
-    .filter-btn:hover { color: #fff; border-color: #444455; }
-    .filter-btn.active-all { background: #241f10; border-color: #d4af37; color: #fde047; }
-    .filter-btn.active-open { background: #102619; border-color: #22c55e; color: #86efac; }
-    .filter-btn.active-unopened { background: #1c192b; border-color: #38bdf8; color: #7dd3fc; }
-
-    .snap-studio-box { background: #0d0d11; border: 1px solid #2a2a35; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    /* قسم التحية المصغّر بخط أكبر وأوضح */
+    .greeting-compact-card { padding: 12px 14px; margin-bottom: 14px; border-color: #c084fc; }
+    .greeting-top-grid { display: grid; grid-template-columns: 150px 1fr auto; gap: 8px; align-items: center; }
+    .greeting-text-input { font-size: 16px !important; font-weight: 700; line-height: 1.45; padding: 8px 12px !important; min-height: 46px; }
+    .snap-studio-box { background: #0d0d11; border: 1px solid #2a2a35; border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
     .snap-preview-stage {
-      min-height: 96px;
+      min-height: 74px;
       background: radial-gradient(circle at top, #1d1d24, #000000);
       border: 1px dashed #3f3f4e;
-      border-radius: 12px;
-      padding: 14px 12px;
+      border-radius: 10px;
+      padding: 8px 10px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -49,20 +46,50 @@
     }
     .snap-styled-text {
       display: inline;
+      font-size: 20px;
       white-space: pre-wrap;
       word-break: break-word;
-      padding: 4px 10px;
+      padding: 3px 9px;
       border-radius: 8px;
       -webkit-box-decoration-break: clone;
       box-decoration-break: clone;
     }
-    .snap-controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
-    .snap-control-item { background: #141418; border: 1px solid #27272f; border-radius: 10px; padding: 8px 10px; }
-    .snap-control-label { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; margin-bottom: 4px; font-weight: 700; }
-    .snap-control-item input[type="range"] { padding: 0; height: 18px; accent-color: #d4af37; cursor: pointer; }
-    .snap-bg-pills { display: flex; gap: 6px; flex-wrap: wrap; }
-    .snap-pill { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid #32323e; background: #18181f; color: #e4e4e7; cursor: pointer; }
+    .snap-controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 6px; }
+    .snap-control-item { background: #141418; border: 1px solid #27272f; border-radius: 9px; padding: 6px 8px; }
+    .snap-control-label { display: flex; justify-content: space-between; font-size: 10px; color: #cbd5e1; margin-bottom: 3px; font-weight: 700; }
+    .snap-control-item input[type="range"] { padding: 0; height: 15px; accent-color: #d4af37; cursor: pointer; }
+    .snap-bg-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+    .snap-pill { padding: 4px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; border: 1px solid #32323e; background: #18181f; color: #e4e4e7; cursor: pointer; }
     .snap-pill.active { background: #d4af37; color: #09090b; border-color: #d4af37; }
+
+    /* شريط البحث الأكبر والأوضح برقم الطاولة أو اسم الويتر */
+    .search-box-wide {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex: 1;
+      min-width: 280px;
+      max-width: 480px;
+      background: #0d0d11;
+      border: 1.5px solid #d4af37;
+      border-radius: 13px;
+      padding: 4px 6px 4px 10px;
+    }
+    .search-input-lg {
+      border: none !important;
+      background: transparent !important;
+      font-size: 15px !important;
+      font-weight: 700;
+      padding: 8px 6px !important;
+      color: #fff !important;
+    }
+
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .filter-btn { background: #181820; border: 1px solid #2e2e3a; color: #a1a1aa; border-radius: 11px; padding: 7px 13px; font-size: 12px; font-weight: 800; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 6px; }
+    .filter-btn:hover { color: #fff; border-color: #444455; }
+    .filter-btn.active-all { background: #241f10; border-color: #d4af37; color: #fde047; }
+    .filter-btn.active-open { background: #102619; border-color: #22c55e; color: #86efac; }
+    .filter-btn.active-unopened { background: #1c192b; border-color: #38bdf8; color: #7dd3fc; }
 
     .badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
     .tables-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(285px, 1fr)); gap: 12px; }
@@ -99,6 +126,10 @@
       display: none;
       text-align: center;
     }
+
+    @media (max-width: 680px) {
+      .greeting-top-grid { grid-template-columns: 1fr; }
+    }
   </style>
   <title>Phantom Club | صفحة الإدارة • Table Control</title>
 </head>
@@ -129,7 +160,7 @@
 
 <!-- الواجهة الرئيسية لصفحة الإدارة -->
 <div id="doorMainApp" style="display:none; max-width:1280px; margin:0 auto; padding:16px;">
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #27272f; padding-bottom:12px; margin-bottom:16px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #27272f; padding-bottom:12px; margin-bottom:14px;">
     <div>
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
         <h2 class="gold" style="margin:0;">PHANTOM CLUB — صفحة الإدارة (مدفوعة / فري / ع مشاريب)</h2>
@@ -148,71 +179,68 @@
   </div>
 
   <!-- طلبات الإذن للجهاز السادس -->
-  <div id="sixthDeviceRequestsCard" class="card" style="display:none; margin-bottom:16px; border-color:#f59e0b; background:#1e1608;">
+  <div id="sixthDeviceRequestsCard" class="card" style="display:none; margin-bottom:14px; border-color:#f59e0b; background:#1e1608;">
     <div style="font-size:15px; font-weight:900; color:#fbbf24; margin-bottom:10px;">
       ⚠️ طلبات إذن دخول إضافي (تجاوز الحد 5 أجهزة لنفس الكود)
     </div>
     <div id="sixthDeviceRequestsList" style="display:flex; flex-direction:column; gap:8px;"></div>
   </div>
 
-  <!-- إرسال تحية مباشرة إلى صفحة الشاشة بتنسيق شبيه بسناب شات -->
-  <div class="card" style="margin-bottom:16px; border-color:#c084fc;">
-    <div style="font-size:14px; font-weight:800; color:#d8b4fe; margin-bottom:10px;">✨ إرسال تحية مباشرة إلى صفحة الشاشة (screen.html)</div>
-    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:10px; align-items:end;">
-      <div>
-        <label style="font-size:12px; color:#a1a1aa;">رقم / رمز الطاولة</label>
-        <input type="text" id="doorGreetingTable" list="doorTablesList" placeholder="مثال: 12 أو VIP1">
-        <datalist id="doorTablesList"></datalist>
-      </div>
-      <div style="grid-column: span 2;">
-        <label style="font-size:12px; color:#a1a1aa;">نص التحية (يدعم تعدد الأسطر)</label>
-        <textarea id="doorGreetingText" rows="2" placeholder="اكتب التحية هنا... يمكنك النزول لسطر جديد والكتابة تحته" oninput="renderDoorGreetingPreview()"></textarea>
-      </div>
-      <button class="btn btn-primary" onclick="sendDoorGreeting()">✨ إرسال للشاشة</button>
+  <!-- إرسال تحية مباشرة إلى صفحة الشاشة (مصغّر وبخط أكبر) -->
+  <div class="card greeting-compact-card">
+    <div style="font-size:13px; font-weight:800; color:#d8b4fe; margin-bottom:8px;">✨ تحية للشاشة (screen.html)</div>
+
+    <div class="greeting-top-grid">
+      <input type="text" id="doorGreetingTable" list="doorTablesList" placeholder="رقم الطاولة..." style="font-size:14px; font-weight:700; padding:8px 10px;">
+      <datalist id="doorTablesList"></datalist>
+
+      <textarea id="doorGreetingText" rows="1" class="greeting-text-input" placeholder="اكتب التحية بخط واضح هنا..." oninput="renderDoorGreetingPreview()"></textarea>
+
+      <button class="btn btn-primary" onclick="sendDoorGreeting()">✨ إرسال</button>
     </div>
 
     <div class="snap-studio-box">
       <div class="snap-bg-pills">
-        <button type="button" class="snap-pill active" id="doorBgPillWhite" onclick="setDoorGreetingBgMode('white')">⬜ خلفية نص بيضاء</button>
-        <button type="button" class="snap-pill" id="doorBgPillDark" onclick="setDoorGreetingBgMode('dark')">⬛ خلفية نص داكنة</button>
-        <button type="button" class="snap-pill" id="doorBgPillClear" onclick="setDoorGreetingBgMode('transparent')">🚫 بدون خلفية نص</button>
-        <button type="button" class="snap-pill" onclick="insertDoorGreetingNewLine()">↵ سطر جديد</button>
+        <button type="button" class="snap-pill active" id="doorBgPillWhite" onclick="setDoorGreetingBgMode('white')">⬜ أبيض</button>
+        <button type="button" class="snap-pill" id="doorBgPillDark" onclick="setDoorGreetingBgMode('dark')">⬛ داكن</button>
+        <button type="button" class="snap-pill" id="doorBgPillClear" onclick="setDoorGreetingBgMode('transparent')">🚫 شفاف</button>
+        <button type="button" class="snap-pill" onclick="insertDoorGreetingNewLine()">↵ سطر</button>
       </div>
 
       <div class="snap-controls-grid">
         <div class="snap-control-item">
-          <div class="snap-control-label"><span>شكل الخط</span></div>
-          <select id="doorGreetingFontStyle" style="padding:6px 8px; font-size:12px;" onchange="renderDoorGreetingPreview()">
-            <option value="cairo_bold">كايرو عريض • Cairo Bold</option>
-            <option value="tajawal_clean">تجوال أنيق • Tajawal</option>
-            <option value="amiri_classic">أميري كلاسيكي • Classic</option>
-            <option value="modern_wide">عصري مائل • Modern</option>
+          <div class="snap-control-label"><span>الخط</span></div>
+          <select id="doorGreetingFontStyle" style="padding:4px 6px; font-size:11px;" onchange="renderDoorGreetingPreview()">
+            <option value="cairo_bold">كايرو عريض</option>
+            <option value="tajawal_clean">تجوال أنيق</option>
+            <option value="amiri_classic">أميري كلاسيكي</option>
+            <option value="modern_wide">عصري مائل</option>
           </select>
         </div>
 
         <div class="snap-control-item">
-          <div class="snap-control-label"><span>لون الكتابة</span></div>
-          <select id="doorGreetingTextColor" style="padding:6px 8px; font-size:12px;" onchange="renderDoorGreetingPreview()">
-            <option value="#09090b">أسود • Black</option>
-            <option value="#ffffff">أبيض • White</option>
-            <option value="#d4af37">ذهبي • Gold</option>
-            <option value="#dc2626">أحمر • Red</option>
-            <option value="#0284c7">أزرق • Blue</option>
+          <div class="snap-control-label"><span>اللون</span></div>
+          <select id="doorGreetingTextColor" style="padding:4px 6px; font-size:11px;" onchange="renderDoorGreetingPreview()">
+            <option value="#09090b">أسود</option>
+            <option value="#ffffff">أبيض</option>
+            <option value="#d4af37">ذهبي</option>
+            <option value="#dc2626">أحمر</option>
+            <option value="#0284c7">أزرق</option>
           </select>
         </div>
 
         <div class="snap-control-item">
-          <div class="snap-control-label"><span>بين الحروف</span><span id="doorLetterSpacingVal">0px</span></div>
+          <div class="snap-control-label"><span>حروف</span><span id="doorLetterSpacingVal">0px</span></div>
           <input type="range" id="doorGreetingLetterSpacing" min="0" max="8" step="0.5" value="0" oninput="renderDoorGreetingPreview()">
         </div>
 
         <div class="snap-control-item">
-          <div class="snap-control-label"><span>بين الكلمات</span><span id="doorWordSpacingVal">4px</span></div>
+          <div class="snap-control-label"><span>كلمات</span><span id="doorWordSpacingVal">4px</span></div>
           <input type="range" id="doorGreetingWordSpacing" min="0" max="20" step="1" value="4" oninput="renderDoorGreetingPreview()">
         </div>
 
         <div class="snap-control-item">
-          <div class="snap-control-label"><span>الفراغ بين الأسطر</span><span id="doorLineHeightVal">1.55</span></div>
+          <div class="snap-control-label"><span>أسطر</span><span id="doorLineHeightVal">1.55</span></div>
           <input type="range" id="doorGreetingLineHeight" min="1.15" max="2.4" step="0.05" value="1.55" oninput="renderDoorGreetingPreview()">
         </div>
       </div>
@@ -222,19 +250,20 @@
       </div>
     </div>
 
-    <div id="doorGreetingFeedback" style="font-size:12px; color:#4ade80; margin-top:8px; min-height:18px;"></div>
+    <div id="doorGreetingFeedback" style="font-size:12px; color:#4ade80; margin-top:6px; min-height:16px;"></div>
   </div>
 
-  <!-- شبكة الطاولات مع الفلترة السريعة والبحث الفوري -->
+  <!-- شبكة الطاولات مع البحث الأكبر والفلترة السريعة -->
   <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
       <div>
-        <h3 style="margin:0; color:#d4af37;">🪑 الطاولات وأكواد التفعيل اليومية (مزامنة لحظية بين جميع الأجهزة)</h3>
-        <div style="font-size:12px; color:#a1a1aa;">أي تعديل في السعر أو التفاصيل أو النمط (مدفوعة / فري / ع مشاريب) أو فتح الطاولة يظهر فوراً ويرسل تنبيهاً للويتر.</div>
+        <h3 style="margin:0; color:#d4af37;">🪑 الطاولات وأكواد التفعيل اليومية</h3>
+        <div style="font-size:12px; color:#a1a1aa;">ابحث برقم الطاولة أو اسم الويتر مباشرة مع تصفية الطاولات المفتوحة وغير المفتوحة.</div>
       </div>
 
-      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; min-width:260px;">
-        <input type="text" id="doorTableSearchInput" placeholder="🔍 ابحث برقم أو اسم الطاولة (مثل 12 أو VIP)..." oninput="window.onPhantomUpdate()">
+      <div class="search-box-wide">
+        <span style="font-size:17px;">🔍</span>
+        <input type="text" id="doorTableSearchInput" class="search-input-lg" placeholder="ابحث برقم الطاولة أو اسم الويتر..." oninput="window.onPhantomUpdate()">
         <button class="btn btn-dark btn-sm" onclick="document.getElementById('doorTableSearchInput').value=''; window.onPhantomUpdate();">مسح</button>
       </div>
     </div>
@@ -273,7 +302,7 @@
   const bc = new BroadcastChannel(PHANTOM_ROOM);
   let hasInitialFirebaseSync = false;
   let currentDoorBgMode = 'white';
-  let currentDoorTableFilter = 'all'; // 'all' | 'open' | 'unopened'
+  let currentDoorTableFilter = 'all';
   let toastTimer = null;
 
   function setDoorTableFilter(mode) {
@@ -295,6 +324,16 @@
 
   function hasArabicText(str) {
     return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(String(str || ''));
+  }
+
+  function normalizeSearchText(raw) {
+    return String(raw == null ? '' : raw)
+      .toLowerCase()
+      .replace(/[أإآا]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   function translateArabicNoteToEnglish(arText) {
@@ -1187,17 +1226,32 @@
     if (dl) dl.innerHTML = allTables.map(t => `<option value="${t}">`).join('');
 
     const searchInput = document.getElementById('doorTableSearchInput');
-    const searchQuery = normalizeTableId(searchInput ? searchInput.value : '');
+    const searchQuery = normalizeSearchText(searchInput ? searchInput.value : '');
+
+    const tableMetaMap = {};
+    allTables.forEach(tId => {
+      const k = normalizeTableId(tId);
+      const tObj = window.PhantomState.tables[k] || { table: k, status: 'idle', tablePrice: 0, paymentNote: '', sessionMode: 'paid', isFree: false, usedDevices: [] };
+      const sMode = getTableSessionMode(tObj);
+      const waiterInfo = getEffectiveWaiterInfoForTable(k, sMode);
+      tableMetaMap[k] = { tObj, sMode, waiterInfo };
+    });
+
     const searchMatchedTables = searchQuery
-      ? allTables.filter(t => normalizeTableId(t).includes(searchQuery))
+      ? allTables.filter(tId => {
+          const k = normalizeTableId(tId);
+          const { waiterInfo } = tableMetaMap[k] || {};
+          const hay = normalizeSearchText(`${k} ${waiterInfo ? waiterInfo.waiterName : ''} ${waiterInfo ? waiterInfo.sectionName : ''}`);
+          return hay.includes(searchQuery);
+        })
       : allTables;
 
     let openCount = 0;
     let unopenedCount = 0;
     searchMatchedTables.forEach(tId => {
       const k = normalizeTableId(tId);
-      const tObj = window.PhantomState.tables[k] || {};
-      if (tObj.status === 'active') openCount++;
+      const { tObj } = tableMetaMap[k] || {};
+      if (tObj && tObj.status === 'active') openCount++;
       else unopenedCount++;
     });
 
@@ -1210,8 +1264,8 @@
 
     const filteredTables = searchMatchedTables.filter(tId => {
       const k = normalizeTableId(tId);
-      const tObj = window.PhantomState.tables[k] || {};
-      const isOpen = tObj.status === 'active';
+      const { tObj } = tableMetaMap[k] || {};
+      const isOpen = Boolean(tObj && tObj.status === 'active');
       if (currentDoorTableFilter === 'open') return isOpen;
       if (currentDoorTableFilter === 'unopened') return !isOpen;
       return true;
@@ -1228,20 +1282,18 @@
       grid.innerHTML = '';
       if (filteredTables.length === 0) {
         const emptyMsg = currentDoorTableFilter === 'open'
-          ? 'لا توجد طاولات مفتوحة حالياً'
-          : (currentDoorTableFilter === 'unopened' ? 'لا توجد طاولات غير مفتوحة حالياً' : 'لا توجد طاولة مطابقة للبحث');
+          ? 'لا توجد طاولات مفتوحة مطابقة حالياً'
+          : (currentDoorTableFilter === 'unopened' ? 'لا توجد طاولات غير مفتوحة مطابقة حالياً' : 'لا توجد طاولة أو ويتر مطابق للبحث');
         grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; color:#71717a; padding:20px;">${emptyMsg}</div>`;
       }
 
       filteredTables.forEach(tId => {
         const k = normalizeTableId(tId);
-        const tObj = window.PhantomState.tables[k] || { table: k, status: 'idle', tablePrice: 0, paymentNote: '', sessionMode: 'paid', isFree: false, usedDevices: [] };
-        const sMode = getTableSessionMode(tObj);
+        const { tObj, sMode, waiterInfo } = tableMetaMap[k];
         const modeMeta = getModeDisplayMeta(sMode);
         const usedCount = Array.isArray(tObj.usedDevices) ? tObj.usedDevices.length : 0;
         const maxUses = Number(tObj.maxUses) || MAX_DEVICES_PER_CODE;
         const isActive = tObj.status === 'active';
-        const waiterInfo = getEffectiveWaiterInfoForTable(k, sMode);
 
         const currentPriceVal = (focusedId === 'doorPrice_' + k && focusedVal !== null)
           ? focusedVal
