@@ -27,11 +27,15 @@
     input, select, textarea { width: 100%; background: #0d0d11; border: 1px solid #2e2e38; color: #fff; padding: 9px 11px; border-radius: 11px; font-size: 14px; outline: none; }
     input:focus, select:focus, textarea:focus { border-color: #d4af37; }
 
-    /* قسم التحية المصغّر بخط أكبر وأوضح */
-    .greeting-compact-card { padding: 12px 14px; margin-bottom: 14px; border-color: #c084fc; }
+    /* قسم التحية مع زر تصغير وتكبير */
+    .greeting-compact-card { padding: 12px 14px; margin-bottom: 14px; border-color: #c084fc; transition: 0.2s; }
+    .greeting-compact-card.greeting-expanded { padding: 16px; }
+    .greeting-header-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
     .greeting-top-grid { display: grid; grid-template-columns: 150px 1fr auto; gap: 8px; align-items: center; }
     .greeting-text-input { font-size: 16px !important; font-weight: 700; line-height: 1.45; padding: 8px 12px !important; min-height: 46px; }
-    .snap-studio-box { background: #0d0d11; border: 1px solid #2a2a35; border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+    .greeting-compact-card.greeting-expanded .greeting-text-input { font-size: 19px !important; min-height: 64px; padding: 10px 14px !important; }
+    .snap-studio-box { display: none; background: #0d0d11; border: 1px solid #2a2a35; border-radius: 12px; padding: 8px 10px; flex-direction: column; gap: 7px; margin-top: 8px; }
+    .greeting-compact-card.greeting-expanded .snap-studio-box { display: flex; }
     .snap-preview-stage {
       min-height: 74px;
       background: radial-gradient(circle at top, #1d1d24, #000000);
@@ -44,6 +48,7 @@
       text-align: center;
       overflow-x: auto;
     }
+    .greeting-compact-card.greeting-expanded .snap-preview-stage { min-height: 104px; padding: 12px; }
     .snap-styled-text {
       display: inline;
       font-size: 20px;
@@ -54,6 +59,7 @@
       -webkit-box-decoration-break: clone;
       box-decoration-break: clone;
     }
+    .greeting-compact-card.greeting-expanded .snap-styled-text { font-size: 25px; }
     .snap-controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 6px; }
     .snap-control-item { background: #141418; border: 1px solid #27272f; border-radius: 9px; padding: 6px 8px; }
     .snap-control-label { display: flex; justify-content: space-between; font-size: 10px; color: #cbd5e1; margin-bottom: 3px; font-weight: 700; }
@@ -186,9 +192,12 @@
     <div id="sixthDeviceRequestsList" style="display:flex; flex-direction:column; gap:8px;"></div>
   </div>
 
-  <!-- إرسال تحية مباشرة إلى صفحة الشاشة (مصغّر وبخط أكبر) -->
-  <div class="card greeting-compact-card">
-    <div style="font-size:13px; font-weight:800; color:#d8b4fe; margin-bottom:8px;">✨ تحية للشاشة (screen.html)</div>
+  <!-- إرسال تحية مباشرة إلى صفحة الشاشة مع زر تصغير وتكبير -->
+  <div id="greetingSectionCard" class="card greeting-compact-card">
+    <div class="greeting-header-row">
+      <div style="font-size:13px; font-weight:800; color:#d8b4fe;">✨ تحية للشاشة (screen.html)</div>
+      <button type="button" id="toggleGreetingSizeBtn" class="btn btn-dark btn-sm" onclick="toggleGreetingCardSize()">🔍 تكبير</button>
+    </div>
 
     <div class="greeting-top-grid">
       <input type="text" id="doorGreetingTable" list="doorTablesList" placeholder="رقم الطاولة..." style="font-size:14px; font-weight:700; padding:8px 10px;">
@@ -303,7 +312,22 @@
   let hasInitialFirebaseSync = false;
   let currentDoorBgMode = 'white';
   let currentDoorTableFilter = 'all';
+  let isGreetingExpanded = false;
   let toastTimer = null;
+
+  function applyGreetingSizeUI() {
+    const card = document.getElementById('greetingSectionCard');
+    const btn = document.getElementById('toggleGreetingSizeBtn');
+    const ta = document.getElementById('doorGreetingText');
+    if (card) card.classList.toggle('greeting-expanded', isGreetingExpanded);
+    if (btn) btn.innerText = isGreetingExpanded ? '🔎 تصغير' : '🔍 تكبير';
+    if (ta) ta.rows = isGreetingExpanded ? 3 : 1;
+  }
+
+  function toggleGreetingCardSize() {
+    isGreetingExpanded = !isGreetingExpanded;
+    applyGreetingSizeUI();
+  }
 
   function setDoorTableFilter(mode) {
     currentDoorTableFilter = (mode === 'open' || mode === 'unopened') ? mode : 'all';
@@ -1174,6 +1198,7 @@
 
   window.onPhantomUpdate = function() {
     ensureDailyCodesForAllTables(false);
+    applyGreetingSizeUI();
     renderDoorGreetingPreview();
     const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
 
