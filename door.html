@@ -27,7 +27,7 @@
     input, select, textarea { width: 100%; background: #0d0d11; border: 1px solid #2e2e38; color: #fff; padding: 9px 11px; border-radius: 11px; font-size: 14px; outline: none; }
     input:focus, select:focus, textarea:focus { border-color: #d4af37; }
 
-    /* قسم التحية مع زر تصغير وتكبير */
+    /* قسم التحية مع زر تصغير وتكبير وتعديل التحيات المرسلة */
     .greeting-compact-card { padding: 12px 14px; margin-bottom: 14px; border-color: #c084fc; transition: 0.2s; }
     .greeting-compact-card.greeting-expanded { padding: 16px; }
     .greeting-header-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -68,7 +68,12 @@
     .snap-pill { padding: 4px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; border: 1px solid #32323e; background: #18181f; color: #e4e4e7; cursor: pointer; }
     .snap-pill.active { background: #d4af37; color: #09090b; border-color: #d4af37; }
 
-    /* شريط البحث الأكبر والأوضح برقم الطاولة أو اسم الويتر */
+    .sent-greetings-box { margin-top: 8px; border-top: 1px solid #262632; padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .sent-greeting-item { background: #0d0d11; border: 1px solid #27272f; border-radius: 10px; padding: 7px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sent-greeting-meta { font-size: 11px; color: #a1a1aa; }
+    .sent-greeting-text { font-size: 13px; font-weight: 700; color: #f4f4f5; white-space: pre-wrap; }
+
+    /* شريط البحث الأكبر والأوضح برقم الطاولة أو اسم الويتر فقط */
     .search-box-wide {
       display: flex;
       gap: 8px;
@@ -192,7 +197,7 @@
     <div id="sixthDeviceRequestsList" style="display:flex; flex-direction:column; gap:8px;"></div>
   </div>
 
-  <!-- إرسال تحية مباشرة إلى صفحة الشاشة مع زر تصغير وتكبير -->
+  <!-- إرسال وتعديل التحية مباشرة إلى صفحة الشاشة -->
   <div id="greetingSectionCard" class="card greeting-compact-card">
     <div class="greeting-header-row">
       <div style="font-size:13px; font-weight:800; color:#d8b4fe;">✨ تحية للشاشة (screen.html)</div>
@@ -205,7 +210,10 @@
 
       <textarea id="doorGreetingText" rows="1" class="greeting-text-input" placeholder="اكتب التحية بخط واضح هنا..." oninput="renderDoorGreetingPreview()"></textarea>
 
-      <button class="btn btn-primary" onclick="sendDoorGreeting()">✨ إرسال</button>
+      <div style="display:flex; gap:6px;">
+        <button type="button" id="doorGreetingSubmitBtn" class="btn btn-primary" onclick="sendDoorGreeting()">✨ إرسال</button>
+        <button type="button" id="doorGreetingCancelEditBtn" class="btn btn-dark btn-sm" style="display:none;" onclick="cancelGreetingEdit()">إلغاء</button>
+      </div>
     </div>
 
     <div class="snap-studio-box">
@@ -260,9 +268,11 @@
     </div>
 
     <div id="doorGreetingFeedback" style="font-size:12px; color:#4ade80; margin-top:6px; min-height:16px;"></div>
+
+    <div id="doorSentGreetingsList" class="sent-greetings-box"></div>
   </div>
 
-  <!-- شبكة الطاولات مع البحث الأكبر والفلترة السريعة -->
+  <!-- شبكة الطاولات مع البحث برقم الطاولة أو اسم الويتر فقط -->
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
       <div>
@@ -313,7 +323,22 @@
   let currentDoorBgMode = 'white';
   let currentDoorTableFilter = 'all';
   let isGreetingExpanded = false;
+  let editingGreetingId = null;
   let toastTimer = null;
+
+  function handlePriceFocus(inputEl) {
+    if (!inputEl) return;
+    if (String(inputEl.value).trim() === '0') {
+      inputEl.value = '';
+    }
+  }
+
+  function handlePriceBlur(inputEl) {
+    if (!inputEl) return;
+    if (String(inputEl.value).trim() === '') {
+      inputEl.value = '0';
+    }
+  }
 
   function applyGreetingSizeUI() {
     const card = document.getElementById('greetingSectionCard');
@@ -467,6 +492,58 @@
       wordSpacing,
       lineHeight
     };
+  }
+
+  function applyGreetingStyleToControls(styleObj) {
+    if (!styleObj || typeof styleObj !== 'object') return;
+    if (styleObj.textBg) setDoorGreetingBgMode(styleObj.textBg);
+    const fontEl = document.getElementById('doorGreetingFontStyle');
+    const colorEl = document.getElementById('doorGreetingTextColor');
+    const lsEl = document.getElementById('doorGreetingLetterSpacing');
+    const wsEl = document.getElementById('doorGreetingWordSpacing');
+    const lhEl = document.getElementById('doorGreetingLineHeight');
+    if (fontEl && styleObj.fontStyle) fontEl.value = styleObj.fontStyle;
+    if (colorEl && styleObj.textColor) colorEl.value = styleObj.textColor;
+    if (lsEl && styleObj.letterSpacing != null) lsEl.value = styleObj.letterSpacing;
+    if (wsEl && styleObj.wordSpacing != null) wsEl.value = styleObj.wordSpacing;
+    if (lhEl && styleObj.lineHeight != null) lhEl.value = styleObj.lineHeight;
+  }
+
+  function syncGreetingEditButtonState() {
+    const submitBtn = document.getElementById('doorGreetingSubmitBtn');
+    const cancelBtn = document.getElementById('doorGreetingCancelEditBtn');
+    if (editingGreetingId) {
+      if (submitBtn) submitBtn.innerText = '💾 حفظ التعديل';
+      if (cancelBtn) cancelBtn.style.display = 'inline-flex';
+    } else {
+      if (submitBtn) submitBtn.innerText = '✨ إرسال';
+      if (cancelBtn) cancelBtn.style.display = 'none';
+    }
+  }
+
+  function startEditGreeting(grId) {
+    const gr = (window.PhantomState.greetings || {})[grId];
+    if (!gr) return;
+    editingGreetingId = grId;
+    const tableEl = document.getElementById('doorGreetingTable');
+    const textEl = document.getElementById('doorGreetingText');
+    if (tableEl) tableEl.value = gr.table || '';
+    if (textEl) textEl.value = gr.text || '';
+    applyGreetingStyleToControls(gr.style);
+    syncGreetingEditButtonState();
+    renderDoorGreetingPreview();
+    textEl?.focus();
+    showDoorToast(`✏️ تعديل تحية الطاولة (${gr.table || 'ADMIN'})`);
+  }
+
+  function cancelGreetingEdit() {
+    editingGreetingId = null;
+    const tableEl = document.getElementById('doorGreetingTable');
+    const textEl = document.getElementById('doorGreetingText');
+    if (tableEl) tableEl.value = '';
+    if (textEl) textEl.value = '';
+    syncGreetingEditButtonState();
+    renderDoorGreetingPreview();
   }
 
   function renderDoorGreetingPreview() {
@@ -1146,14 +1223,76 @@
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   }
 
+  function notifyScreenGreetingEdited(greetingObj) {
+    const alertId = 'GR_ALERT_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+    const alertObj = {
+      id: alertId,
+      table: greetingObj.table || 'ADMIN',
+      targetGreetingId: greetingObj.id,
+      text: `✏️ تم تعديل التحية (${greetingObj.table || 'ADMIN'}): ${greetingObj.text}`,
+      alertBanner: `✏️ تنبيه: تم تعديل التحية (${greetingObj.table || 'ADMIN'})`,
+      style: greetingObj.style || getDoorGreetingStyleConfig(),
+      waiterId: 'DOOR',
+      senderRole: 'door',
+      type: 'greeting_updated',
+      isUpdateNotice: true,
+      senderLabel: greetingObj.senderLabel || 'مرسلة من: صفحة الإدارة',
+      status: 'approved',
+      createdAt: Date.now(),
+      timeStr: getUAEDateObj().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })
+    };
+    if (!window.PhantomState.greetings) window.PhantomState.greetings = {};
+    window.PhantomState.greetings[alertId] = alertObj;
+    fbSetItem('greetings', alertId, alertObj);
+  }
+
   function sendDoorGreeting() {
     const rawTable = normalizeTableId(document.getElementById('doorGreetingTable').value) || 'ADMIN';
     const text = (document.getElementById('doorGreetingText').value || '').replace(/\r\n/g, '\n').trim();
     if (!text) return alert('اكتب نص التحية أولاً');
     const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
     const opObj = currentOperator && ops[currentOperator.id] ? ops[currentOperator.id] : { name: 'صفحة الإدارة', pin: '' };
+    const nowTimeStr = getUAEDateObj().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+
+    if (!window.PhantomState.greetings) window.PhantomState.greetings = {};
+
+    if (editingGreetingId && window.PhantomState.greetings[editingGreetingId]) {
+      const existing = window.PhantomState.greetings[editingGreetingId];
+      const updatedGr = {
+        ...existing,
+        table: rawTable,
+        text,
+        style: getDoorGreetingStyleConfig(),
+        edited: true,
+        editedAt: Date.now(),
+        editedAtStr: nowTimeStr,
+        editedBy: opObj.name,
+        alertBanner: `✏️ تم تعديل التحية (${rawTable})`
+      };
+      window.PhantomState.greetings[editingGreetingId] = updatedGr;
+      fbSetItem('greetings', editingGreetingId, updatedGr);
+      notifyScreenGreetingEdited(updatedGr);
+      saveLocal(true);
+
+      editingGreetingId = null;
+      document.getElementById('doorGreetingTable').value = '';
+      document.getElementById('doorGreetingText').value = '';
+      syncGreetingEditButtonState();
+      renderDoorGreetingPreview();
+      if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
+
+      const fb = document.getElementById('doorGreetingFeedback');
+      if (fb) {
+        fb.innerText = `✏️ تم تعديل التحية (${rawTable}) وإرسال تنبيه التعديل للشاشة.`;
+        setTimeout(() => { fb.innerText = ''; }, 3500);
+      }
+      showDoorToast(`✏️ تم تعديل التحية وإرسال تنبيه للشاشة`);
+      return;
+    }
+
+    const grId = 'GR_DOOR_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
     const gr = {
-      id: 'GR_DOOR_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+      id: grId,
       table: rawTable,
       text,
       style: getDoorGreetingStyleConfig(),
@@ -1162,18 +1301,47 @@
       senderLabel: `مرسلة من: ${opObj.name}`,
       status: 'approved',
       createdAt: Date.now(),
-      timeStr: getUAEDateObj().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })
+      timeStr: nowTimeStr
     };
     window.PhantomState.greetings[gr.id] = gr;
     fbSetItem('greetings', gr.id, gr);
     saveLocal(true);
+    document.getElementById('doorGreetingTable').value = '';
     document.getElementById('doorGreetingText').value = '';
     renderDoorGreetingPreview();
+    if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
     const fb = document.getElementById('doorGreetingFeedback');
     if (fb) {
       fb.innerText = `✅ تم إرسال التحية (${rawTable}) إلى صفحة الشاشة.`;
       setTimeout(() => { fb.innerText = ''; }, 3500);
     }
+  }
+
+  function renderSentGreetingsList() {
+    const box = document.getElementById('doorSentGreetingsList');
+    if (!box) return;
+    const list = Object.values(window.PhantomState.greetings || {})
+      .filter(g => g && g.senderRole === 'door' && !g.isUpdateNotice && g.id !== editingGreetingId)
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+      .slice(0, 6);
+
+    if (list.length === 0) {
+      box.innerHTML = '';
+      return;
+    }
+
+    box.innerHTML = list.map(g => `
+      <div class="sent-greeting-item">
+        <div>
+          <div class="sent-greeting-meta">
+            <strong style="color:#d8b4fe;">طاولة: ${escapeAttr(g.table || 'ADMIN')}</strong> • ${escapeAttr(g.timeStr || '')}
+            ${g.edited ? `<span style="color:#fbbf24;"> • ✏️ معدّلة (${escapeAttr(g.editedAtStr || '')})</span>` : ''}
+          </div>
+          <div class="sent-greeting-text">${escapeAttr(g.text || '')}</div>
+        </div>
+        <button type="button" class="btn btn-update btn-sm" onclick="startEditGreeting('${escapeAttr(g.id)}')">✏️ تعديل</button>
+      </div>
+    `).join('');
   }
 
   function loginOperator() {
@@ -1199,7 +1367,9 @@
   window.onPhantomUpdate = function() {
     ensureDailyCodesForAllTables(false);
     applyGreetingSizeUI();
+    syncGreetingEditButtonState();
     renderDoorGreetingPreview();
+    renderSentGreetingsList();
     const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
 
     const opSel = document.getElementById('loginOperatorSelect');
@@ -1251,7 +1421,9 @@
     if (dl) dl.innerHTML = allTables.map(t => `<option value="${t}">`).join('');
 
     const searchInput = document.getElementById('doorTableSearchInput');
-    const searchQuery = normalizeSearchText(searchInput ? searchInput.value : '');
+    const rawSearch = String(searchInput ? searchInput.value : '').trim();
+    const searchQuery = normalizeSearchText(rawSearch);
+    const isNumericSearch = /^[0-9]+$/.test(rawSearch);
 
     const tableMetaMap = {};
     allTables.forEach(tId => {
@@ -1266,8 +1438,12 @@
       ? allTables.filter(tId => {
           const k = normalizeTableId(tId);
           const { waiterInfo } = tableMetaMap[k] || {};
-          const hay = normalizeSearchText(`${k} ${waiterInfo ? waiterInfo.waiterName : ''} ${waiterInfo ? waiterInfo.sectionName : ''}`);
-          return hay.includes(searchQuery);
+          if (isNumericSearch) {
+            return normalizeSearchText(k) === searchQuery;
+          }
+          const tableMatch = normalizeSearchText(k).includes(searchQuery);
+          const waiterMatch = normalizeSearchText(waiterInfo ? waiterInfo.waiterName : '').includes(searchQuery);
+          return tableMatch || waiterMatch;
         })
       : allTables;
 
@@ -1343,7 +1519,7 @@
             <div style="background:#141418; border:1px solid #2a2a35; border-radius:10px; padding:8px; display:flex; flex-direction:column; gap:6px;">
               <div>
                 <label style="font-size:11px; color:#a1a1aa;">السعر (AED)</label>
-                <input id="doorPrice_${k}" type="number" min="0" value="${escapeAttr(currentPriceVal)}" placeholder="0" onkeydown="if(event.key==='Enter') updateTablePriceOnly('${k}')">
+                <input id="doorPrice_${k}" type="number" min="0" value="${escapeAttr(currentPriceVal)}" placeholder="اكتب السعر..." onfocus="handlePriceFocus(this)" onblur="handlePriceBlur(this)" onkeydown="if(event.key==='Enter') updateTablePriceOnly('${k}')">
               </div>
               <div>
                 <label style="font-size:11px; color:#fde047;">تفاصيل الدفع / ملاحظة للويتر</label>
@@ -1428,3 +1604,4 @@
 </script>
 </body>
 </html>
+
