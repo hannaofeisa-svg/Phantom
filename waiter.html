@@ -213,7 +213,6 @@
       <div class="snap-studio-box">
         <div class="snap-bg-pills">
           <button type="button" class="snap-pill active" id="bgPillWhite" onclick="setGreetingBgMode('white')">⬜ خلفية نص بيضاء</button>
-          <button type="button" class="snap-pill" id="bgPillDark" onclick="setGreetingBgMode('dark')">⬛ خلفية نص داكنة</button>
           <button type="button" class="snap-pill" id="bgPillClear" onclick="setGreetingBgMode('transparent')">🚫 بدون خلفية نص</button>
           <button type="button" class="snap-pill" onclick="insertGreetingNewLine()">↵ سطر جديد</button>
         </div>
@@ -237,8 +236,13 @@
               <option value="#09090b">أسود • Black</option>
               <option value="#ffffff">أبيض • White</option>
               <option value="#d4af37">ذهبي • Gold</option>
+              <option value="#16a34a">أخضر • Green</option>
               <option value="#dc2626">أحمر • Red</option>
               <option value="#0284c7">أزرق • Blue</option>
+              <option value="#ec4899">وردي • Pink</option>
+              <option value="#f97316">برتقالي • Orange</option>
+              <option value="#a855f7">بنفسجي • Purple</option>
+              <option value="#06b6d4">سماوي • Cyan</option>
             </select>
           </div>
 
@@ -860,17 +864,20 @@
     renderWaiterScreenChat();
   }
 
+  function sanitizeBgMode(rawMode) {
+    return rawMode === 'transparent' ? 'transparent' : 'white';
+  }
+
   function setGreetingBgMode(mode) {
-    currentGreetingBgMode = mode;
+    currentGreetingBgMode = sanitizeBgMode(mode);
     const colorSel = document.getElementById('greetingTextColor');
-    if (mode === 'white' && colorSel && colorSel.value === '#ffffff') {
+    if (currentGreetingBgMode === 'white' && colorSel && colorSel.value === '#ffffff') {
       colorSel.value = '#09090b';
-    } else if (mode === 'transparent' && colorSel && colorSel.value === '#09090b') {
+    } else if (currentGreetingBgMode === 'transparent' && colorSel && colorSel.value === '#09090b') {
       colorSel.value = '#ffffff';
     }
-    document.getElementById('bgPillWhite')?.classList.toggle('active', mode === 'white');
-    document.getElementById('bgPillDark')?.classList.toggle('active', mode === 'dark');
-    document.getElementById('bgPillClear')?.classList.toggle('active', mode === 'transparent');
+    document.getElementById('bgPillWhite')?.classList.toggle('active', currentGreetingBgMode === 'white');
+    document.getElementById('bgPillClear')?.classList.toggle('active', currentGreetingBgMode === 'transparent');
     renderGreetingLivePreview();
   }
 
@@ -893,13 +900,11 @@
     const letterSpacing = Number(document.getElementById('greetingLetterSpacing')?.value ?? 1);
     const wordSpacing = Number(document.getElementById('greetingWordSpacing')?.value ?? 4);
     const lineHeight = Number(document.getElementById('greetingLineHeight')?.value ?? 1.55);
-
-    let bgColor = '#ffffff';
-    if (currentGreetingBgMode === 'dark') bgColor = 'rgba(15, 15, 20, 0.92)';
-    if (currentGreetingBgMode === 'transparent') bgColor = 'transparent';
+    const mode = sanitizeBgMode(currentGreetingBgMode);
+    const bgColor = mode === 'transparent' ? 'transparent' : '#ffffff';
 
     return {
-      textBg: currentGreetingBgMode,
+      textBg: mode,
       bgColor,
       textColor,
       fontStyle: fontKey,
@@ -914,7 +919,7 @@
 
   function applyGreetingStyleToControls(styleObj) {
     if (!styleObj || typeof styleObj !== 'object') return;
-    if (styleObj.textBg) setGreetingBgMode(styleObj.textBg);
+    setGreetingBgMode(sanitizeBgMode(styleObj.textBg));
     const fontEl = document.getElementById('greetingFontStyle');
     const colorEl = document.getElementById('greetingTextColor');
     const lsEl = document.getElementById('greetingLetterSpacing');
@@ -1023,22 +1028,20 @@
   function applyGreetingStyleToElement(el, styleCfg) {
     if (!el || !styleCfg) return;
     const preset = FONT_PRESETS[styleCfg.fontStyle] || FONT_PRESETS.cairo_bold;
+    const mode = sanitizeBgMode(styleCfg.textBg);
     el.style.fontFamily = styleCfg.fontFamily || preset.fontFamily;
     el.style.fontWeight = styleCfg.fontWeight || preset.fontWeight;
     el.style.fontStyle = styleCfg.fontItalic || preset.fontStyle;
-    el.style.color = styleCfg.textColor || '#09090b';
+    el.style.color = styleCfg.textColor || (mode === 'transparent' ? '#ffffff' : '#09090b');
     el.style.letterSpacing = `${Number(styleCfg.letterSpacing ?? 0)}px`;
     el.style.wordSpacing = `${Number(styleCfg.wordSpacing ?? 0)}px`;
     el.style.lineHeight = String(Number(styleCfg.lineHeight ?? 1.5));
 
-    if (styleCfg.textBg === 'transparent') {
+    if (mode === 'transparent') {
       el.style.backgroundColor = 'transparent';
       el.style.boxShadow = 'none';
-    } else if (styleCfg.textBg === 'dark') {
-      el.style.backgroundColor = styleCfg.bgColor || 'rgba(15, 15, 20, 0.92)';
-      el.style.boxShadow = '0 4px 14px rgba(0, 0, 0, 0.45)';
     } else {
-      el.style.backgroundColor = styleCfg.bgColor || '#ffffff';
+      el.style.backgroundColor = '#ffffff';
       el.style.boxShadow = '0 4px 14px rgba(0, 0, 0, 0.25)';
     }
   }
