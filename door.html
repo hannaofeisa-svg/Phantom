@@ -218,9 +218,8 @@
 
     <div class="snap-studio-box">
       <div class="snap-bg-pills">
-        <button type="button" class="snap-pill active" id="doorBgPillWhite" onclick="setDoorGreetingBgMode('white')">⬜ أبيض</button>
-        <button type="button" class="snap-pill" id="doorBgPillDark" onclick="setDoorGreetingBgMode('dark')">⬛ داكن</button>
-        <button type="button" class="snap-pill" id="doorBgPillClear" onclick="setDoorGreetingBgMode('transparent')">🚫 شفاف</button>
+        <button type="button" class="snap-pill active" id="doorBgPillWhite" onclick="setDoorGreetingBgMode('white')">⬜ خلفية نص بيضاء</button>
+        <button type="button" class="snap-pill" id="doorBgPillClear" onclick="setDoorGreetingBgMode('transparent')">🚫 بدون خلفية نص</button>
         <button type="button" class="snap-pill" onclick="insertDoorGreetingNewLine()">↵ سطر</button>
       </div>
 
@@ -241,8 +240,13 @@
             <option value="#09090b">أسود</option>
             <option value="#ffffff">أبيض</option>
             <option value="#d4af37">ذهبي</option>
+            <option value="#16a34a">أخضر</option>
             <option value="#dc2626">أحمر</option>
             <option value="#0284c7">أزرق</option>
+            <option value="#06b6d4">سماوي</option>
+            <option value="#f97316">برتقالي</option>
+            <option value="#a855f7">بنفسجي</option>
+            <option value="#ec4899">وردي</option>
           </select>
         </div>
 
@@ -443,16 +447,15 @@
   };
 
   function setDoorGreetingBgMode(mode) {
-    currentDoorBgMode = mode;
+    currentDoorBgMode = mode === 'transparent' ? 'transparent' : 'white';
     const colorSel = document.getElementById('doorGreetingTextColor');
-    if (mode === 'white' && colorSel && colorSel.value === '#ffffff') {
+    if (currentDoorBgMode === 'white' && colorSel && colorSel.value === '#ffffff') {
       colorSel.value = '#09090b';
-    } else if (mode === 'transparent' && colorSel && colorSel.value === '#09090b') {
+    } else if (currentDoorBgMode === 'transparent' && colorSel && colorSel.value === '#09090b') {
       colorSel.value = '#ffffff';
     }
-    document.getElementById('doorBgPillWhite')?.classList.toggle('active', mode === 'white');
-    document.getElementById('doorBgPillDark')?.classList.toggle('active', mode === 'dark');
-    document.getElementById('doorBgPillClear')?.classList.toggle('active', mode === 'transparent');
+    document.getElementById('doorBgPillWhite')?.classList.toggle('active', currentDoorBgMode === 'white');
+    document.getElementById('doorBgPillClear')?.classList.toggle('active', currentDoorBgMode === 'transparent');
     renderDoorGreetingPreview();
   }
 
@@ -476,9 +479,7 @@
     const wordSpacing = Number(document.getElementById('doorGreetingWordSpacing')?.value ?? 4);
     const lineHeight = Number(document.getElementById('doorGreetingLineHeight')?.value ?? 1.55);
 
-    let bgColor = '#ffffff';
-    if (currentDoorBgMode === 'dark') bgColor = 'rgba(20, 20, 26, 0.94)';
-    if (currentDoorBgMode === 'transparent') bgColor = 'transparent';
+    const bgColor = currentDoorBgMode === 'transparent' ? 'transparent' : '#ffffff';
 
     return {
       textBg: currentDoorBgMode,
@@ -1604,4 +1605,3 @@
 </script>
 </body>
 </html>
-
