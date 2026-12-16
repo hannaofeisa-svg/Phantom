@@ -149,7 +149,6 @@
       <div class="snap-studio-box">
         <div class="snap-bg-pills">
           <button type="button" class="snap-pill active" id="guestBgPillWhite" onclick="setGuestGreetingBgMode('white')">⬜ خلفية نص بيضاء</button>
-          <button type="button" class="snap-pill" id="guestBgPillDark" onclick="setGuestGreetingBgMode('dark')">⬛ خلفية نص داكنة</button>
           <button type="button" class="snap-pill" id="guestBgPillClear" onclick="setGuestGreetingBgMode('transparent')">🚫 بدون خلفية نص</button>
           <button type="button" class="snap-pill" onclick="insertGuestGreetingNewLine()">↵ سطر جديد</button>
         </div>
@@ -171,8 +170,13 @@
               <option value="#09090b">أسود • Black</option>
               <option value="#ffffff">أبيض • White</option>
               <option value="#d4af37">ذهبي • Gold</option>
+              <option value="#16a34a">أخضر • Green</option>
               <option value="#dc2626">أحمر • Red</option>
               <option value="#0284c7">أزرق • Blue</option>
+              <option value="#06b6d4">سماوي • Cyan</option>
+              <option value="#f97316">برتقالي • Orange</option>
+              <option value="#a855f7">بنفسجي • Purple</option>
+              <option value="#ec4899">وردي • Pink</option>
             </select>
           </div>
 
@@ -477,16 +481,15 @@
   };
 
   function setGuestGreetingBgMode(mode) {
-    currentGuestBgMode = mode;
+    currentGuestBgMode = mode === 'transparent' ? 'transparent' : 'white';
     const colorSel = document.getElementById('guestGreetingTextColor');
-    if (mode === 'white' && colorSel && colorSel.value === '#ffffff') {
+    if (currentGuestBgMode === 'white' && colorSel && colorSel.value === '#ffffff') {
       colorSel.value = '#09090b';
-    } else if (mode === 'transparent' && colorSel && colorSel.value === '#09090b') {
+    } else if (currentGuestBgMode === 'transparent' && colorSel && colorSel.value === '#09090b') {
       colorSel.value = '#ffffff';
     }
-    document.getElementById('guestBgPillWhite')?.classList.toggle('active', mode === 'white');
-    document.getElementById('guestBgPillDark')?.classList.toggle('active', mode === 'dark');
-    document.getElementById('guestBgPillClear')?.classList.toggle('active', mode === 'transparent');
+    document.getElementById('guestBgPillWhite')?.classList.toggle('active', currentGuestBgMode === 'white');
+    document.getElementById('guestBgPillClear')?.classList.toggle('active', currentGuestBgMode === 'transparent');
     renderGuestGreetingPreview();
   }
 
@@ -510,9 +513,7 @@
     const wordSpacing = Number(document.getElementById('guestGreetingWordSpacing')?.value ?? 4);
     const lineHeight = Number(document.getElementById('guestGreetingLineHeight')?.value ?? 1.55);
 
-    let bgColor = '#ffffff';
-    if (currentGuestBgMode === 'dark') bgColor = 'rgba(20, 20, 26, 0.94)';
-    if (currentGuestBgMode === 'transparent') bgColor = 'transparent';
+    const bgColor = currentGuestBgMode === 'transparent' ? 'transparent' : '#ffffff';
 
     return {
       textBg: currentGuestBgMode,
@@ -824,3 +825,4 @@
 </script>
 </body>
 </html>
+
