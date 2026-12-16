@@ -71,6 +71,7 @@
     .meta-pill.door-pill { border-color: #38bdf8; color: #bae6fd; background: #0c2230; }
     .meta-pill.screen-pill { border-color: #f59e0b; color: #fde68a; background: #291d07; }
     .meta-pill.waiter-pill { border-color: #4ade80; color: #bbf7d0; background: #0f2417; }
+    .meta-pill.edited-pill { border-color: #fbbf24; color: #fde047; background: #2b1d06; }
     .screenshot-frame {
       width: 100%;
       max-width: 260px;
@@ -212,11 +213,14 @@
       <button id="enablePcAlertsBtn" class="btn btn-info" onclick="enablePcNotificationsAndSound()">🔊 تفعيل تنبيه الكمبيوتر</button>
       <span id="pcAlertsStatusBadge" style="font-size:12px; color:#a1a1aa;">اضغط لتفعيل الإشعارات والصوت</span>
       <div id="visualNewBanner" style="display:none; align-items:center; gap:8px; background:#241f10; border:1px solid #d4af37; color:#fde047; padding:6px 12px; border-radius:12px; font-size:12px; font-weight:800;">
-        <span>✨ تحية جديدة وصلت</span>
+        <span id="visualNewBannerText">✨ تحية جديدة وصلت</span>
         <button class="btn btn-dark" style="padding:4px 9px; font-size:11px;" onclick="acknowledgeVisualAlert()">تمت الرؤية</button>
       </div>
     </div>
   </div>
+
+  <!-- تنبيهات تعديل التحية وتأخر التحيات -->
+  <div id="delayAlertsBox" style="display:none; flex-direction:column; gap:8px; margin-bottom:16px;"></div>
 
   <!-- نموذج سريع لإرسال تحية مباشرة من داخل صفحة الشاشة -->
   <div class="card" style="margin-bottom:16px; border-color:#d4af37;">
@@ -283,9 +287,6 @@
 
     <div id="screenGreetingFeedback" style="font-size:12px; color:#4ade80; margin-top:8px; min-height:18px;"></div>
   </div>
-
-  <!-- تنبيهات تأخر التحيات الواردة من الويترية -->
-  <div id="delayAlertsBox" style="display:none; flex-direction:column; gap:8px; margin-bottom:16px;"></div>
 
   <!-- بطاقة العرض المباشر للصورة على الشاشة -->
   <div id="liveStage" class="card" style="text-align:center; padding:24px 16px; border:2px solid #d4af37; background:#0b0b0e; margin-bottom:20px;">
@@ -556,6 +557,9 @@
 <script>
   let currentDisplayedId = null;
   let seenGreetingIds = null;
+  let seenGreetingEditVersions = {};
+  let seenUpdateNoticeIds = null;
+  let dismissedEditNoticeIds = new Set();
   let seenWaiterChatMsgIds = null;
   let visualAlertIds = new Set();
   const screenshotCache = {};
@@ -569,6 +573,11 @@
     modern_wide: { family: 'Cairo, sans-serif', weight: '800', italic: true }
   };
 
+  function isGreetingUpdateNotice(item) {
+    if (!item || typeof item !== 'object') return false;
+    return Boolean(item.isUpdateNotice === true || item.type === 'greeting_updated');
+  }
+
   function hasArabicCharacters(str) {
     return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(String(str || ''));
   }
@@ -581,7 +590,6 @@
       .replace(/"/g, '&quot;');
   }
 
-  // --- نظام المحادثة بين صفحة الشاشة والويتر ---
   function getChatThreadKeyForGreeting(g) {
     if (!g) return '';
     return g.id || ('TBL_' + normalizeTableId(g.table));
@@ -759,7 +767,6 @@
     }
   }
 
-  // --- إعدادات التنسيق وتعديل الكتابة ---
   function setScreenGreetingBgMode(mode) {
     currentScreenBgMode = mode;
     const colorSel = document.getElementById('scrGreetingTextColor');
@@ -786,6 +793,7 @@
 
   function getScreenGreetingStyleConfig() {
     const fontStyle = document.getElementById('scrGreetingFontStyle')?.value || 'cairo_bold';
+    const fontPreset = FONT_PRESETS[fontStyle] || FONT_PRESETS.cairo_bold;
     const textColor = document.getElementById('scrGreetingTextColor')?.value || '#09090b';
     const letterSpacing = Number(document.getElementById('scrGreetingLetterSpacing')?.value ?? 0);
     const wordSpacing = Number(document.getElementById('scrGreetingWordSpacing')?.value ?? 4);
@@ -800,6 +808,9 @@
       bgColor,
       textColor,
       fontStyle,
+      fontFamily: fontPreset.family,
+      fontWeight: fontPreset.weight,
+      fontItalic: fontPreset.italic ? 'italic' : 'normal',
       letterSpacing,
       wordSpacing,
       lineHeight
@@ -834,6 +845,7 @@
 
   function getEditGreetingStyleConfig() {
     const fontStyle = document.getElementById('editGreetingFontStyle')?.value || 'cairo_bold';
+    const fontPreset = FONT_PRESETS[fontStyle] || FONT_PRESETS.cairo_bold;
     const textColor = document.getElementById('editGreetingTextColor')?.value || '#09090b';
     const letterSpacing = Number(document.getElementById('editGreetingLetterSpacing')?.value ?? 0);
     const wordSpacing = Number(document.getElementById('editGreetingWordSpacing')?.value ?? 4);
@@ -848,6 +860,9 @@
       bgColor,
       textColor,
       fontStyle,
+      fontFamily: fontPreset.family,
+      fontWeight: fontPreset.weight,
+      fontItalic: fontPreset.italic ? 'italic' : 'normal',
       letterSpacing,
       wordSpacing,
       lineHeight
@@ -917,17 +932,19 @@
     }
 
     const nextStyle = getEditGreetingStyleConfig();
+    const nowTime = getUAETimeString();
     window.PhantomAPI.updateGreeting(id, {
       text: nextText,
       style: nextStyle,
-      editedAt: Date.now()
+      edited: true,
+      editedAt: Date.now(),
+      editedAtStr: nowTime
     });
 
     currentDisplayedId = id;
     closeGreetingTextEditor();
   }
 
-  // --- التنبيهات الصوتية والمرئية ---
   const ORIGINAL_PAGE_TITLE = document.title || 'Phantom Club | شاشة التحيات';
   let titleBlinkTimer = null;
   let pcAlertSoundReady = false;
@@ -1003,7 +1020,10 @@
   async function sendDesktopAlertForGreeting(greeting) {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     const rawTable = normalizeTableId(greeting.table);
-    const title = rawTable ? `✨ تحية جديدة — طاولة #${rawTable}` : '✨ تحية جديدة وصلت';
+    const isEdit = Boolean(greeting.edited || greeting.alertBanner);
+    const title = isEdit
+      ? `✏️ تم تعديل التحية — ${rawTable ? 'طاولة #' + rawTable : 'تحية'}`
+      : (rawTable ? `✨ تحية جديدة — طاولة #${rawTable}` : '✨ تحية جديدة وصلت');
     const body = `${String(greeting.text || '').replace(/\s+/g, ' ')}${greeting.senderLabel ? ' • ' + greeting.senderLabel : ''}`;
     const notifOptions = {
       body,
@@ -1042,7 +1062,7 @@
     updatePcAlertStatusUI();
   }
 
-  function triggerNewGreetingAlerts(newGreetings) {
+  function triggerNewGreetingAlerts(newGreetings, bannerLabel = '✨ تحية جديدة وصلت') {
     if (!newGreetings || !newGreetings.length) return;
     const newIds = newGreetings.map(g => g.id).filter(Boolean);
     if (!newIds.length) return;
@@ -1050,6 +1070,8 @@
     newIds.forEach(id => visualAlertIds.add(id));
 
     const banner = document.getElementById('visualNewBanner');
+    const bannerText = document.getElementById('visualNewBannerText');
+    if (bannerText) bannerText.innerText = bannerLabel;
     if (banner) banner.style.display = 'inline-flex';
 
     const stage = document.getElementById('liveStage');
@@ -1076,6 +1098,12 @@
     if (banner) banner.style.display = 'none';
     const stage = document.getElementById('liveStage');
     if (stage) stage.classList.remove('visual-new-alert');
+    if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
+  }
+
+  function dismissGreetingEditNotice(noticeId) {
+    if (!noticeId) return;
+    dismissedEditNoticeIds.add(noticeId);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   }
 
@@ -1192,8 +1220,15 @@
     senderPill.className = `meta-pill ${meta.senderType}-pill`;
     const icon = meta.senderType === 'admin' ? '🛡️' : (meta.senderType === 'door' ? '🚪' : (meta.senderType === 'screen' ? '📺' : '🍽️'));
     senderPill.innerText = `${icon} ${meta.senderText}`;
-
     leftGroup.appendChild(senderPill);
+
+    if (g.edited) {
+      const editedPill = document.createElement('span');
+      editedPill.className = 'meta-pill edited-pill';
+      editedPill.innerText = `✏️ معدّلة${g.editedAtStr ? ' ' + g.editedAtStr : ''}`;
+      leftGroup.appendChild(editedPill);
+    }
+
     strip.appendChild(leftGroup);
 
     const unreadCount = getUnreadWaiterCountForGreeting(g);
@@ -1207,7 +1242,7 @@
     if (visualAlertIds.has(g.id)) {
       const newTag = document.createElement('span');
       newTag.className = 'new-badge-visual';
-      newTag.innerText = '● جديد';
+      newTag.innerText = g.edited ? '✏️ تم التعديل' : '● جديد';
       strip.appendChild(newTag);
     }
 
@@ -1298,7 +1333,6 @@
     ctx.fillStyle = textColor || '#ffffff';
     ctx.textBaseline = 'middle';
 
-    // رسم السطر كاملاً يحافظ على اتصال الحروف العربية وتشكيلها
     if (arabicLine || (effectiveLetterSpacing <= 0 && effectiveWordSpacing <= 0)) {
       ctx.direction = arabicLine ? 'rtl' : 'ltr';
       ctx.textAlign = 'center';
@@ -1313,7 +1347,6 @@
       return;
     }
 
-    // للنصوص الإنجليزية فقط عند وجود تباعد مخصص
     ctx.direction = 'ltr';
     ctx.textAlign = 'left';
     let cursorX = centerX - lineW / 2;
@@ -1360,8 +1393,10 @@
     const maxTextWidth = W - 120;
     const textLen = cleanText.length;
     const fontSize = textLen > 120 ? 34 : (textLen > 70 ? 42 : (textLen > 35 ? 50 : 58));
-    const italicPrefix = fontPreset.italic ? 'italic ' : '';
-    ctx.font = `${italicPrefix}${fontPreset.weight} ${fontSize}px ${fontPreset.family}`;
+    const italicPrefix = (st.fontItalic === 'italic' || fontPreset.italic) ? 'italic ' : '';
+    const weightVal = st.fontWeight || fontPreset.weight;
+    const familyVal = st.fontFamily || fontPreset.family;
+    ctx.font = `${italicPrefix}${weightVal} ${fontSize}px ${familyVal}`;
 
     const lines = buildWrappedLinesWithBreaks(ctx, cleanText, maxTextWidth, letterSpacing, wordSpacing);
     const lineStep = fontSize * lineHeightFactor;
@@ -1474,21 +1509,61 @@
       if (activeG) renderScreenWaiterChatMessages(getChatThreadKeyForGreeting(activeG));
     }
 
+    const rawEntries = Object.values(window.PhantomState.greetings || {}).filter(Boolean);
+    const updateNotices = rawEntries
+      .filter(item => isGreetingUpdateNotice(item) && !dismissedEditNoticeIds.has(item.id))
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+    const currentNoticeIds = new Set(updateNotices.map(n => n.id));
+    if (seenUpdateNoticeIds === null) {
+      seenUpdateNoticeIds = currentNoticeIds;
+    } else {
+      const newlyAddedNotices = updateNotices.filter(n => !seenUpdateNoticeIds.has(n.id));
+      seenUpdateNoticeIds = currentNoticeIds;
+      if (newlyAddedNotices.length > 0) {
+        const latestNotice = newlyAddedNotices[0];
+        if (latestNotice.targetGreetingId && window.PhantomState.greetings[latestNotice.targetGreetingId]) {
+          currentDisplayedId = latestNotice.targetGreetingId;
+        }
+        triggerNewGreetingAlerts(newlyAddedNotices, latestNotice.alertBanner || '✏️ تنبيه: تم تعديل التحية');
+      }
+    }
+
     const alertsBox = document.getElementById('delayAlertsBox');
     if (alertsBox) {
-      const activeAlerts = Object.values(window.PhantomState.screenAlerts || {})
+      const activeDelayAlerts = Object.values(window.PhantomState.screenAlerts || {})
         .filter(a => a && a.status === 'active')
         .sort((a, b) => b.createdAt - a.createdAt);
 
-      if (activeAlerts.length > 0) {
+      const combinedTopAlerts = [];
+      updateNotices.forEach(n => {
+        combinedTopAlerts.push({
+          id: n.id,
+          isEditNotice: true,
+          title: n.alertBanner || `✏️ تنبيه: تم تعديل التحية (${n.table || 'تحية'})`,
+          body: n.text || '',
+          timeStr: n.timeStr || ''
+        });
+      });
+      activeDelayAlerts.forEach(a => {
+        combinedTopAlerts.push({
+          id: a.id,
+          isEditNotice: false,
+          title: `⚠️ تنبيه تأخر تحية — طاولة #${a.table} (${a.waiterName || a.waiterId})`,
+          body: a.greetingText || a.message || '',
+          timeStr: a.timeStr || ''
+        });
+      });
+
+      if (combinedTopAlerts.length > 0) {
         alertsBox.style.display = 'flex';
-        alertsBox.innerHTML = activeAlerts.map(a => `
-          <div style="background:#451a03; border:2px solid #f59e0b; border-radius:14px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        alertsBox.innerHTML = combinedTopAlerts.map(item => `
+          <div style="background:${item.isEditNotice ? '#172554' : '#451a03'}; border:2px solid ${item.isEditNotice ? '#38bdf8' : '#f59e0b'}; border-radius:14px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
             <div>
-              <div style="font-weight:900; color:#fbbf24; font-size:15px;">⚠️ تنبيه تأخر تحية — طاولة #${escapeHtml(a.table)} (${escapeHtml(a.waiterName || a.waiterId)}) • ${escapeHtml(a.timeStr || '')}</div>
-              <div style="font-size:14px; color:#fff; margin-top:3px;">${escapeHtml(a.greetingText || a.message)}</div>
+              <div style="font-weight:900; color:${item.isEditNotice ? '#7dd3fc' : '#fbbf24'}; font-size:15px;">${escapeHtml(item.title)} • ${escapeHtml(item.timeStr)}</div>
+              <div style="font-size:14px; color:#fff; margin-top:3px; white-space:pre-wrap;">${escapeHtml(item.body)}</div>
             </div>
-            <button class="btn btn-danger" style="padding:7px 12px; font-size:12px;" onclick="window.PhantomAPI.dismissScreenAlert('${a.id}')">إغلاق التنبيه</button>
+            <button class="btn ${item.isEditNotice ? 'btn-info' : 'btn-danger'}" style="padding:7px 12px; font-size:12px;" onclick="${item.isEditNotice ? `dismissGreetingEditNotice('${item.id}')` : `window.PhantomAPI.dismissScreenAlert('${item.id}')`}">تمت الرؤية</button>
           </div>
         `).join('');
       } else {
@@ -1499,16 +1574,37 @@
 
     const q = document.getElementById('greetingsQueue');
     q.innerHTML = '';
-    const list = Object.values(window.PhantomState.greetings || {}).filter(Boolean).sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+    const list = rawEntries
+      .filter(item => !isGreetingUpdateNotice(item))
+      .sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
 
     const currentIds = new Set(list.map(item => item.id));
     if (seenGreetingIds === null) {
       seenGreetingIds = currentIds;
+      list.forEach(item => {
+        seenGreetingEditVersions[item.id] = `${item.editedAt || ''}|${item.text || ''}`;
+      });
     } else {
       const newlyArrived = list.filter(item => item && item.id && !seenGreetingIds.has(item.id));
+      const newlyEdited = list.filter(item => {
+        if (!item || !item.id || !seenGreetingIds.has(item.id)) return false;
+        const ver = `${item.editedAt || ''}|${item.text || ''}`;
+        const prevVer = seenGreetingEditVersions[item.id];
+        seenGreetingEditVersions[item.id] = ver;
+        return Boolean(item.edited && prevVer && prevVer !== ver);
+      });
       seenGreetingIds = currentIds;
+      list.forEach(item => {
+        seenGreetingEditVersions[item.id] = `${item.editedAt || ''}|${item.text || ''}`;
+      });
+
       if (newlyArrived.length > 0) {
-        triggerNewGreetingAlerts(newlyArrived);
+        triggerNewGreetingAlerts(newlyArrived, '✨ تحية جديدة وصلت');
+      }
+      if (newlyEdited.length > 0) {
+        const ed = newlyEdited[0];
+        currentDisplayedId = ed.id;
+        triggerNewGreetingAlerts(newlyEdited, `✏️ تنبيه: تم تعديل التحية (${ed.table || 'تحية'})`);
       }
     }
 
@@ -1518,15 +1614,16 @@
       return;
     }
 
-    if (currentDisplayedId && !window.PhantomState.greetings[currentDisplayedId]) {
+    if (currentDisplayedId && !rawEntries.some(x => x.id === currentDisplayedId && !isGreetingUpdateNotice(x))) {
       currentDisplayedId = null;
     }
 
     if (!currentDisplayedId && list.length > 0) {
       currentDisplayedId = list[0].id;
       renderStageWithGreeting(list[0]);
-    } else if (currentDisplayedId && window.PhantomState.greetings[currentDisplayedId]) {
-      renderStageWithGreeting(window.PhantomState.greetings[currentDisplayedId]);
+    } else if (currentDisplayedId) {
+      const activeGr = list.find(x => x.id === currentDisplayedId);
+      if (activeGr) renderStageWithGreeting(activeGr);
     }
 
     list.forEach(g => {
@@ -1614,4 +1711,3 @@
 </script>
 </body>
 </html>
-
