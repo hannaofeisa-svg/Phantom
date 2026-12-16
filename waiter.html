@@ -106,6 +106,15 @@
   }
   .danger-alarm-bg { animation: flashDanger 0.9s infinite; }
 
+  .waiter-greeting-card.is-compact { padding: 12px 14px; }
+  .waiter-greeting-card.is-expanded { padding: 18px; }
+  .waiter-greeting-card.is-compact .snap-studio-box,
+  .waiter-greeting-card.is-compact .sent-greetings-box { display: none; }
+  .waiter-greeting-card.is-expanded .snap-studio-box { display: flex; }
+  .waiter-greeting-card.is-expanded .sent-greetings-box { display: flex; }
+  .waiter-greeting-card.is-expanded #directGreetingInput { min-height: 92px; font-size: 16px; }
+  .waiter-greeting-card.is-expanded .snap-preview-stage { min-height: 140px; padding: 20px 14px; }
+
   .snap-studio-box { background: #0d0d11; border: 1px solid #2a2a35; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
   .snap-preview-stage {
     min-height: 110px;
@@ -200,12 +209,15 @@
   </div>
 
   <!-- إرسال وتعديل تحية مباشرة للشاشة -->
-  <div class="card" style="margin-bottom:14px; border-color:#3b3216;">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+  <div id="waiterGreetingCard" class="card waiter-greeting-card is-compact" style="margin-bottom:14px; border-color:#3b3216;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
       <div style="font-size:14px; font-weight:700; color:#d4af37;">
         ✨ إرسال وتعديل تحية للشاشة • Greeting to Screen
       </div>
-      <button type="button" id="cancelWaiterGreetingEditBtn" class="btn btn-dark btn-sm" style="display:none;" onclick="cancelWaiterGreetingEdit()">إلغاء التعديل</button>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button type="button" id="toggleWaiterGreetingSizeBtn" class="btn btn-dark btn-sm" onclick="toggleWaiterGreetingSize()">🔍 تكبير</button>
+        <button type="button" id="cancelWaiterGreetingEditBtn" class="btn btn-dark btn-sm" style="display:none;" onclick="cancelWaiterGreetingEdit()">إلغاء التعديل</button>
+      </div>
     </div>
     <div style="display:flex; flex-direction:column; gap:10px;">
       <select id="directGreetingTableSelect"></select>
@@ -217,7 +229,7 @@
           <button type="button" class="snap-pill" onclick="insertGreetingNewLine()">↵ سطر جديد</button>
         </div>
 
-        <textarea id="directGreetingInput" rows="3" placeholder="اكتب نص التحية هنا... يمكنك النزول لسطر جديد والكتابة تحته&#10;Type your greeting here..." maxlength="240" oninput="renderGreetingLivePreview()"></textarea>
+        <textarea id="directGreetingInput" rows="2" placeholder="اكتب نص التحية هنا... يمكنك النزول لسطر جديد والكتابة تحته&#10;Type your greeting here..." maxlength="240" oninput="renderGreetingLivePreview()"></textarea>
 
         <div class="snap-controls-grid">
           <div class="snap-control-item">
@@ -689,6 +701,7 @@
   let tablesBaselineInitialized = false;
   let currentGreetingBgMode = 'white';
   let editingWaiterGreetingId = null;
+  let isWaiterGreetingExpanded = false;
 
   const FONT_PRESETS = {
     cairo_bold: { fontFamily: "'Cairo', sans-serif", fontWeight: '900', fontStyle: 'normal' },
@@ -696,6 +709,27 @@
     amiri_classic: { fontFamily: "'Amiri', serif", fontWeight: '700', fontStyle: 'normal' },
     modern_wide: { fontFamily: "'Cairo', sans-serif", fontWeight: '800', fontStyle: 'italic' }
   };
+
+  function applyWaiterGreetingSizeUI() {
+    const card = document.getElementById('waiterGreetingCard');
+    const btn = document.getElementById('toggleWaiterGreetingSizeBtn');
+    const inputEl = document.getElementById('directGreetingInput');
+    if (card) {
+      card.classList.toggle('is-expanded', isWaiterGreetingExpanded);
+      card.classList.toggle('is-compact', !isWaiterGreetingExpanded);
+    }
+    if (btn) {
+      btn.innerText = isWaiterGreetingExpanded ? '🔎 تصغير' : '🔍 تكبير';
+    }
+    if (inputEl) {
+      inputEl.rows = isWaiterGreetingExpanded ? 4 : 2;
+    }
+  }
+
+  function toggleWaiterGreetingSize() {
+    isWaiterGreetingExpanded = !isWaiterGreetingExpanded;
+    applyWaiterGreetingSizeUI();
+  }
 
   function getWaiterRelevantChatThreads() {
     const chatsMap = window.PhantomState.screenWaiterChats || {};
@@ -948,6 +982,8 @@
     const gr = (window.PhantomState.greetings || {})[grId];
     if (!gr) return;
     editingWaiterGreetingId = grId;
+    isWaiterGreetingExpanded = true;
+    applyWaiterGreetingSizeUI();
     const tableSel = document.getElementById('directGreetingTableSelect');
     const inputEl = document.getElementById('directGreetingInput');
     const targetTbl = normalizeTableId(gr.table);
@@ -1622,6 +1658,7 @@
     autoRotateFreeSectionsIfNewNight();
     syncTableActivationsFromState();
     updateAudioStatusLabel(safariAudioUnlocked);
+    applyWaiterGreetingSizeUI();
     syncWaiterGreetingEditUI();
     renderGreetingLivePreview();
     renderWaiterSentGreetings();
