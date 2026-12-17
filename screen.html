@@ -179,12 +179,17 @@
       border: 1px solid #383846;
       color: #fde047;
       border-radius: 999px;
-      padding: 5px 10px;
+      padding: 6px 11px;
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
     }
     .quick-reply-chip:hover { border-color: #d4af37; }
+    .quick-reply-chip.not-allowed-chip {
+      background: #2a1215;
+      border-color: #ef4444;
+      color: #fca5a5;
+    }
   </style>
   <title>Phantom Club | شاشة التحيات</title>
 </head>
@@ -387,16 +392,17 @@
     <input type="hidden" id="activeChatGreetingId">
 
     <div class="quick-replies-row">
-      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('انتظر شوي، عم نجهزها')">⏱️ انتظر شوي</button>
-      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('رح تتأخر شوي على الشاشة')">⏳ رح تتأخر شوي</button>
-      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('في عطل مؤقت بالشاشة حالياً')">⚠️ في عطل بالشاشة</button>
-      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('في عرض شغال الآن، انتظر')">🎬 في عرض شغال، انتظر</button>
+      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('انتظر شوي • Wait a moment')">⏱️ انتظر شوي • Wait a moment</button>
+      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('رح تتأخر شوي • Will be delayed')">⏳ رح تتأخر شوي • Will be delayed</button>
+      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('في عطل بالشاشة • Screen issue')">⚠️ في عطل بالشاشة • Screen issue</button>
+      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('في عرض شغال، انتظر • Show playing, wait')">🎬 في عرض شغال، انتظر • Show playing, wait</button>
+      <button type="button" class="quick-reply-chip not-allowed-chip" onclick="sendQuickScreenChat('غير مسموح • Not allowed')">🚫 غير مسموح • Not allowed</button>
     </div>
 
     <div id="screenWaiterChatMessages" class="chat-messages-box"></div>
 
     <div style="display:flex; gap:8px;">
-      <input type="text" id="screenChatInput" placeholder="اكتب رسالة للويتر (مثلاً: انتظر، في عطل، رح تتأخر...)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); sendScreenChatMessage(); }">
+      <input type="text" id="screenChatInput" placeholder="اكتب رسالة للويتر (عربي / English)..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); sendScreenChatMessage(); }">
       <button type="button" class="btn btn-primary" onclick="sendScreenChatMessage()">إرسال</button>
     </div>
   </div>
@@ -618,7 +624,7 @@
       : [];
 
     if (!msgs.length) {
-      box.innerHTML = '<div style="text-align:center; color:#71717a; font-size:12px; padding:16px;">اختر تنبيهاً جاهزاً أو اكتب رسالة لإرسالها إلى صفحة الويتر.</div>';
+      box.innerHTML = '<div style="text-align:center; color:#71717a; font-size:12px; padding:16px;">اختر تنبيهاً جاهزاً (عربي + إنجليزي) أو اكتب رسالة لإرسالها إلى صفحة الويتر.</div>';
       return;
     }
 
