@@ -106,14 +106,6 @@
       align-items: center;
       gap: 4px;
     }
-    .unread-chat-badge {
-      background: #ef4444;
-      color: #fff;
-      font-weight: 900;
-      font-size: 11px;
-      padding: 2px 7px;
-      border-radius: 999px;
-    }
 
     .edit-modal-backdrop {
       display: none;
@@ -151,7 +143,7 @@
       border: 1px solid #27272f;
       border-radius: 12px;
       padding: 12px;
-      max-height: 290px;
+      max-height: 240px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -159,27 +151,21 @@
       margin-bottom: 10px;
     }
     .chat-msg {
-      max-width: 85%;
+      max-width: 92%;
       padding: 8px 12px;
       border-radius: 12px;
       font-size: 13px;
       line-height: 1.5;
     }
     .chat-msg.from-screen {
-      align-self: flex-start;
+      align-self: stretch;
       background: #231336;
       border: 1px solid #9333ea;
       color: #f3e8ff;
     }
-    .chat-msg.from-waiter {
-      align-self: flex-end;
-      background: #0f2417;
-      border: 1px solid #16a34a;
-      color: #dcfce7;
-    }
     .chat-msg-meta {
       font-size: 10px;
-      opacity: 0.75;
+      opacity: 0.8;
       margin-top: 3px;
     }
     .quick-replies-row {
@@ -300,7 +286,7 @@
       <div style="color:#a1a1aa; font-size:16px;">بانتظار وصول تحية...</div>
     </div>
     <div id="stageActions" style="display:none; margin-top:16px; justify-content:center; gap:10px; flex-wrap:wrap;">
-      <button id="stageChatBtn" class="btn btn-purple" onclick="openScreenWaiterChat(currentDisplayedId)">💬 محادثة الويتر</button>
+      <button id="stageChatBtn" class="btn btn-purple" onclick="openScreenWaiterChat(currentDisplayedId)">📢 إرسال تنبيه للويتر</button>
       <button id="stageEditBtn" class="btn btn-success" onclick="openGreetingTextEditor(currentDisplayedId)">✏️ تعديل الكتابة</button>
       <button class="btn btn-info" onclick="copyCurrentStageImage()">📋 نسخ الصورة للحافظة</button>
       <a id="stageDownloadBtn" class="btn btn-primary" download="phantom_greeting.png">⬇️ حفظ الصورة (PNG)</a>
@@ -387,12 +373,12 @@
   </div>
 </div>
 
-<!-- مودال المحادثة المباشرة بين صفحة الشاشة والويتر -->
+<!-- نافذة إرسال رسالة/تنبيه من صفحة الشاشة إلى صفحة الويتر فقط -->
 <div id="screenWaiterChatModal" class="edit-modal-backdrop" onclick="if(event.target===this) closeScreenWaiterChat()">
   <div class="edit-modal-card">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
       <div>
-        <h3 class="gold" style="margin:0; font-size:16px;" id="chatModalTitle">💬 محادثة مع الويتر</h3>
+        <h3 class="gold" style="margin:0; font-size:16px;" id="chatModalTitle">📢 إرسال تنبيه إلى الويتر</h3>
         <div style="font-size:12px; color:#a1a1aa;" id="chatModalSubtitle"></div>
       </div>
       <button type="button" class="btn btn-dark" style="padding:5px 10px;" onclick="closeScreenWaiterChat()">✕</button>
@@ -401,16 +387,16 @@
     <input type="hidden" id="activeChatGreetingId">
 
     <div class="quick-replies-row">
-      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('لحظة بس، عم نجهزها')">⏱️ لحظة بس</button>
-      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('طول بالك شوي، في ضغط على الشاشة')">⏳ طول بالك شوي</button>
-      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('انتظر حالياً في عرض شغال على الشاشة')">🎬 في عرض حالياً، انتظر</button>
-      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('في مشكلة مؤقتة بالسيستم، لحظة وننزّلها')">⚠️ مشكلة بالسيستم، لحظة</button>
+      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('انتظر شوي، عم نجهزها')">⏱️ انتظر شوي</button>
+      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('رح تتأخر شوي على الشاشة')">⏳ رح تتأخر شوي</button>
+      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('في عطل مؤقت بالشاشة حالياً')">⚠️ في عطل بالشاشة</button>
+      <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('في عرض شغال الآن، انتظر')">🎬 في عرض شغال، انتظر</button>
     </div>
 
     <div id="screenWaiterChatMessages" class="chat-messages-box"></div>
 
     <div style="display:flex; gap:8px;">
-      <input type="text" id="screenChatInput" placeholder="اكتب رسالة للويتر (مثلاً: شوي، انتظر...)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); sendScreenChatMessage(); }">
+      <input type="text" id="screenChatInput" placeholder="اكتب رسالة للويتر (مثلاً: انتظر، في عطل، رح تتأخر...)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); sendScreenChatMessage(); }">
       <button type="button" class="btn btn-primary" onclick="sendScreenChatMessage()">إرسال</button>
     </div>
   </div>
@@ -568,7 +554,6 @@
   let seenGreetingEditVersions = {};
   let seenUpdateNoticeIds = null;
   let dismissedEditNoticeIds = new Set();
-  let seenWaiterChatMsgIds = null;
   let visualAlertIds = new Set();
   const screenshotCache = {};
   let currentScreenBgMode = 'white';
@@ -603,29 +588,6 @@
     return g.id || ('TBL_' + normalizeTableId(g.table));
   }
 
-  function getUnreadWaiterCountForGreeting(g) {
-    const key = getChatThreadKeyForGreeting(g);
-    if (!key) return 0;
-    const thread = (window.PhantomState.screenWaiterChats || {})[key];
-    if (!thread || !thread.messages) return 0;
-    return Object.values(thread.messages).filter(m => m && m.sender === 'waiter' && m.readByScreen !== true).length;
-  }
-
-  function markWaiterMessagesReadByScreen(threadKey) {
-    if (!threadKey) return;
-    const thread = (window.PhantomState.screenWaiterChats || {})[threadKey];
-    if (!thread || !thread.messages) return;
-    let changed = false;
-    Object.entries(thread.messages).forEach(([msgId, m]) => {
-      if (m && m.sender === 'waiter' && m.readByScreen !== true) {
-        m.readByScreen = true;
-        fbPatchItem(`screenWaiterChats/${threadKey}/messages`, msgId, { readByScreen: true });
-        changed = true;
-      }
-    });
-    if (changed) saveLocal(true);
-  }
-
   function openScreenWaiterChat(greetingId) {
     const id = greetingId || currentDisplayedId;
     const g = id ? (window.PhantomState.greetings || {})[id] : null;
@@ -634,10 +596,9 @@
     const threadKey = getChatThreadKeyForGreeting(g);
     const meta = resolveGreetingMeta(g);
     document.getElementById('activeChatGreetingId').value = id;
-    document.getElementById('chatModalTitle').innerText = `💬 محادثة مع الويتر • ${meta.tableLabel}`;
+    document.getElementById('chatModalTitle').innerText = `📢 إرسال تنبيه إلى الويتر • ${meta.tableLabel}`;
     document.getElementById('chatModalSubtitle').innerText = `${meta.senderText} — التحية: "${String(g.text || '').replace(/\s+/g, ' ').slice(0, 45)}"`;
 
-    markWaiterMessagesReadByScreen(threadKey);
     renderScreenWaiterChatMessages(threadKey);
     document.getElementById('screenWaiterChatModal').classList.add('open');
     setTimeout(() => document.getElementById('screenChatInput')?.focus(), 50);
@@ -653,23 +614,20 @@
     if (!box || !threadKey) return;
     const thread = (window.PhantomState.screenWaiterChats || {})[threadKey];
     const msgs = thread && thread.messages
-      ? Object.values(thread.messages).filter(Boolean).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+      ? Object.values(thread.messages).filter(m => m && m.sender === 'screen').sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
       : [];
 
     if (!msgs.length) {
-      box.innerHTML = '<div style="text-align:center; color:#71717a; font-size:12px; padding:16px;">لا توجد رسائل بعد. يمكنك إرسال «لحظة بس» أو «طول بالك شوي» للويتر.</div>';
+      box.innerHTML = '<div style="text-align:center; color:#71717a; font-size:12px; padding:16px;">اختر تنبيهاً جاهزاً أو اكتب رسالة لإرسالها إلى صفحة الويتر.</div>';
       return;
     }
 
-    box.innerHTML = msgs.map(m => {
-      const isScr = m.sender === 'screen';
-      return `
-        <div class="chat-msg ${isScr ? 'from-screen' : 'from-waiter'}">
-          <div>${escapeHtml(m.text)}</div>
-          <div class="chat-msg-meta">${isScr ? '📺 الشاشة' : escapeHtml(m.senderName || '🍽️ الويتر')} • ${escapeHtml(m.timeStr || '')}</div>
-        </div>
-      `;
-    }).join('');
+    box.innerHTML = msgs.map(m => `
+      <div class="chat-msg from-screen">
+        <div>${escapeHtml(m.text)}</div>
+        <div class="chat-msg-meta">📺 أُرسلت للويتر • ${escapeHtml(m.timeStr || '')}</div>
+      </div>
+    `).join('');
     box.scrollTop = box.scrollHeight;
   }
 
@@ -731,48 +689,6 @@
 
   function sendQuickScreenChat(phrase) {
     sendScreenChatMessage(phrase);
-  }
-
-  function checkNewWaiterReplies() {
-    const allReplyMsgs = [];
-    Object.values(window.PhantomState.screenWaiterChats || {}).forEach(thread => {
-      if (!thread || !thread.messages) return;
-      Object.values(thread.messages).forEach(m => {
-        if (m && m.id && m.sender === 'waiter') {
-          allReplyMsgs.push({ ...m, _threadKey: thread.key });
-        }
-      });
-    });
-
-    const currentIds = new Set(allReplyMsgs.map(m => m.id));
-    if (seenWaiterChatMsgIds === null) {
-      seenWaiterChatMsgIds = currentIds;
-      return;
-    }
-
-    const newReplies = allReplyMsgs.filter(m => !seenWaiterChatMsgIds.has(m.id));
-    seenWaiterChatMsgIds = currentIds;
-
-    if (newReplies.length > 0) {
-      playPcNotificationChime();
-      const activeModalId = document.getElementById('activeChatGreetingId')?.value;
-      const activeG = activeModalId ? (window.PhantomState.greetings || {})[activeModalId] : null;
-      const activeKey = activeG ? getChatThreadKeyForGreeting(activeG) : '';
-      const modalOpen = document.getElementById('screenWaiterChatModal')?.classList.contains('open');
-
-      newReplies.forEach(rep => {
-        if (modalOpen && activeKey && rep._threadKey === activeKey) {
-          markWaiterMessagesReadByScreen(activeKey);
-          renderScreenWaiterChatMessages(activeKey);
-        }
-        sendDesktopAlertForGreeting({
-          id: rep.id,
-          table: rep.table,
-          text: `رد من الويتر: ${rep.text}`,
-          senderLabel: rep.senderName || 'الويتر'
-        });
-      });
-    }
   }
 
   function setScreenGreetingBgMode(mode) {
@@ -1232,14 +1148,6 @@
 
     strip.appendChild(leftGroup);
 
-    const unreadCount = getUnreadWaiterCountForGreeting(g);
-    if (unreadCount > 0) {
-      const unreadPill = document.createElement('span');
-      unreadPill.className = 'unread-chat-badge';
-      unreadPill.innerText = `💬 رد جديد (${unreadCount})`;
-      strip.appendChild(unreadPill);
-    }
-
     if (visualAlertIds.has(g.id)) {
       const newTag = document.createElement('span');
       newTag.className = 'new-badge-visual';
@@ -1502,7 +1410,6 @@
   window.onPhantomUpdate = function() {
     updatePcAlertStatusUI();
     populateScreenTablesDatalist();
-    checkNewWaiterReplies();
 
     const activeModalId = document.getElementById('activeChatGreetingId')?.value;
     if (activeModalId && document.getElementById('screenWaiterChatModal')?.classList.contains('open')) {
@@ -1631,7 +1538,6 @@
       const isAr = isArabicMessage(g.text);
       const isDisp = g.status === 'displayed' || currentDisplayedId === g.id;
       const isNewlyAlerted = visualAlertIds.has(g.id);
-      const unreadCount = getUnreadWaiterCountForGreeting(g);
       const dataUrl = buildPhoneScreenshotDataUrl(g);
 
       const card = document.createElement('div');
@@ -1673,9 +1579,7 @@
       const chatBtn = document.createElement('button');
       chatBtn.className = 'btn btn-purple';
       chatBtn.style.flex = '1';
-      chatBtn.innerText = unreadCount > 0
-        ? (isAr ? `💬 محادثة (${unreadCount})` : `💬 Chat (${unreadCount})`)
-        : (isAr ? '💬 محادثة' : '💬 Chat');
+      chatBtn.innerText = isAr ? '📢 تنبيه الويتر' : '📢 Alert Waiter';
       chatBtn.onclick = () => openScreenWaiterChat(g.id);
 
       const editBtn = document.createElement('button');
