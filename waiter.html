@@ -74,31 +74,24 @@
     display: flex;
     flex-direction: column;
     gap: 7px;
-    margin-bottom: 10px;
   }
   .chat-msg {
-    max-width: 86%;
-    padding: 7px 11px;
+    max-width: 92%;
+    padding: 8px 11px;
     border-radius: 11px;
     font-size: 13px;
     line-height: 1.45;
   }
   .chat-msg.from-screen {
-    align-self: flex-start;
+    align-self: stretch;
     background: #231336;
     border: 1px solid #9333ea;
     color: #f3e8ff;
   }
-  .chat-msg.from-waiter {
-    align-self: flex-end;
-    background: #0f2417;
-    border: 1px solid #16a34a;
-    color: #dcfce7;
-  }
   .chat-msg-meta {
     font-size: 10px;
-    opacity: 0.75;
-    margin-top: 2px;
+    opacity: 0.8;
+    margin-top: 3px;
   }
   @keyframes flashDanger {
     0%, 100% { background-color: #09090b; }
@@ -189,11 +182,11 @@
     <div id="myTablesList" style="display:flex; flex-direction:column; gap:6px; max-height:240px; overflow-y:auto;"></div>
   </div>
 
-  <!-- محادثة مباشرة بين صفحة الشاشة والويتر -->
+  <!-- رسائل واردة من صفحة الشاشة فقط (بدون إرسال من الويتر) -->
   <div class="card" style="margin-bottom:14px; border-color:#7e22ce;">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
       <div style="font-size:14px; font-weight:800; color:#e9d5ff;">
-        💬 محادثة مع صفحة الشاشة • Screen Chat
+        📺 رسائل واردة من صفحة الشاشة • Screen Notices
       </div>
       <span id="waiterChatUnreadBadge" class="badge" style="display:none; background:#ef4444; color:#fff;"></span>
     </div>
@@ -201,14 +194,9 @@
     <select id="waiterChatThreadSelect" style="margin-bottom:8px; font-size:13px;" onchange="renderWaiterScreenChat()"></select>
 
     <div id="waiterScreenChatMessages" class="chat-messages-box"></div>
-
-    <div style="display:flex; gap:8px;">
-      <input type="text" id="waiterScreenChatInput" placeholder="اكتب ردك للشاشة (مثلاً: تمام، ناطرينك)..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); sendWaiterChatReply(); }">
-      <button type="button" class="btn btn-purple" onclick="sendWaiterChatReply()">إرسال</button>
-    </div>
   </div>
 
-  <!-- إرسال وتعديل تحية مباشرة للشاشة -->
+  <!-- إرسال وتعديل تحية مباشرة للشاشة + تنبيه تأخر التحية -->
   <div id="waiterGreetingCard" class="card waiter-greeting-card is-compact" style="margin-bottom:14px; border-color:#3b3216;">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
       <div style="font-size:14px; font-weight:700; color:#d4af37;">
@@ -733,30 +721,15 @@
 
   function getWaiterRelevantChatThreads() {
     const chatsMap = window.PhantomState.screenWaiterChats || {};
-    const threads = Object.values(chatsMap).filter(th => {
-      if (!th || !th.messages) return false;
-      const msgs = Object.values(th.messages).filter(Boolean);
-      if (!msgs.length) return false;
-      const wId = String(th.waiterId || '');
-      return !wId || wId === String(assignedWaiterId);
-    });
-
-    Object.values(window.PhantomState.greetings || {}).forEach(g => {
-      if (!g || !g.id || g.isUpdateNotice) return;
-      if (String(g.waiterId || '') === String(assignedWaiterId) && !threads.some(t => t.key === g.id)) {
-        threads.push({
-          key: g.id,
-          greetingId: g.id,
-          table: normalizeTableId(g.table) || 'SCREEN',
-          waiterId: String(assignedWaiterId),
-          messages: {},
-          _previewText: String(g.text || '').replace(/\s+/g, ' ').slice(0, 25),
-          updatedAt: g.createdAt || 0
-        });
-      }
-    });
-
-    return threads.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    return Object.values(chatsMap)
+      .filter(th => {
+        if (!th || !th.messages) return false;
+        const hasScreenMsg = Object.values(th.messages).some(m => m && m.sender === 'screen');
+        if (!hasScreenMsg) return false;
+        const wId = String(th.waiterId || '');
+        return !wId || wId === String(assignedWaiterId);
+      })
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   }
 
   function syncWaiterChatSelectorAndMessages() {
@@ -767,14 +740,14 @@
     const threads = getWaiterRelevantChatThreads();
     let totalUnread = 0;
     threads.forEach(th => {
-      const msgs = Object.values((th && th.messages) || {}).filter(Boolean);
-      totalUnread += msgs.filter(m => m.sender === 'screen' && m.readByWaiter !== true).length;
+      const msgs = Object.values((th && th.messages) || {}).filter(m => m && m.sender === 'screen');
+      totalUnread += msgs.filter(m => m.readByWaiter !== true).length;
     });
 
     if (badge) {
       if (totalUnread > 0) {
         badge.style.display = 'inline-block';
-        badge.innerText = `رسالة جديدة (${totalUnread})`;
+        badge.innerText = `رسالة من الشاشة (${totalUnread})`;
       } else {
         badge.style.display = 'none';
       }
@@ -783,12 +756,14 @@
     const prevKey = sel.value;
     sel.innerHTML = '';
     if (!threads.length) {
-      sel.innerHTML = '<option value="">لا توجد محادثات مع الشاشة حالياً</option>';
+      sel.innerHTML = '<option value="">لا توجد رسائل واردة من الشاشة حالياً</option>';
     } else {
       threads.forEach(th => {
-        const msgs = Object.values((th && th.messages) || {}).filter(Boolean);
-        const unread = msgs.filter(m => m.sender === 'screen' && m.readByWaiter !== true).length;
-        const lbl = `طاولة #${th.table || '---'}${th._previewText ? ` • "${th._previewText}"` : ''}${unread > 0 ? ` (${unread} جديد)` : ''}`;
+        const msgs = Object.values((th && th.messages) || {}).filter(m => m && m.sender === 'screen');
+        const unread = msgs.filter(m => m.readByWaiter !== true).length;
+        const lastMsg = msgs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+        const preview = lastMsg ? String(lastMsg.text || '').replace(/\s+/g, ' ').slice(0, 26) : '';
+        const lbl = `طاولة #${th.table || '---'}${preview ? ` • "${preview}"` : ''}${unread > 0 ? ` (${unread} جديد)` : ''}`;
         sel.innerHTML += `<option value="${escapeHtml(th.key)}">${escapeHtml(lbl)}</option>`;
       });
       if (prevKey && sel.querySelector(`option[value="${prevKey}"]`)) {
@@ -806,18 +781,18 @@
 
     const key = sel.value;
     if (!key) {
-      box.innerHTML = '<div style="text-align:center; color:#71717a; font-size:12px; padding:12px;">عندما تبعث الشاشة رسالة (مثل: لحظة بس أو انتظر)، ستظهر هنا للرد عليها فوراً.</div>';
+      box.innerHTML = '<div style="text-align:center; color:#71717a; font-size:12px; padding:12px;">عندما تبعت الشاشة رسالة (مثل: انتظر أو في عطل أو تأخير)، ستظهر هنا للقراءة فقط.</div>';
       return;
     }
 
     const thread = (window.PhantomState.screenWaiterChats || {})[key];
     const msgs = thread && thread.messages
-      ? Object.values(thread.messages).filter(Boolean).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+      ? Object.values(thread.messages).filter(m => m && m.sender === 'screen').sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
       : [];
 
     let markedAny = false;
     msgs.forEach(m => {
-      if (m && m.sender === 'screen' && m.readByWaiter !== true) {
+      if (m && m.readByWaiter !== true) {
         m.readByWaiter = true;
         fbPatchItem(`screenWaiterChats/${key}/messages`, m.id, { readByWaiter: true });
         markedAny = true;
@@ -826,76 +801,17 @@
     if (markedAny) saveLocal(true);
 
     if (!msgs.length) {
-      box.innerHTML = '<div style="text-align:center; color:#71717a; font-size:12px; padding:12px;">لا توجد رسائل في هذه المحادثة بعد.</div>';
+      box.innerHTML = '<div style="text-align:center; color:#71717a; font-size:12px; padding:12px;">لا توجد رسائل واردة من الشاشة في هذا البند.</div>';
       return;
     }
 
-    box.innerHTML = msgs.map(m => {
-      const isScr = m.sender === 'screen';
-      return `
-        <div class="chat-msg ${isScr ? 'from-screen' : 'from-waiter'}">
-          <div>${escapeHtml(m.text)}</div>
-          <div class="chat-msg-meta">${isScr ? '📺 الشاشة' : '🍽️ أنت'} • ${escapeHtml(m.timeStr || '')}</div>
-        </div>
-      `;
-    }).join('');
+    box.innerHTML = msgs.map(m => `
+      <div class="chat-msg from-screen">
+        <div>${escapeHtml(m.text)}</div>
+        <div class="chat-msg-meta">📺 رسالة من الشاشة • ${escapeHtml(m.timeStr || '')}</div>
+      </div>
+    `).join('');
     box.scrollTop = box.scrollHeight;
-  }
-
-  function sendWaiterChatReply() {
-    const sel = document.getElementById('waiterChatThreadSelect');
-    const input = document.getElementById('waiterScreenChatInput');
-    if (!sel || !input) return;
-
-    const key = sel.value;
-    const text = (input.value || '').trim();
-    if (!key) return alert('لا توجد محادثة محددة');
-    if (!text) return;
-
-    const existingThread = (window.PhantomState.screenWaiterChats || {})[key] || {};
-    const gr = (window.PhantomState.greetings || {})[key] || {};
-    const tableId = normalizeTableId(existingThread.table || gr.table) || 'SCREEN';
-    const msgId = 'MSG_WTR_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
-    const msgObj = {
-      id: msgId,
-      greetingId: existingThread.greetingId || gr.id || key,
-      table: tableId,
-      waiterId: String(assignedWaiterId),
-      sender: 'waiter',
-      senderName: formatWaiterLabel(assignedWaiterId),
-      text,
-      readByWaiter: true,
-      readByScreen: false,
-      createdAt: Date.now(),
-      timeStr: window.PhantomAPI.getUAETimeString()
-    };
-
-    if (!window.PhantomState.screenWaiterChats) window.PhantomState.screenWaiterChats = {};
-    if (!window.PhantomState.screenWaiterChats[key]) {
-      window.PhantomState.screenWaiterChats[key] = {
-        key,
-        greetingId: existingThread.greetingId || gr.id || key,
-        table: tableId,
-        waiterId: String(assignedWaiterId),
-        messages: {}
-      };
-    }
-    window.PhantomState.screenWaiterChats[key].updatedAt = Date.now();
-    window.PhantomState.screenWaiterChats[key].messages = window.PhantomState.screenWaiterChats[key].messages || {};
-    window.PhantomState.screenWaiterChats[key].messages[msgId] = msgObj;
-
-    fbPatchItem('screenWaiterChats', key, {
-      key,
-      greetingId: existingThread.greetingId || gr.id || key,
-      table: tableId,
-      waiterId: String(assignedWaiterId),
-      updatedAt: Date.now()
-    });
-    fbSetItem(`screenWaiterChats/${key}/messages`, msgId, msgObj);
-
-    input.value = '';
-    saveLocal(true);
-    renderWaiterScreenChat();
   }
 
   function sanitizeBgMode(rawMode) {
@@ -1033,6 +949,28 @@
     fbSetItem('greetings', alertId, alertObj);
   }
 
+  function sendSentGreetingDelayAlert(grId) {
+    const gr = (window.PhantomState.greetings || {})[grId];
+    if (!gr) return;
+    const cleanTbl = normalizeTableId(gr.table) || 'SCREEN';
+    const wLabel = formatWaiterLabel(assignedWaiterId);
+    const alertId = 'ALERT_DELAY_' + Date.now();
+    window.PhantomAPI.sendGreetingDelayAlert({
+      id: alertId,
+      greetingId: gr.id,
+      table: cleanTbl,
+      greetingText: gr.text,
+      waiterId: assignedWaiterId,
+      waiterName: wLabel,
+      message: `تنبيه: التحية تأخرت لطاولة #${cleanTbl} (${gr.text}) • Greeting Delayed for Table #${cleanTbl} (${wLabel})`,
+      status: 'active',
+      createdAt: Date.now(),
+      timeStr: window.PhantomAPI.getUAETimeString()
+    });
+    fbPatchItem('greetings', grId, { delayAlertSentAt: Date.now() });
+    alert('تم إرسال تنبيه للشاشة بأن التحية تأخرت • Delay Alert Sent to Screen!');
+  }
+
   function renderWaiterSentGreetings() {
     const box = document.getElementById('waiterSentGreetingsList');
     if (!box) return;
@@ -1056,7 +994,10 @@
             </div>
             <div class="sent-greeting-text">${escapeHtml(g.text || '')}</div>
           </div>
-          <button type="button" class="btn btn-update btn-sm" onclick="startEditWaiterGreeting('${escapeHtml(g.id)}')">✏️ تعديل</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-warning btn-sm" onclick="sendSentGreetingDelayAlert('${escapeHtml(g.id)}')">⚠️ تأخرت</button>
+            <button type="button" class="btn btn-update btn-sm" onclick="startEditWaiterGreeting('${escapeHtml(g.id)}')">✏️ تعديل</button>
+          </div>
         </div>
       `).join('');
   }
