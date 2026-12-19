@@ -179,7 +179,6 @@
     <div id="myTablesList" style="display:flex; flex-direction:column; gap:6px; max-height:240px; overflow-y:auto;"></div>
   </div>
 
-  <!-- إرسال وتعديل تحية مباشرة للشاشة + تنبيه تأخر التحية + رسائل الشاشة أسفل كل تحية -->
   <div id="waiterGreetingCard" class="card" style="margin-bottom:14px; border-color:#3b3216;">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
       <div style="font-size:14px; font-weight:700; color:#d4af37;">
@@ -457,27 +456,9 @@
   function fbSetItem(col, key, val) { fbRoomRef.child(col).child(String(key)).set(val); }
   function fbPatchItem(col, key, patch) { fbRoomRef.child(col).child(String(key)).update(patch); }
 
+  // تم إيقاف التدوير التلقائي لسكاشن الفري؛ التدوير يتم يدوياً من الأدمن فقط
   function autoRotateFreeSectionsIfNewNight() {
-    const nightKey = getCurrentNightKey();
-    if (!window.PhantomState.settings) window.PhantomState.settings = {};
-    if (window.PhantomState.settings.freeSectionsRotatedNight === nightKey) return;
-
-    const freeSecs = Object.values(window.PhantomState.sections || {})
-      .filter(s => s && isFreeSectionItem(s) && s.active !== false)
-      .sort((a,b) => (Number(a.num) || 0) - (Number(b.num) || 0));
-
-    if (freeSecs.length >= 2) {
-      const prevWaiters = freeSecs.map(s => s.waiterId || '');
-      freeSecs.forEach((sec, idx) => {
-        const prevIdx = (idx - 1 + freeSecs.length) % freeSecs.length;
-        const nextW = prevWaiters[prevIdx];
-        window.PhantomState.sections[sec.id].waiterId = nextW;
-        fbPatchItem('sections', sec.id, { waiterId: nextW });
-      });
-      window.PhantomState.settings.freeSectionsRotatedNight = nightKey;
-      fbRoomRef.child('settings').update({ freeSectionsRotatedNight: nightKey });
-      saveLocal(true);
-    }
+    return;
   }
 
   if (bc) {
@@ -1604,7 +1585,7 @@
         ? '<span class="badge" style="background:#16a34a; color:#fff;">مفعّلة • Active</span>'
         : '<span class="badge" style="background:#27272f; color:#a1a1aa;">فارغة • Idle</span>';
 
-      let modeBadge = '<span class="badge" style="background:#27272f; color:#e4e4e7;">PAID</span>';
+      let modeBadge = '<span class="badge" style="background:#27272f; color:#e4e4e7;">مفعّلة • Active</span>';
       if (item.sessionMode === 'free') {
         modeBadge = '<span class="badge" style="background:#0c4a6e; color:#7dd3fc;">FREE</span>';
       } else if (item.sessionMode === 'drinks') {
@@ -1731,7 +1712,7 @@
       const isActivated = kind === 'table_activated';
       const pVal = window.PhantomAPI.getTablePrice(cleanTbl);
 
-      let modeBadge = '<span class="badge" style="background:#27272f; color:#e4e4e7;">PAID</span>';
+      let modeBadge = '<span class="badge" style="background:#27272f; color:#e4e4e7;">مفعّلة • Active</span>';
       if (rMode === 'free') {
         modeBadge = '<span class="badge" style="background:#0c4a6e; color:#7dd3fc;">FREE</span>';
       } else if (rMode === 'drinks') {
@@ -1790,4 +1771,3 @@
 </script>
 </body>
 </html>
-
