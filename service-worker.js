@@ -1,16 +1,26 @@
-const CACHE_NAME = 'phantom-club-mobile-v1';
+const CACHE_NAME = 'phantom-club-mobile-v2';
 const FILES_TO_CACHE = [
   './',
   './guest.html',
   './admin.html',
   './waiter.html',
   './door.html',
-  './manifest.json'
+  './manifest.json',
+  './manifest-waiter.json',
+  './manifest-door.json'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(FILES_TO_CACHE))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(
+        FILES_TO_CACHE.map((url) =>
+          fetch(url, { cache: 'no-store' })
+            .then((res) => (res.ok ? cache.put(url, res) : null))
+            .catch(() => null)
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -27,6 +37,14 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.ok && event.request.url.startsWith(self.location.origin)) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
