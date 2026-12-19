@@ -197,8 +197,8 @@
 
         <div id="waiterGreetingStyleOptions" class="snap-style-options is-collapsed">
           <div class="snap-bg-pills">
-            <button type="button" class="snap-pill active" id="bgPillWhite" onclick="setGreetingBgMode('white')">⬜ خلفية نص بيضاء</button>
-            <button type="button" class="snap-pill" id="bgPillClear" onclick="setGreetingBgMode('transparent')">🚫 بدون خلفية نص</button>
+            <button type="button" class="snap-pill" id="bgPillWhite" onclick="setGreetingBgMode('white')">⬜ خلفية نص بيضاء</button>
+            <button type="button" class="snap-pill active" id="bgPillClear" onclick="setGreetingBgMode('transparent')">🚫 بدون خلفية نص</button>
             <button type="button" class="snap-pill" onclick="insertGreetingNewLine()">↵ سطر جديد</button>
           </div>
 
@@ -216,8 +216,8 @@
             <div class="snap-control-item">
               <div class="snap-control-label"><span>لون الكتابة</span></div>
               <select id="greetingTextColor" style="padding:6px 8px; font-size:12px;" onchange="renderGreetingLivePreview()">
-                <option value="#09090b">أسود • Black</option>
                 <option value="#ffffff">أبيض • White</option>
+                <option value="#09090b">أسود • Black</option>
                 <option value="#d4af37">ذهبي • Gold</option>
                 <option value="#16a34a">أخضر • Green</option>
                 <option value="#dc2626">أحمر • Red</option>
@@ -456,7 +456,6 @@
   function fbSetItem(col, key, val) { fbRoomRef.child(col).child(String(key)).set(val); }
   function fbPatchItem(col, key, patch) { fbRoomRef.child(col).child(String(key)).update(patch); }
 
-  // تم إيقاف التدوير التلقائي لسكاشن الفري؛ التدوير يتم يدوياً من الأدمن فقط
   function autoRotateFreeSectionsIfNewNight() {
     return;
   }
@@ -653,7 +652,7 @@
   let snoozedAlertIds = new Set();
   let lastRenderedRequestsSignature = '';
   let tablesBaselineInitialized = false;
-  let currentGreetingBgMode = 'white';
+  let currentGreetingBgMode = 'transparent';
   let editingWaiterGreetingId = null;
   let isWaiterGreetingStyleExpanded = false;
 
@@ -725,7 +724,7 @@
   }
 
   function sanitizeBgMode(rawMode) {
-    return rawMode === 'transparent' ? 'transparent' : 'white';
+    return rawMode === 'white' ? 'white' : 'transparent';
   }
 
   function setGreetingBgMode(mode) {
@@ -756,12 +755,12 @@
   function getGreetingStyleConfig() {
     const fontKey = document.getElementById('greetingFontStyle')?.value || 'cairo_bold';
     const fontCfg = FONT_PRESETS[fontKey] || FONT_PRESETS.cairo_bold;
-    const textColor = document.getElementById('greetingTextColor')?.value || '#09090b';
+    const mode = sanitizeBgMode(currentGreetingBgMode);
+    const textColor = document.getElementById('greetingTextColor')?.value || (mode === 'white' ? '#09090b' : '#ffffff');
     const letterSpacing = Number(document.getElementById('greetingLetterSpacing')?.value ?? 1);
     const wordSpacing = Number(document.getElementById('greetingWordSpacing')?.value ?? 4);
     const lineHeight = Number(document.getElementById('greetingLineHeight')?.value ?? 1.55);
-    const mode = sanitizeBgMode(currentGreetingBgMode);
-    const bgColor = mode === 'transparent' ? 'transparent' : '#ffffff';
+    const bgColor = mode === 'white' ? '#ffffff' : 'transparent';
 
     return {
       textBg: mode,
@@ -938,17 +937,17 @@
     el.style.fontFamily = styleCfg.fontFamily || preset.fontFamily;
     el.style.fontWeight = styleCfg.fontWeight || preset.fontWeight;
     el.style.fontStyle = styleCfg.fontItalic || preset.fontStyle;
-    el.style.color = styleCfg.textColor || (mode === 'transparent' ? '#ffffff' : '#09090b');
+    el.style.color = styleCfg.textColor || (mode === 'white' ? '#09090b' : '#ffffff');
     el.style.letterSpacing = `${Number(styleCfg.letterSpacing ?? 0)}px`;
     el.style.wordSpacing = `${Number(styleCfg.wordSpacing ?? 0)}px`;
     el.style.lineHeight = String(Number(styleCfg.lineHeight ?? 1.5));
 
-    if (mode === 'transparent') {
-      el.style.backgroundColor = 'transparent';
-      el.style.boxShadow = 'none';
-    } else {
+    if (mode === 'white') {
       el.style.backgroundColor = '#ffffff';
       el.style.boxShadow = '0 4px 14px rgba(0, 0, 0, 0.25)';
+    } else {
+      el.style.backgroundColor = 'transparent';
+      el.style.boxShadow = 'none';
     }
   }
 
@@ -1082,7 +1081,11 @@
     }
   }
 
-  function silentlyArmSafariAudio() {
+  function silentlyArmSafariAudio(ev) {
+    if (ev && ev.target && ev.target.closest('input, textarea, select, [contenteditable="true"]')) {
+      return;
+    }
+    if (safariAudioUnlocked) return;
     try {
       const ctx = getOrCreateAudioCtx();
       if (ctx && ctx.state === 'suspended') {
