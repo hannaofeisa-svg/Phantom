@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <link rel="manifest" href="./manifest-admin.json">
-  <script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {})); }</script>
+  <script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=phantom_v5').catch(() => {})); }</script>
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -74,6 +74,7 @@
     .price-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap:10px; margin-top:12px; }
     .price-item { background:#0d0d11; border:1px solid #27272f; border-radius:12px; padding:10px; display:flex; flex-direction:column; gap:8px; }
     .opener-tag { background:#102619; border:1px solid #16a34a; color:#86efac; border-radius:8px; padding:4px 8px; font-size:11px; font-weight:700; }
+    .audit-bar { background:#0d0d11; border:1px solid #27272f; border-radius:12px; padding:8px 12px; margin-bottom:14px; font-size:12px; color:#cbd5e1; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
   </style>
   <title>Phantom Club | الإدارة والسكاشن (1-12) + سكاشن الفري</title>
 </head>
@@ -89,7 +90,7 @@
 </div>
 
 <div id="mainApp" style="display:none; max-width:1240px; margin:0 auto; padding:16px;">
-  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; border-bottom:1px solid #27272f; padding-bottom:14px;">
+  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; border-bottom:1px solid #27272f; padding-bottom:14px;">
     <div>
       <h2 class="gold" style="margin:0;">PHANTOM CLUB — السكاشن والويترية والطاولات (عادي + فري)</h2>
       <div style="font-size:13px; color:#a1a1aa;">توقيت الإمارات: <span id="uaeClock" style="color:#fff; font-weight:700;"></span> | حالة النظام: <span id="clubStatusBadge"></span> | مزامنة Firebase: <span id="adminFbStatus" style="color:#4ade80; font-weight:700;">متصل</span></div>
@@ -100,6 +101,11 @@
       <button class="btn btn-dark" onclick="resetToExactRoster()">استعادة التوزيع الأساسي</button>
       <button class="btn btn-danger" onclick="confirmReset()">تصفير الليلة وإغلاق الطاولات</button>
     </div>
+  </div>
+
+  <div class="audit-bar">
+    <div>🕵️ آخر تعديل للسكاشن: <strong id="sectionsAuditSummary" style="color:#fde68a;">لا يوجد سجل بعد</strong></div>
+    <div id="sectionsAuditTime" style="color:#94a3b8;">---</div>
   </div>
 
   <!-- شريط الأقسام الثلاثة المستقلة -->
@@ -530,6 +536,7 @@
   const bc = new BroadcastChannel(PHANTOM_ROOM);
   let hasInitialFirebaseSync = false;
   let currentAdminBgMode = 'white';
+  let activeAdminOperator = 'Admin';
 
   const FONT_PRESETS = {
     cairo_bold: { fontFamily: "'Cairo', sans-serif", fontWeight: '900', fontStyle: 'normal' },
@@ -537,6 +544,69 @@
     amiri_classic: { fontFamily: "'Amiri', serif", fontWeight: '700', fontStyle: 'normal' },
     modern_wide: { fontFamily: "'Cairo', sans-serif", fontWeight: '800', fontStyle: 'italic' }
   };
+
+  function getActorLabel() {
+    const platform = (navigator && navigator.platform) ? navigator.platform : 'web';
+    return `${activeAdminOperator} (${location.pathname || 'admin.html'} | ${platform})`;
+  }
+
+  function recordSectionsAudit(reason, extra = {}) {
+    const now = Date.now();
+    const payload = {
+      updatedAt: now,
+      updatedAtIso: new Date(now).toISOString(),
+      updatedBy: getActorLabel(),
+      reason: reason || 'sections_update',
+      ...extra
+    };
+    window.PhantomState.sectionsAudit = payload;
+    fbRoomRef.child('sectionsAudit').set(payload).catch(() => {});
+    renderSectionsAuditBar();
+  }
+
+  function renderSectionsAuditBar() {
+    const summaryEl = document.getElementById('sectionsAuditSummary');
+    const timeEl = document.getElementById('sectionsAuditTime');
+    const audit = window.PhantomState && window.PhantomState.sectionsAudit;
+    if (!summaryEl || !timeEl) return;
+    if (!audit || !audit.updatedAt) {
+      summaryEl.innerText = 'لا يوجد سجل بعد';
+      timeEl.innerText = '---';
+      return;
+    }
+    summaryEl.innerText = `${audit.updatedBy || 'admin'} — ${audit.reason || 'update'}`;
+    timeEl.innerText = audit.updatedAtIso || new Date(audit.updatedAt).toISOString();
+  }
+
+  function isFreeSectionItem(sec) {
+    if (!sec || typeof sec !== 'object' || sec.active === false) return false;
+    if (sec.isFree === true || sec.isFree === 'true' || sec.isFree === 1) return true;
+    const typeStr = String(sec.type || '').trim().toLowerCase();
+    if (typeStr === 'free' || typeStr === 'free_section') return true;
+    const idStr = String(sec.id || '').trim().toUpperCase();
+    return idStr.startsWith('FS') || idStr.startsWith('FREE');
+  }
+
+  function validateSectionsAssignments(sectionsMap, allowSwapOverride = false) {
+    const mismatches = [];
+    Object.entries(sectionsMap || {}).forEach(([secId, sec]) => {
+      if (!sec || typeof sec !== 'object' || sec.active === false) return;
+      const waiterId = String(sec.waiterId || '').trim().toUpperCase();
+      if (!waiterId) return;
+      const isFreeSec = isFreeSectionItem(sec);
+      const isFreeWaiter = waiterId.startsWith('FW');
+      if (isFreeSec && !isFreeWaiter) mismatches.push(`${secId} (Free) ← ${waiterId}`);
+      else if (!isFreeSec && isFreeWaiter) mismatches.push(`${secId} (Regular) ← ${waiterId}`);
+    });
+    if (mismatches.length && !allowSwapOverride) {
+      return confirm(
+        'تنبيه: يوجد تعاكس بين سكاشن الفري والويترز:\n' +
+        mismatches.join('\n') +
+        '\n\nهل تريد المتابعة وحفظ هذا التوزيع فعلاً؟'
+      );
+    }
+    return true;
+  }
 
   function setAdminGreetingBgMode(mode) {
     currentAdminBgMode = mode;
@@ -649,15 +719,6 @@
     return [...new Set(parts)].sort(compareTableIds);
   }
 
-  function isFreeSectionItem(sec) {
-    if (!sec || typeof sec !== 'object' || sec.active === false) return false;
-    if (sec.isFree === true || sec.isFree === 'true' || sec.isFree === 1) return true;
-    const typeStr = String(sec.type || '').trim().toLowerCase();
-    if (typeStr === 'free' || typeStr === 'free_section') return true;
-    const idStr = String(sec.id || '').trim().toUpperCase();
-    return idStr.startsWith('FS') || idStr.startsWith('FREE');
-  }
-
   function getWaiterMode(w) {
     if (!w) return 'regular';
     return (w.mode === 'free' || w.type === 'free' || w.isFree === true) ? 'free' : 'regular';
@@ -748,6 +809,7 @@
     },
     waiters: JSON.parse(JSON.stringify(DEFAULT_ROSTER_WAITERS)),
     sections: JSON.parse(JSON.stringify(DEFAULT_ROSTER_SECTIONS)),
+    sectionsAudit: null,
     tables: {},
     requests: {},
     greetings: {},
@@ -770,6 +832,7 @@
     }
     if (cached.waiters && Object.keys(cached.waiters).length > 0) window.PhantomState.waiters = cached.waiters;
     if (cached.sections && Object.keys(cached.sections).length > 0) window.PhantomState.sections = cached.sections;
+    if (cached.sectionsAudit) window.PhantomState.sectionsAudit = cached.sectionsAudit;
     if (cached.tables) window.PhantomState.tables = cached.tables;
     if (cached.requests) window.PhantomState.requests = cached.requests;
     if (cached.greetings) window.PhantomState.greetings = cached.greetings;
@@ -793,18 +856,25 @@
 
   bc.onmessage = (ev) => {
     if (ev.data && (ev.data.type === 'SYNC' || ev.data.type === 'HARD_RESET')) {
-      if (ev.data.state) window.PhantomState = ev.data.state;
+      if (ev.data.state) {
+        window.PhantomState.requests = ev.data.state.requests || window.PhantomState.requests;
+        window.PhantomState.greetings = ev.data.state.greetings || window.PhantomState.greetings;
+        window.PhantomState.screenAlerts = ev.data.state.screenAlerts || window.PhantomState.screenAlerts;
+        window.PhantomState.doorAlerts = ev.data.state.doorAlerts || window.PhantomState.doorAlerts;
+        window.PhantomState.guestNotifications = ev.data.state.guestNotifications || window.PhantomState.guestNotifications;
+        window.PhantomState.lastResetSignal = ev.data.state.lastResetSignal || window.PhantomState.lastResetSignal;
+      }
       if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
     }
   };
 
-  // مزامنة Firebase فقط (بدون أي تدوير تلقائي للسكاشن)
   fbRoomRef.on('value', (snap) => {
     hasInitialFirebaseSync = true;
     const remote = snap.val();
     if (!remote || typeof remote !== 'object') {
       fbRoomRef.child('sections').set(window.PhantomState.sections);
       fbRoomRef.child('waiters').set(window.PhantomState.waiters);
+      recordSectionsAudit('initial_seed');
       if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
       return;
     }
@@ -835,6 +905,7 @@
     } else {
       window.PhantomState.sections = {};
     }
+    window.PhantomState.sectionsAudit = remote.sectionsAudit || null;
     window.PhantomState.tables = remote.tables || {};
     window.PhantomState.requests = remote.requests || {};
     window.PhantomState.greetings = remote.greetings || {};
@@ -843,6 +914,7 @@
     window.PhantomState.guestNotifications = remote.guestNotifications || {};
     window.PhantomState.lastResetSignal = remote.lastResetSignal || null;
     saveLocal(false);
+    renderSectionsAuditBar();
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   });
 
@@ -854,6 +926,7 @@
     ROSTER_WAITERS = JSON.parse(JSON.stringify(window.PhantomState.waiters));
     ROSTER_SECTIONS = JSON.parse(JSON.stringify(window.PhantomState.sections));
     fbRoomRef.child('permanentRoster').set(window.PhantomState.permanentRoster);
+    recordSectionsAudit('permanent_snapshot');
   }
 
   function showClearFeedback(msg) {
@@ -937,10 +1010,14 @@
 
   window.PhantomAPI = {
     restoreDefaultRoster() {
-      window.PhantomState.waiters = JSON.parse(JSON.stringify(ROSTER_WAITERS));
-      window.PhantomState.sections = JSON.parse(JSON.stringify(ROSTER_SECTIONS));
+      const nextWaiters = JSON.parse(JSON.stringify(DEFAULT_ROSTER_WAITERS));
+      const nextSections = JSON.parse(JSON.stringify(DEFAULT_ROSTER_SECTIONS));
+      if (!validateSectionsAssignments(nextSections, false)) return;
+      window.PhantomState.waiters = nextWaiters;
+      window.PhantomState.sections = nextSections;
       fbRoomRef.child('waiters').set(window.PhantomState.waiters);
       fbRoomRef.child('sections').set(window.PhantomState.sections);
+      recordSectionsAudit('restore_default_roster');
       getAllConfiguredTables().forEach(tId => {
         const k = normalizeTableId(tId);
         const sec = this.getSectionForTable(k);
@@ -1057,9 +1134,12 @@
     assignSectionWaiter(sectionId, waiterId, alsoUpdateActiveTables = true, scope = 'today') {
       const sec = window.PhantomState.sections[sectionId];
       if (!sec) return;
-      const updatedSec = { ...sec, waiterId, updatedAt: Date.now() };
+      const preview = { ...window.PhantomState.sections, [sectionId]: { ...sec, waiterId } };
+      if (!validateSectionsAssignments(preview, false)) return;
+      const updatedSec = { ...sec, waiterId, updatedAt: Date.now(), updatedBy: getActorLabel() };
       window.PhantomState.sections[sectionId] = updatedSec;
       fbSetItem('sections', sectionId, updatedSec);
+      recordSectionsAudit(`assign_waiter:${sectionId}->${waiterId}`);
       if (alsoUpdateActiveTables && Array.isArray(sec.tables) && !isFreeSectionItem(sec)) {
         sec.tables.forEach(tId => {
           const k = normalizeTableId(tId);
@@ -1079,9 +1159,10 @@
       const sec = window.PhantomState.sections[sectionId];
       if (!sec) return;
       const cleanTables = [...new Set((newTablesArr || []).map(normalizeTableId).filter(Boolean))].sort(compareTableIds);
-      const updatedSec = { ...sec, name: newName.trim() || sec.name, tables: cleanTables, updatedAt: Date.now() };
+      const updatedSec = { ...sec, name: newName.trim() || sec.name, tables: cleanTables, updatedAt: Date.now(), updatedBy: getActorLabel() };
       window.PhantomState.sections[sectionId] = updatedSec;
       fbSetItem('sections', sectionId, updatedSec);
+      recordSectionsAudit(`update_section:${sectionId}`);
       if (!isFreeSectionItem(sec)) {
         cleanTables.forEach(tId => {
           const k = normalizeTableId(tId);
@@ -1117,6 +1198,7 @@
       };
       window.PhantomState.tables[k] = patched;
       fbSetItem('tables', k, patched);
+      recordSectionsAudit(`transfer_table:${k}->${newWaiterId}`);
       Object.values(window.PhantomState.requests).forEach(r => {
         if (normalizeTableId(r.table) === k && r.status === 'pending') {
           r.waiterId = newWaiterId;
@@ -1137,6 +1219,7 @@
       const updated = { ...obj, id: cleanId, updatedAt: Date.now() };
       window.PhantomState.waiters[cleanId] = updated;
       fbSetItem('waiters', cleanId, updated);
+      recordSectionsAudit(`set_waiter:${cleanId}`);
       saveLocal(true);
       if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
     },
@@ -1179,6 +1262,7 @@
           fbPatchItem('requests', k, { status: 'expired' });
         }
       });
+      recordSectionsAudit('reset_night');
       saveLocal(true);
       if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
     },
@@ -1441,9 +1525,13 @@
     const id = 'S' + String(nextNum).padStart(2, '0') + '_' + Date.now().toString().slice(-3);
     const tables = parseTableListInput(rawTbls);
 
-    const secObj = { id, num: nextNum, name, active: true, isFree: false, type: 'regular', tables, waiterId, updatedAt: Date.now() };
+    const secObj = { id, num: nextNum, name, active: true, isFree: false, type: 'regular', tables, waiterId, updatedAt: Date.now(), updatedBy: getActorLabel() };
+    const preview = { ...window.PhantomState.sections, [id]: secObj };
+    if (!validateSectionsAssignments(preview, false)) return;
+
     window.PhantomState.sections[id] = secObj;
     fbSetItem('sections', id, secObj);
+    recordSectionsAudit(`add_section:${id}`);
 
     tables.forEach(tId => {
       const k = normalizeTableId(tId);
@@ -1472,6 +1560,7 @@
     if (!confirm(`حذف السكشن (${sec.name}) نهائياً من النظام وFirebase؟`)) return;
     delete window.PhantomState.sections[secId];
     fbRemoveItem('sections', secId);
+    recordSectionsAudit(`delete_section:${secId}`);
     saveLocal(true);
     window.onPhantomUpdate();
   }
@@ -1495,10 +1584,15 @@
       type: 'free',
       tables,
       waiterId,
-      updatedAt: Date.now()
+      updatedAt: Date.now(),
+      updatedBy: getActorLabel()
     };
+    const preview = { ...window.PhantomState.sections, [id]: newFreeObj };
+    if (!validateSectionsAssignments(preview, false)) return;
+
     window.PhantomState.sections[id] = newFreeObj;
     fbSetItem('sections', id, newFreeObj);
+    recordSectionsAudit(`add_free_section:${id}`);
     saveLocal(true);
     document.getElementById('newFreeSectionName').value = '';
     document.getElementById('newFreeSectionTables').value = '';
@@ -1510,7 +1604,8 @@
     const sec = window.PhantomState.sections[secId];
     if (!sec) return;
     sec.active = false;
-    fbPatchItem('sections', secId, { active: false, updatedAt: Date.now() });
+    fbPatchItem('sections', secId, { active: false, updatedAt: Date.now(), updatedBy: getActorLabel() });
+    recordSectionsAudit(`disable_free_section:${secId}`);
     saveLocal(true);
     window.onPhantomUpdate();
   }
@@ -1518,13 +1613,14 @@
   function restoreFreeSectionUI(secId) {
     const def = DEFAULT_ROSTER_SECTIONS[secId];
     if (def && !window.PhantomState.sections[secId]) {
-      const restored = { ...JSON.parse(JSON.stringify(def)), updatedAt: Date.now() };
+      const restored = { ...JSON.parse(JSON.stringify(def)), updatedAt: Date.now(), updatedBy: getActorLabel() };
       window.PhantomState.sections[secId] = restored;
       fbSetItem('sections', secId, restored);
     } else if (window.PhantomState.sections[secId]) {
       window.PhantomState.sections[secId].active = true;
-      fbPatchItem('sections', secId, { active: true, updatedAt: Date.now() });
+      fbPatchItem('sections', secId, { active: true, updatedAt: Date.now(), updatedBy: getActorLabel() });
     }
+    recordSectionsAudit(`restore_free_section:${secId}`);
     saveLocal(true);
     window.onPhantomUpdate();
   }
@@ -1538,7 +1634,9 @@
     sec.name = nameInput.value.trim() || sec.name;
     sec.tables = cleanTables;
     sec.updatedAt = Date.now();
-    fbPatchItem('sections', secId, { name: sec.name, tables: cleanTables, updatedAt: sec.updatedAt });
+    sec.updatedBy = getActorLabel();
+    fbPatchItem('sections', secId, { name: sec.name, tables: cleanTables, updatedAt: sec.updatedAt, updatedBy: sec.updatedBy });
+    recordSectionsAudit(`edit_free_section:${secId}`);
     saveLocal(true);
     window.onPhantomUpdate();
     alert('تم حفظ تعديل سكشن الفري ومزامنته على Firebase.');
@@ -1547,14 +1645,17 @@
   function onFreeSectionWaiterChange(secId, newWaiterId) {
     const sec = window.PhantomState.sections[secId];
     if (!sec) return;
+    const preview = { ...window.PhantomState.sections, [secId]: { ...sec, waiterId: newWaiterId } };
+    if (!validateSectionsAssignments(preview, false)) return;
     sec.waiterId = newWaiterId;
     sec.updatedAt = Date.now();
-    fbPatchItem('sections', secId, { waiterId: newWaiterId, updatedAt: sec.updatedAt });
+    sec.updatedBy = getActorLabel();
+    fbPatchItem('sections', secId, { waiterId: newWaiterId, updatedAt: sec.updatedAt, updatedBy: sec.updatedBy });
+    recordSectionsAudit(`free_waiter:${secId}->${newWaiterId}`);
     saveLocal(true);
     window.onPhantomUpdate();
   }
 
-  // تدوير يدوي فقط عند الضغط على الزر
   function rotateFreeSectionsDaily(manualClick = true) {
     if (!manualClick) return;
     const freeSecs = Object.values(window.PhantomState.sections || {})
@@ -1570,12 +1671,13 @@
 
     const prevWaiters = freeSecs.map(s => String(s.waiterId || '').trim());
     const nowTs = Date.now();
+    const actor = getActorLabel();
 
     freeSecs.forEach((sec, idx) => {
       const prevIdx = (idx - 1 + freeSecs.length) % freeSecs.length;
       const nextW = prevWaiters[prevIdx];
-      window.PhantomState.sections[sec.id] = { ...sec, waiterId: nextW, updatedAt: nowTs };
-      fbPatchItem('sections', sec.id, { waiterId: nextW, updatedAt: nowTs });
+      window.PhantomState.sections[sec.id] = { ...sec, waiterId: nextW, updatedAt: nowTs, updatedBy: actor };
+      fbPatchItem('sections', sec.id, { waiterId: nextW, updatedAt: nowTs, updatedBy: actor });
 
       if (nextW && window.PhantomState.waiters[nextW]) {
         const wObj = window.PhantomState.waiters[nextW];
@@ -1587,6 +1689,7 @@
       }
     });
 
+    recordSectionsAudit('rotate_free_sections_manual');
     saveLocal(true);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
     alert('تم تدوير سكاشن الفري بنجاح ومزامنتها!');
@@ -1620,13 +1723,14 @@
     const regWaiterId = String(regSec.waiterId || '').trim();
     const freeWaiterId = String(freeSec.waiterId || '').trim();
     const nowTs = Date.now();
+    const actor = getActorLabel();
 
-    const updatedRegSec = { ...regSec, waiterId: freeWaiterId, updatedAt: nowTs };
-    const updatedFreeSec = { ...freeSec, waiterId: regWaiterId, updatedAt: nowTs };
+    const updatedRegSec = { ...regSec, waiterId: freeWaiterId, updatedAt: nowTs, updatedBy: actor };
+    const updatedFreeSec = { ...freeSec, waiterId: regWaiterId, updatedAt: nowTs, updatedBy: actor };
     window.PhantomState.sections[regSecId] = updatedRegSec;
     window.PhantomState.sections[freeSecId] = updatedFreeSec;
-    fbPatchItem('sections', regSecId, { waiterId: freeWaiterId, updatedAt: nowTs });
-    fbPatchItem('sections', freeSecId, { waiterId: regWaiterId, updatedAt: nowTs });
+    fbPatchItem('sections', regSecId, { waiterId: freeWaiterId, updatedAt: nowTs, updatedBy: actor });
+    fbPatchItem('sections', freeSecId, { waiterId: regWaiterId, updatedAt: nowTs, updatedBy: actor });
 
     if (regWaiterId) setWaiterModeDirect(regWaiterId, 'free');
     if (freeWaiterId) setWaiterModeDirect(freeWaiterId, 'regular');
@@ -1656,6 +1760,7 @@
       });
     }
 
+    recordSectionsAudit(`swap_sections:${regSecId}<->${freeSecId}`);
     saveLocal(true);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
     return true;
@@ -1753,7 +1858,8 @@
     }
 
     targetSec.tables = [...new Set([...(targetSec.tables || []).map(normalizeTableId), tId])].sort(compareTableIds);
-    fbPatchItem('sections', secId, { tables: targetSec.tables, updatedAt: Date.now() });
+    fbPatchItem('sections', secId, { tables: targetSec.tables, updatedAt: Date.now(), updatedBy: getActorLabel() });
+    recordSectionsAudit(`add_table:${tId}->${secId}`);
 
     if (!isFreeSec) {
       const tblObj = {
@@ -1783,18 +1889,19 @@
     if (secId && window.PhantomState.sections[secId]) {
       const s = window.PhantomState.sections[secId];
       s.tables = (s.tables || []).map(normalizeTableId).filter(x => x !== tId);
-      fbPatchItem('sections', secId, { tables: s.tables, updatedAt: Date.now() });
+      fbPatchItem('sections', secId, { tables: s.tables, updatedAt: Date.now(), updatedBy: getActorLabel() });
     } else {
       Object.entries(window.PhantomState.sections).forEach(([kSec, s]) => {
         if (s && Array.isArray(s.tables)) {
           const nextArr = s.tables.map(normalizeTableId).filter(x => x !== tId);
           if (nextArr.length !== s.tables.length) {
             s.tables = nextArr;
-            fbPatchItem('sections', kSec, { tables: nextArr, updatedAt: Date.now() });
+            fbPatchItem('sections', kSec, { tables: nextArr, updatedAt: Date.now(), updatedBy: getActorLabel() });
           }
         }
       });
     }
+    recordSectionsAudit(`remove_table:${tId}`);
 
     const stillInAny = Object.values(window.PhantomState.sections).some(s =>
       s && s.active !== false && Array.isArray(s.tables) && s.tables.map(normalizeTableId).includes(tId)
@@ -1845,7 +1952,7 @@
     Object.entries(window.PhantomState.sections).forEach(([kSec, sec]) => {
       if (sec && sec.waiterId === wId) {
         sec.waiterId = fallbackWaiter;
-        fbPatchItem('sections', kSec, { waiterId: fallbackWaiter, updatedAt: Date.now() });
+        fbPatchItem('sections', kSec, { waiterId: fallbackWaiter, updatedAt: Date.now(), updatedBy: getActorLabel() });
       }
     });
     Object.entries(window.PhantomState.tables).forEach(([kTbl, t]) => {
@@ -1860,6 +1967,7 @@
     });
     delete window.PhantomState.waiters[wId];
     fbRemoveItem('waiters', wId);
+    recordSectionsAudit(`delete_waiter:${wId}`);
     saveLocal(true);
     window.onPhantomUpdate();
     alert('تمت إزالة الويتر وتحديث المسؤوليات على Firebase بنجاح.');
@@ -1868,10 +1976,12 @@
   function checkLogin() {
     const val = document.getElementById('pinInput').value.trim();
     if (val === (window.PhantomState.settings.adminPin || '0000')) {
+      activeAdminOperator = `AdminPIN:${val}`;
       document.getElementById('loginBox').style.display = 'none';
       document.getElementById('mainApp').style.display = 'block';
       restoreActiveAdminTab();
       restoreAllCardStates();
+      renderSectionsAuditBar();
       window.onPhantomUpdate();
     } else {
       alert('رمز الإدارة غير صحيح');
@@ -1903,7 +2013,6 @@
     window.PhantomAPI.assignSectionWaiter(secId, newWaiterId, true, scope);
   }
 
-  // تدوير يدوي فقط عند الضغط على الزر
   function rotateSectionsDaily(manualClick = true) {
     if (!manualClick) return;
     if (!confirm('سيتم تدوير جميع السكاشن العادية بحيث ينتقل ويتر كل سكشن إلى السكشن التالي. هل تريد المتابعة؟')) return;
@@ -1911,6 +2020,7 @@
     if (secs.length < 2) return;
     const currentWaiters = secs.map(s => s.waiterId);
     const nowTs = Date.now();
+    const actor = getActorLabel();
     secs.forEach((sec, idx) => {
       const prevIdx = (idx - 1 + currentWaiters.length) % currentWaiters.length;
       const nextWaiterId = currentWaiters[prevIdx];
@@ -1923,9 +2033,10 @@
           fbPatchItem('tables', k, { waiterId: nextWaiterId, sectionId: sec.id, manualTransfer: false, transferredFrom: '', updatedAt: patchedTbl.updatedAt });
         });
       }
-      window.PhantomState.sections[sec.id] = { ...sec, waiterId: nextWaiterId, updatedAt: nowTs };
-      fbPatchItem('sections', sec.id, { waiterId: nextWaiterId, updatedAt: nowTs });
+      window.PhantomState.sections[sec.id] = { ...sec, waiterId: nextWaiterId, updatedAt: nowTs, updatedBy: actor };
+      fbPatchItem('sections', sec.id, { waiterId: nextWaiterId, updatedAt: nowTs, updatedBy: actor });
     });
+    recordSectionsAudit('rotate_regular_sections_manual');
     saveLocal(true);
     window.onPhantomUpdate();
     alert('تم تدوير السكاشن العادية ومزامنتها على Firebase بنجاح!');
@@ -1963,6 +2074,7 @@
   }
 
   window.onPhantomUpdate = function() {
+    renderSectionsAuditBar();
     renderAdminGreetingPreview();
     const s = window.PhantomState.settings;
     document.getElementById('forceModeSelect').value = s.forceMode || 'auto';
