@@ -1,11 +1,13 @@
-const CACHE_NAME = 'phantom-club-mobile-v2';
+const CACHE_NAME = 'phantom-club-mobile-v5';
 const FILES_TO_CACHE = [
   './',
   './guest.html',
   './admin.html',
   './waiter.html',
   './door.html',
+  './screen.html',
   './manifest.json',
+  './manifest-admin.json',
   './manifest-waiter.json',
   './manifest-door.json'
 ];
