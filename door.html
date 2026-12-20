@@ -27,7 +27,6 @@
     input, select, textarea { width: 100%; background: #0d0d11; border: 1px solid #2e2e38; color: #fff; padding: 9px 11px; border-radius: 11px; font-size: 14px; outline: none; }
     input:focus, select:focus, textarea:focus { border-color: #d4af37; }
 
-    /* قسم التحية مع زر تصغير وتكبير وتعديل التحيات المرسلة */
     .greeting-compact-card { padding: 12px 14px; margin-bottom: 14px; border-color: #c084fc; transition: 0.2s; }
     .greeting-compact-card.greeting-expanded { padding: 16px; }
     .greeting-header-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -73,7 +72,6 @@
     .sent-greeting-meta { font-size: 11px; color: #a1a1aa; }
     .sent-greeting-text { font-size: 13px; font-weight: 700; color: #f4f4f5; white-space: pre-wrap; }
 
-    /* شريط البحث الأكبر والأوضح برقم الطاولة أو اسم الويتر فقط */
     .search-box-wide {
       display: flex;
       gap: 8px;
@@ -214,8 +212,8 @@
 
     <div class="snap-studio-box">
       <div class="snap-bg-pills">
-        <button type="button" class="snap-pill active" id="doorBgPillWhite" onclick="setDoorGreetingBgMode('white')">⬜ خلفية نص بيضاء</button>
-        <button type="button" class="snap-pill" id="doorBgPillClear" onclick="setDoorGreetingBgMode('transparent')">🚫 بدون خلفية نص</button>
+        <button type="button" class="snap-pill active" id="doorBgPillClear" onclick="setDoorGreetingBgMode('transparent')">🚫 بدون خلفية نص</button>
+        <button type="button" class="snap-pill" id="doorBgPillWhite" onclick="setDoorGreetingBgMode('white')">⬜ خلفية نص بيضاء</button>
         <button type="button" class="snap-pill" onclick="insertDoorGreetingNewLine()">↵ سطر</button>
       </div>
 
@@ -233,8 +231,8 @@
         <div class="snap-control-item">
           <div class="snap-control-label"><span>اللون</span></div>
           <select id="doorGreetingTextColor" style="padding:4px 6px; font-size:11px;" onchange="renderDoorGreetingPreview()">
+            <option value="#ffffff" selected>أبيض</option>
             <option value="#09090b">أسود</option>
-            <option value="#ffffff">أبيض</option>
             <option value="#d4af37">ذهبي</option>
             <option value="#16a34a">أخضر</option>
             <option value="#dc2626">أحمر</option>
@@ -268,7 +266,6 @@
     </div>
 
     <div id="doorGreetingFeedback" style="font-size:12px; color:#4ade80; margin-top:6px; min-height:16px;"></div>
-
     <div id="doorSentGreetingsList" class="sent-greetings-box"></div>
   </div>
 
@@ -319,7 +316,8 @@
   const fbRoomRef = fbDb.ref('phantom_club_state');
   const bc = new BroadcastChannel(PHANTOM_ROOM);
   let hasInitialFirebaseSync = false;
-  let currentDoorBgMode = 'white';
+  let lastSyncedNightKey = null;
+  let currentDoorBgMode = 'transparent';
   let currentDoorTableFilter = 'all';
   let isGreetingExpanded = false;
   let editingGreetingId = null;
@@ -327,16 +325,12 @@
 
   function handlePriceFocus(inputEl) {
     if (!inputEl) return;
-    if (String(inputEl.value).trim() === '0') {
-      inputEl.value = '';
-    }
+    if (String(inputEl.value).trim() === '0') inputEl.value = '';
   }
 
   function handlePriceBlur(inputEl) {
     if (!inputEl) return;
-    if (String(inputEl.value).trim() === '') {
-      inputEl.value = '0';
-    }
+    if (String(inputEl.value).trim() === '') inputEl.value = '0';
   }
 
   function applyGreetingSizeUI() {
@@ -361,10 +355,13 @@
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   }
 
-  function showDoorToast(msg) {
+  function showDoorToast(msg, isError = false) {
     const el = document.getElementById('doorToast');
     if (!el) return;
     el.innerText = msg;
+    el.style.background = isError ? '#450a0a' : '#102619';
+    el.style.borderColor = isError ? '#ef4444' : '#22c55e';
+    el.style.color = isError ? '#fecaca' : '#dcfce7';
     el.style.display = 'block';
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3200);
@@ -404,14 +401,9 @@
       { ar: /مشاريب|باي\s*أوردر|باي\s*اوردر/gi, en: 'By Order' }
     ];
 
-    phrases.forEach(({ ar, en }) => {
-      s = s.replace(ar, ` ${en} `);
-    });
-
+    phrases.forEach(({ ar, en }) => { s = s.replace(ar, ` ${en} `); });
     s = s.replace(/\s+/g, ' ').replace(/\s*,\s*/g, ', ').trim();
-    if (hasArabicText(s)) {
-      return 'Door payment note';
-    }
+    if (hasArabicText(s)) return 'Door payment note';
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
 
@@ -430,6 +422,7 @@
     return String(str == null ? '' : str)
       .replace(/&/g, '&amp;')
       .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
   }
@@ -442,15 +435,15 @@
   };
 
   function setDoorGreetingBgMode(mode) {
-    currentDoorBgMode = mode === 'transparent' ? 'transparent' : 'white';
+    currentDoorBgMode = mode === 'white' ? 'white' : 'transparent';
     const colorSel = document.getElementById('doorGreetingTextColor');
     if (currentDoorBgMode === 'white' && colorSel && colorSel.value === '#ffffff') {
       colorSel.value = '#09090b';
     } else if (currentDoorBgMode === 'transparent' && colorSel && colorSel.value === '#09090b') {
       colorSel.value = '#ffffff';
     }
-    document.getElementById('doorBgPillWhite')?.classList.toggle('active', currentDoorBgMode === 'white');
     document.getElementById('doorBgPillClear')?.classList.toggle('active', currentDoorBgMode === 'transparent');
+    document.getElementById('doorBgPillWhite')?.classList.toggle('active', currentDoorBgMode === 'white');
     renderDoorGreetingPreview();
   }
 
@@ -469,12 +462,11 @@
   function getDoorGreetingStyleConfig() {
     const fontStyle = document.getElementById('doorGreetingFontStyle')?.value || 'cairo_bold';
     const fontCfg = FONT_PRESETS[fontStyle] || FONT_PRESETS.cairo_bold;
-    const textColor = document.getElementById('doorGreetingTextColor')?.value || '#09090b';
+    const textColor = document.getElementById('doorGreetingTextColor')?.value || '#ffffff';
     const letterSpacing = Number(document.getElementById('doorGreetingLetterSpacing')?.value ?? 0);
     const wordSpacing = Number(document.getElementById('doorGreetingWordSpacing')?.value ?? 4);
     const lineHeight = Number(document.getElementById('doorGreetingLineHeight')?.value ?? 1.55);
-
-    const bgColor = currentDoorBgMode === 'transparent' ? 'transparent' : '#ffffff';
+    const bgColor = currentDoorBgMode === 'white' ? '#ffffff' : 'transparent';
 
     return {
       textBg: currentDoorBgMode,
@@ -492,7 +484,7 @@
 
   function applyGreetingStyleToControls(styleObj) {
     if (!styleObj || typeof styleObj !== 'object') return;
-    if (styleObj.textBg) setDoorGreetingBgMode(styleObj.textBg);
+    setDoorGreetingBgMode(styleObj.textBg || 'transparent');
     const fontEl = document.getElementById('doorGreetingFontStyle');
     const colorEl = document.getElementById('doorGreetingTextColor');
     const lsEl = document.getElementById('doorGreetingLetterSpacing');
@@ -538,6 +530,7 @@
     const textEl = document.getElementById('doorGreetingText');
     if (tableEl) tableEl.value = '';
     if (textEl) textEl.value = '';
+    setDoorGreetingBgMode('transparent');
     syncGreetingEditButtonState();
     renderDoorGreetingPreview();
   }
@@ -582,23 +575,12 @@
   });
 
   const BILINGUAL_WAITER_NAMES = {
-    'W1': 'Amira • أميرة',
-    'W2': 'Hussen • حسين',
-    'W3': 'Haydar Mahmoud • حيدر محمود',
-    'W4': 'Vina • فينا',
-    'W5': 'Nada • ندى',
-    'W6': 'Samara • سمارة',
-    'W7': 'Adel • عادل',
-    'W8': 'Makdeis • مقديس',
-    'W9': 'Haidar • حيدر',
-    'W10': 'Rita • ريتا',
-    'W11': 'Somar • سومر',
-    'W12': 'Karim • كريم',
-    'FW1': 'Abeba • أبيبا',
-    'FW2': 'Zinat • زينات',
-    'FW3': 'Abel • أبل',
-    'FW4': 'Mahi • ماهي',
-    'FW5': 'Salam • سلام'
+    'W1': 'Amira • أميرة', 'W2': 'Hussen • حسين', 'W3': 'Haydar Mahmoud • حيدر محمود',
+    'W4': 'Vina • فينا', 'W5': 'Nada • ندى', 'W6': 'Samara • سمارة',
+    'W7': 'Adel • عادل', 'W8': 'Makdeis • مقديس', 'W9': 'Haidar • حيدر',
+    'W10': 'Rita • ريتا', 'W11': 'Somar • سومر', 'W12': 'Karim • كريم',
+    'FW1': 'Abeba • أبيبا', 'FW2': 'Zinat • زينات', 'FW3': 'Abel • أبل',
+    'FW4': 'Mahi • ماهي', 'FW5': 'Salam • سلام'
   };
 
   const DEFAULT_ROSTER_SECTIONS = {
@@ -614,7 +596,6 @@
     'S10': { id: 'S10', num: 10, name: 'Section 10', active: true, isFree: false, type: 'regular', tables: ['91','92','93'], waiterId: 'W8' },
     'S11': { id: 'S11', num: 11, name: 'Section 11', active: true, isFree: false, type: 'regular', tables: ['7','8','9'], waiterId: 'W9' },
     'S12': { id: 'S12', num: 12, name: 'Section 12', active: true, isFree: false, type: 'regular', tables: ['94','95','96'], waiterId: 'W10' },
-
     'FS01': { id: 'FS01', num: 1, name: 'Free Section 1', active: true, isFree: true, type: 'free', tables: ['61','62','70','71','72','73','74','75','76','77','78','79'], waiterId: 'FW5' },
     'FS02': { id: 'FS02', num: 2, name: 'Free Section 2', active: true, isFree: true, type: 'free', tables: ['1','51','52','53','54','55','56','57','58'], waiterId: 'FW1' },
     'FS03': { id: 'FS03', num: 3, name: 'Free Section 3', active: true, isFree: true, type: 'free', tables: ['11','12','13','14','21','22','23','31','32','33','40','41','42','43'], waiterId: 'FW2' },
@@ -673,31 +654,9 @@
   }
 
   function getModeDisplayMeta(mode) {
-    if (mode === 'free') {
-      return {
-        label: 'فري • FREE',
-        badgeBg: '#0c4a6e',
-        badgeColor: '#7dd3fc',
-        cardClass: 'is-free-active',
-        waiterColor: '#38bdf8'
-      };
-    }
-    if (mode === 'drinks') {
-      return {
-        label: 'ع مشاريب • By Order',
-        badgeBg: '#3b0764',
-        badgeColor: '#e9d5ff',
-        cardClass: 'is-drinks-active',
-        waiterColor: '#d8b4fe'
-      };
-    }
-    return {
-      label: 'مفعّلة • Active',
-      badgeBg: '#27272f',
-      badgeColor: '#fde047',
-      cardClass: 'is-active',
-      waiterColor: '#a7f3d0'
-    };
+    if (mode === 'free') return { label: 'فري • FREE', badgeBg: '#0c4a6e', badgeColor: '#7dd3fc', cardClass: 'is-free-active', waiterColor: '#38bdf8' };
+    if (mode === 'drinks') return { label: 'ع مشاريب • By Order', badgeBg: '#3b0764', badgeColor: '#e9d5ff', cardClass: 'is-drinks-active', waiterColor: '#d8b4fe' };
+    return { label: 'مفعّلة • Active', badgeBg: '#27272f', badgeColor: '#fde047', cardClass: 'is-active', waiterColor: '#a7f3d0' };
   }
 
   function resolveWaiterDisplayName(waiterId) {
@@ -721,13 +680,7 @@
         const arr = toArraySafe(sec.tables).map(normalizeTableId);
         if (arr.includes(k) && sec.waiterId) {
           const wId = String(sec.waiterId).trim();
-          return {
-            waiterId: wId,
-            waiterName: resolveWaiterDisplayName(wId),
-            sectionId: sec.id || '',
-            sectionName: sec.name || 'Free Section',
-            isFreeSection: true
-          };
+          return { waiterId: wId, waiterName: resolveWaiterDisplayName(wId), sectionId: sec.id || '', sectionName: sec.name || 'Free Section', isFreeSection: true };
         }
       }
       return { waiterId: '', waiterName: 'غير محدد', sectionId: '', sectionName: 'Free', isFreeSection: true };
@@ -738,25 +691,13 @@
       const arr = toArraySafe(sec.tables).map(normalizeTableId);
       if (arr.includes(k) && sec.waiterId) {
         const wId = String(sec.waiterId).trim();
-        return {
-          waiterId: wId,
-          waiterName: resolveWaiterDisplayName(wId),
-          sectionId: sec.id || '',
-          sectionName: sec.name || 'Section',
-          isFreeSection: false
-        };
+        return { waiterId: wId, waiterName: resolveWaiterDisplayName(wId), sectionId: sec.id || '', sectionName: sec.name || 'Section', isFreeSection: false };
       }
     }
 
     if (tObj.waiterId && (!waiters[tObj.waiterId] || waiters[tObj.waiterId].active !== false)) {
       const wId = String(tObj.waiterId).trim();
-      return {
-        waiterId: wId,
-        waiterName: resolveWaiterDisplayName(wId),
-        sectionId: tObj.sectionId || '',
-        sectionName: tObj.sectionName || 'سكشن عادي',
-        isFreeSection: false
-      };
+      return { waiterId: wId, waiterName: resolveWaiterDisplayName(wId), sectionId: tObj.sectionId || '', sectionName: tObj.sectionName || 'سكشن عادي', isFreeSection: false };
     }
 
     return { waiterId: '', waiterName: 'غير محدد', sectionId: '', sectionName: '', isFreeSection: false };
@@ -786,8 +727,7 @@
       hash = ((hash << 5) - hash) + seed.charCodeAt(i);
       hash |= 0;
     }
-    const codeNum = (Math.abs(hash) % 8999) + 1000;
-    return String(codeNum);
+    return String((Math.abs(hash) % 8999) + 1000);
   }
 
   window.PhantomState = {
@@ -824,8 +764,12 @@
     if (broadcast) bc.postMessage({ type: 'SYNC', state: window.PhantomState });
   }
 
-  function fbSetItem(col, key, val) { fbRoomRef.child(col).child(String(key)).set(val); }
-  function fbPatchItem(col, key, patch) { fbRoomRef.child(col).child(String(key)).update(patch); }
+  function onFbWriteErr(err) {
+    if (err) showDoorToast('⚠️ تعذر حفظ التحديث سحابياً', true);
+  }
+
+  function fbSetItem(col, key, val) { fbRoomRef.child(col).child(String(key)).set(val, onFbWriteErr); }
+  function fbPatchItem(col, key, patch) { fbRoomRef.child(col).child(String(key)).update(patch, onFbWriteErr); }
 
   bc.onmessage = (ev) => {
     if (ev.data && ev.data.type === 'SYNC') {
@@ -888,20 +832,16 @@
         const isNewNight = Boolean(existing.nightKey && existing.nightKey !== nightKey);
         const modeVal = isNewNight ? 'paid' : getTableSessionMode(existing);
         const patch = {
-          table: k,
-          code: freshCode,
-          nightKey,
+          table: k, code: freshCode, nightKey,
           status: isNewNight ? 'idle' : (existing.status || 'idle'),
-          sessionMode: modeVal,
-          isFree: modeVal === 'free',
+          sessionMode: modeVal, isFree: modeVal === 'free',
           paymentNote: isNewNight ? '' : (existing.paymentNote || ''),
           activatedBy: isNewNight ? '' : (existing.activatedBy || ''),
           activatedByPin: isNewNight ? '' : (existing.activatedByPin || ''),
           maxUses: Number(existing.maxUses) || MAX_DEVICES_PER_CODE,
           usedDevices: isNewNight ? [] : (Array.isArray(existing.usedDevices) ? existing.usedDevices : []),
           approvedExtraDevices: isNewNight ? [] : (Array.isArray(existing.approvedExtraDevices) ? existing.approvedExtraDevices : []),
-          createdAt: existing.createdAt || Date.now(),
-          updatedAt: Date.now()
+          createdAt: existing.createdAt || Date.now(), updatedAt: Date.now()
         };
         window.PhantomState.tables[k] = { ...existing, ...patch };
         changed = true;
@@ -913,6 +853,7 @@
       }
     });
 
+    lastSyncedNightKey = nightKey;
     if (changed) saveLocal(true);
   }
 
@@ -927,14 +868,9 @@
       const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', tablePrice: 0 };
       const freshCode = generateFourDigitCode(k, nightKey);
       const patch = {
-        table: k,
-        code: freshCode,
-        nightKey,
-        maxUses: MAX_DEVICES_PER_CODE,
-        usedDevices: [],
-        approvedExtraDevices: [],
-        regeneratedBy: `${opObj.name} (${opObj.pin})`,
-        updatedAt: Date.now()
+        table: k, code: freshCode, nightKey,
+        maxUses: MAX_DEVICES_PER_CODE, usedDevices: [], approvedExtraDevices: [],
+        regeneratedBy: `${opObj.name} (${opObj.pin})`, updatedAt: Date.now()
       };
       window.PhantomState.tables[k] = { ...existing, ...patch };
       fbPatchItem('tables', k, patch);
@@ -945,9 +881,7 @@
 
   function buildNormalizedNoteForMode(sessionMode, rawNote) {
     const clean = String(rawNote || '').trim();
-    if (sessionMode === 'drinks') {
-      return clean ? formatBilingualNote(clean) : 'على المشاريب • By Order';
-    }
+    if (sessionMode === 'drinks') return clean ? formatBilingualNote(clean) : 'على المشاريب • By Order';
     return formatBilingualNote(clean);
   }
 
@@ -959,27 +893,19 @@
     if (mode === 'paid' && Number(priceVal) > 0) details.push(`السعر: ${Number(priceVal)} AED`);
     if (formattedNote) details.push(formattedNote);
     const detailText = details.length ? ` (${details.join(' | ')})` : '';
-
     const messageText = isUpdate
       ? `🔄 تم تحديث طاولة #${k} — ${modeLabel}${detailText}`
       : `🟢 تم تفعيل طاولة #${k} — ${modeLabel}${detailText}`;
 
     const reqId = `REQ_DOOR_${isUpdate ? 'UPD' : 'ACT'}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
     const reqObj = {
-      id: reqId,
-      table: k,
-      sessionMode: mode,
+      id: reqId, table: k, sessionMode: mode,
       tablePrice: mode === 'paid' ? (Number(priceVal) || 0) : 0,
-      paymentNote: formattedNote || '',
-      waiterId: wId,
-      source: 'door',
+      paymentNote: formattedNote || '', waiterId: wId, source: 'door',
       type: isUpdate ? 'table_updated' : 'table_activated',
-      text: messageText,
-      status: 'pending',
-      createdAt: Date.now(),
+      text: messageText, status: 'pending', createdAt: Date.now(),
       timeStr: getUAEDateObj().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })
     };
-
     if (!window.PhantomState.requests) window.PhantomState.requests = {};
     window.PhantomState.requests[reqId] = reqObj;
     fbSetItem('requests', reqId, reqObj);
@@ -997,21 +923,14 @@
 
     const noteInput = document.getElementById('doorNote_' + k);
     const rawNote = noteInput ? noteInput.value : (prev.paymentNote || '');
-    const nextNote = mode === 'drinks'
-      ? buildNormalizedNoteForMode('drinks', rawNote)
-      : formatBilingualNote(rawNote);
+    const nextNote = mode === 'drinks' ? buildNormalizedNoteForMode('drinks', rawNote) : formatBilingualNote(rawNote);
 
     const patch = {
-      table: k,
-      sessionMode: mode,
-      isFree: mode === 'free',
-      tablePrice: priceVal,
-      price: String(priceVal),
-      paymentNote: nextNote,
+      table: k, sessionMode: mode, isFree: mode === 'free',
+      tablePrice: priceVal, price: String(priceVal), paymentNote: nextNote,
       sectionId: waiterInfo.sectionId || prev.sectionId || '',
-      waiterId: waiterInfo.waiterId || '',
-      updatedBy: `${opObj.name} (${opObj.pin})`,
-      updatedAt: Date.now()
+      waiterId: waiterInfo.waiterId || prev.waiterId || '',
+      updatedBy: `${opObj.name} (${opObj.pin})`, updatedAt: Date.now()
     };
 
     window.PhantomState.tables[k] = { ...prev, ...patch };
@@ -1029,10 +948,7 @@
     const noteInput = document.getElementById('doorNote_' + k);
 
     const isFreeSession = sessionMode === 'free';
-    const priceVal = sessionMode === 'paid'
-      ? Math.max(0, Number(priceInput ? priceInput.value : (prev.tablePrice || 0)) || 0)
-      : 0;
-
+    const priceVal = sessionMode === 'paid' ? Math.max(0, Number(priceInput ? priceInput.value : (prev.tablePrice || 0)) || 0) : 0;
     const rawNote = noteInput ? noteInput.value : (prev.paymentNote || '');
     const formattedNote = buildNormalizedNoteForMode(sessionMode, rawNote);
 
@@ -1041,30 +957,21 @@
     const opObj = currentOperator && ops[currentOperator.id] ? ops[currentOperator.id] : { name: 'Admin', pin: '----' };
     const code = prev.code && prev.nightKey === nightKey ? prev.code : generateFourDigitCode(k, nightKey);
     const waiterInfo = getEffectiveWaiterInfoForTable(k, sessionMode);
-    const nowTimeStr = getUAEDateObj().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+    const nowTimeStr = getUAEDateObj().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
 
     const patch = {
-      table: k,
-      code,
-      nightKey,
-      status: 'active',
-      sessionMode,
-      isFree: isFreeSession,
-      tablePrice: priceVal,
-      price: String(priceVal),
-      paymentNote: formattedNote,
+      table: k, code, nightKey, status: 'active', sessionMode, isFree: isFreeSession,
+      tablePrice: priceVal, price: String(priceVal), paymentNote: formattedNote,
       sectionId: waiterInfo.sectionId || prev.sectionId || '',
-      waiterId: waiterInfo.waiterId || '',
+      waiterId: waiterInfo.waiterId || prev.waiterId || '',
       maxUses: Number(prev.maxUses) || MAX_DEVICES_PER_CODE,
       usedDevices: Array.isArray(prev.usedDevices) ? prev.usedDevices : [],
       approvedExtraDevices: Array.isArray(prev.approvedExtraDevices) ? prev.approvedExtraDevices : [],
       activatedBy: wasAlreadyActive ? (prev.activatedBy || opObj.name) : opObj.name,
       activatedByPin: wasAlreadyActive ? (prev.activatedByPin || opObj.pin) : opObj.pin,
       activatedAtStr: wasAlreadyActive ? (prev.activatedAtStr || nowTimeStr) : nowTimeStr,
-      updatedBy: `${opObj.name} (${opObj.pin})`,
-      updatedAtStr: nowTimeStr,
-      createdAt: prev.createdAt || Date.now(),
-      updatedAt: Date.now()
+      updatedBy: `${opObj.name} (${opObj.pin})`, updatedAtStr: nowTimeStr,
+      createdAt: prev.createdAt || Date.now(), updatedAt: Date.now()
     };
 
     window.PhantomState.tables[k] = { ...prev, ...patch };
@@ -1083,28 +990,20 @@
     const priceInput = document.getElementById('doorPrice_' + k);
     const noteInput = document.getElementById('doorNote_' + k);
 
-    const priceVal = sessionMode === 'paid'
-      ? Math.max(0, Number(priceInput ? priceInput.value : (prev.tablePrice || 0)) || 0)
-      : 0;
+    const priceVal = sessionMode === 'paid' ? Math.max(0, Number(priceInput ? priceInput.value : (prev.tablePrice || 0)) || 0) : 0;
     const rawNote = noteInput ? noteInput.value : (prev.paymentNote || '');
     const formattedNote = buildNormalizedNoteForMode(sessionMode, rawNote);
 
     const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
     const opObj = currentOperator && ops[currentOperator.id] ? ops[currentOperator.id] : { name: 'Admin', pin: '----' };
     const waiterInfo = getEffectiveWaiterInfoForTable(k, sessionMode);
-    const nowTimeStr = getUAEDateObj().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+    const nowTimeStr = getUAEDateObj().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
 
     const patch = {
-      sessionMode,
-      isFree: sessionMode === 'free',
-      tablePrice: priceVal,
-      price: String(priceVal),
-      paymentNote: formattedNote,
-      sectionId: waiterInfo.sectionId || prev.sectionId || '',
-      waiterId: waiterInfo.waiterId || '',
-      updatedBy: `${opObj.name} (${opObj.pin})`,
-      updatedAtStr: nowTimeStr,
-      updatedAt: Date.now()
+      sessionMode, isFree: sessionMode === 'free', tablePrice: priceVal, price: String(priceVal),
+      paymentNote: formattedNote, sectionId: waiterInfo.sectionId || prev.sectionId || '',
+      waiterId: waiterInfo.waiterId || prev.waiterId || '',
+      updatedBy: `${opObj.name} (${opObj.pin})`, updatedAtStr: nowTimeStr, updatedAt: Date.now()
     };
 
     window.PhantomState.tables[k] = { ...prev, ...patch };
@@ -1121,24 +1020,14 @@
     const tObj = window.PhantomState.tables[k] || {};
     const sessionMode = getTableSessionMode(tObj);
     const waiterInfo = getEffectiveWaiterInfoForTable(k, sessionMode);
-    if (!waiterInfo.waiterId) {
-      return alert(`لا يوجد ويتر مسند لطاولة #${k} في نمط (${getModeDisplayMeta(sessionMode).label}) حالياً.`);
-    }
+    if (!waiterInfo.waiterId) return alert(`لا يوجد ويتر مسند لطاولة #${k} في نمط (${getModeDisplayMeta(sessionMode).label}) حالياً.`);
 
     const reqId = 'REQ_DOOR_CALL_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
     const reqObj = {
-      id: reqId,
-      table: k,
-      sessionMode,
-      waiterId: waiterInfo.waiterId,
-      source: 'door',
-      type: 'call',
-      text: 'استدعاء ويتر من صفحة الإدارة • Door Waiter Call',
-      status: 'pending',
-      createdAt: Date.now(),
+      id: reqId, table: k, sessionMode, waiterId: waiterInfo.waiterId, source: 'door', type: 'call',
+      text: 'استدعاء ويتر من صفحة الإدارة • Door Waiter Call', status: 'pending', createdAt: Date.now(),
       timeStr: getUAEDateObj().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })
     };
-
     if (!window.PhantomState.requests) window.PhantomState.requests = {};
     window.PhantomState.requests[reqId] = reqObj;
     fbSetItem('requests', reqId, reqObj);
@@ -1153,20 +1042,9 @@
     const prev = window.PhantomState.tables[k] || {};
     const freshCode = generateFourDigitCode(k, nightKey);
     const patch = {
-      table: k,
-      code: freshCode,
-      nightKey,
-      status: 'closed',
-      sessionMode: 'paid',
-      isFree: false,
-      tablePrice: 0,
-      price: '0',
-      paymentNote: '',
-      activatedBy: '',
-      activatedByPin: '',
-      usedDevices: [],
-      approvedExtraDevices: [],
-      updatedAt: Date.now()
+      table: k, code: freshCode, nightKey, status: 'closed', sessionMode: 'paid', isFree: false,
+      tablePrice: 0, price: '0', paymentNote: '', activatedBy: '', activatedByPin: '',
+      usedDevices: [], approvedExtraDevices: [], updatedAt: Date.now()
     };
     window.PhantomState.tables[k] = { ...prev, ...patch };
     fbPatchItem('tables', k, patch);
@@ -1178,21 +1056,13 @@
     const k = normalizeTableId(tableId);
     const tObj = window.PhantomState.tables[k] || {};
     const approvedList = Array.isArray(tObj.approvedExtraDevices) ? [...tObj.approvedExtraDevices] : [];
-    if (deviceId && !approvedList.includes(deviceId)) {
-      approvedList.push(deviceId);
-    }
+    if (deviceId && !approvedList.includes(deviceId)) approvedList.push(deviceId);
     const newMaxUses = Math.max(Number(tObj.maxUses) || MAX_DEVICES_PER_CODE, (Array.isArray(tObj.usedDevices) ? tObj.usedDevices.length : 0) + 1);
     const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
     const opObj = currentOperator && ops[currentOperator.id] ? ops[currentOperator.id] : { name: 'Admin', pin: '----' };
     const approverTag = `${opObj.name} (${opObj.pin})`;
 
-    const patch = {
-      approvedExtraDevices: approvedList,
-      maxUses: newMaxUses,
-      approvedBy: approverTag,
-      updatedAt: Date.now()
-    };
-
+    const patch = { approvedExtraDevices: approvedList, maxUses: newMaxUses, approvedBy: approverTag, updatedAt: Date.now() };
     window.PhantomState.tables[k] = { ...tObj, ...patch };
     fbPatchItem('tables', k, patch);
 
@@ -1201,7 +1071,6 @@
       window.PhantomState.codeAccessRequests[reqId].approvedBy = approverTag;
       fbPatchItem('codeAccessRequests', reqId, { status: 'approved', approvedBy: approverTag });
     }
-
     saveLocal(true);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   }
@@ -1222,19 +1091,13 @@
   function notifyScreenGreetingEdited(greetingObj) {
     const alertId = 'GR_ALERT_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
     const alertObj = {
-      id: alertId,
-      table: greetingObj.table || 'ADMIN',
-      targetGreetingId: greetingObj.id,
+      id: alertId, table: greetingObj.table || 'ADMIN', targetGreetingId: greetingObj.id,
       text: `✏️ تم تعديل التحية (${greetingObj.table || 'ADMIN'}): ${greetingObj.text}`,
       alertBanner: `✏️ تنبيه: تم تعديل التحية (${greetingObj.table || 'ADMIN'})`,
       style: greetingObj.style || getDoorGreetingStyleConfig(),
-      waiterId: 'DOOR',
-      senderRole: 'door',
-      type: 'greeting_updated',
-      isUpdateNotice: true,
+      waiterId: 'DOOR', senderRole: 'door', type: 'greeting_updated', isUpdateNotice: true,
       senderLabel: greetingObj.senderLabel || 'مرسلة من: صفحة الإدارة',
-      status: 'approved',
-      createdAt: Date.now(),
+      status: 'approved', createdAt: Date.now(),
       timeStr: getUAEDateObj().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })
     };
     if (!window.PhantomState.greetings) window.PhantomState.greetings = {};
@@ -1255,14 +1118,8 @@
     if (editingGreetingId && window.PhantomState.greetings[editingGreetingId]) {
       const existing = window.PhantomState.greetings[editingGreetingId];
       const updatedGr = {
-        ...existing,
-        table: rawTable,
-        text,
-        style: getDoorGreetingStyleConfig(),
-        edited: true,
-        editedAt: Date.now(),
-        editedAtStr: nowTimeStr,
-        editedBy: opObj.name,
+        ...existing, table: rawTable, text, style: getDoorGreetingStyleConfig(),
+        edited: true, editedAt: Date.now(), editedAtStr: nowTimeStr, editedBy: opObj.name,
         alertBanner: `✏️ تم تعديل التحية (${rawTable})`
       };
       window.PhantomState.greetings[editingGreetingId] = updatedGr;
@@ -1273,31 +1130,22 @@
       editingGreetingId = null;
       document.getElementById('doorGreetingTable').value = '';
       document.getElementById('doorGreetingText').value = '';
+      setDoorGreetingBgMode('transparent');
       syncGreetingEditButtonState();
       renderDoorGreetingPreview();
       if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
 
       const fb = document.getElementById('doorGreetingFeedback');
-      if (fb) {
-        fb.innerText = `✏️ تم تعديل التحية (${rawTable}) وإرسال تنبيه التعديل للشاشة.`;
-        setTimeout(() => { fb.innerText = ''; }, 3500);
-      }
-      showDoorToast(`✏️ تم تعديل التحية وإرسال تنبيه للشاشة`);
+      if (fb) { fb.innerText = `✏️ تم تعديل التحية (${rawTable}) وإرسال تنبيه التعديل للشاشة.`; setTimeout(() => { fb.innerText = ''; }, 3500); }
+      showDoorToast('✏️ تم تعديل التحية وإرسال تنبيه للشاشة');
       return;
     }
 
     const grId = 'GR_DOOR_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
     const gr = {
-      id: grId,
-      table: rawTable,
-      text,
-      style: getDoorGreetingStyleConfig(),
-      waiterId: 'DOOR',
-      senderRole: 'door',
-      senderLabel: `مرسلة من: ${opObj.name}`,
-      status: 'approved',
-      createdAt: Date.now(),
-      timeStr: nowTimeStr
+      id: grId, table: rawTable, text, style: getDoorGreetingStyleConfig(),
+      waiterId: 'DOOR', senderRole: 'door', senderLabel: `مرسلة من: ${opObj.name}`,
+      status: 'approved', createdAt: Date.now(), timeStr: nowTimeStr
     };
     window.PhantomState.greetings[gr.id] = gr;
     fbSetItem('greetings', gr.id, gr);
@@ -1307,10 +1155,7 @@
     renderDoorGreetingPreview();
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
     const fb = document.getElementById('doorGreetingFeedback');
-    if (fb) {
-      fb.innerText = `✅ تم إرسال التحية (${rawTable}) إلى صفحة الشاشة.`;
-      setTimeout(() => { fb.innerText = ''; }, 3500);
-    }
+    if (fb) { fb.innerText = `✅ تم إرسال التحية (${rawTable}) إلى صفحة الشاشة.`; setTimeout(() => { fb.innerText = ''; }, 3500); }
   }
 
   function renderSentGreetingsList() {
@@ -1321,10 +1166,7 @@
       .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
       .slice(0, 6);
 
-    if (list.length === 0) {
-      box.innerHTML = '';
-      return;
-    }
+    if (list.length === 0) { box.innerHTML = ''; return; }
 
     box.innerHTML = list.map(g => `
       <div class="sent-greeting-item">
@@ -1345,9 +1187,7 @@
     const pin = document.getElementById('loginOperatorPin').value.trim();
     const ops = window.PhantomState.settings.doorOperators || DEFAULT_DOOR_OPERATORS;
     const op = ops[selId];
-    if (!op || String(op.pin) !== pin) {
-      return alert('الاسم أو الكود غير صحيح');
-    }
+    if (!op || String(op.pin) !== pin) return alert('الاسم أو الكود غير صحيح');
     currentOperator = { id: op.id, name: op.name, pin: op.pin };
     localStorage.setItem(OP_SESSION_KEY, JSON.stringify(currentOperator));
     document.getElementById('loginOperatorPin').value = '';
@@ -1371,8 +1211,8 @@
     const opSel = document.getElementById('loginOperatorSelect');
     if (opSel) {
       const prev = opSel.value;
-      opSel.innerHTML = Object.values(ops).map(o => `<option value="${o.id}">${o.name}</option>`).join('');
-      if (prev && opSel.querySelector(`option[value="${prev}"]`)) opSel.value = prev;
+      opSel.innerHTML = Object.values(ops).map(o => `<option value="${escapeAttr(o.id)}">${escapeAttr(o.name)}</option>`).join('');
+      if (prev && opSel.querySelector(`option[value="${CSS.escape(prev)}"]`)) opSel.value = prev;
     }
 
     if (!currentOperator || !ops[currentOperator.id]) {
@@ -1398,11 +1238,11 @@
         reqsList.innerHTML = pendingSixthReqs.map(r => `
           <div style="background:#0d0d11; border:1px solid #f59e0b; border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <div style="font-size:13px;">
-              <strong style="color:#fbbf24;">طاولة #${r.table}</strong> يحاول دخول جهاز إضافي (رقم #${r.attemptNumber || 6}) • ${r.timeStr || ''}
+              <strong style="color:#fbbf24;">طاولة #${escapeAttr(r.table)}</strong> يحاول دخول جهاز إضافي (رقم #${escapeAttr(r.attemptNumber || 6)}) • ${escapeAttr(r.timeStr || '')}
             </div>
             <div style="display:flex; gap:6px;">
-              <button class="btn btn-success btn-sm" onclick="approveSixthDevice('${r.id}', '${r.table}', '${r.deviceId || ''}')">✔ إعطاء الإذن</button>
-              <button class="btn btn-danger btn-sm" onclick="denySixthDevice('${r.id}')">✕ رفض</button>
+              <button class="btn btn-success btn-sm" onclick="approveSixthDevice('${escapeAttr(r.id)}', '${escapeAttr(r.table)}', '${escapeAttr(r.deviceId || '')}')">✔ إعطاء الإذن</button>
+              <button class="btn btn-danger btn-sm" onclick="denySixthDevice('${escapeAttr(r.id)}')">✕ رفض</button>
             </div>
           </div>
         `).join('');
@@ -1414,7 +1254,7 @@
 
     const allTables = getAllConfiguredTables();
     const dl = document.getElementById('doorTablesList');
-    if (dl) dl.innerHTML = allTables.map(t => `<option value="${t}">`).join('');
+    if (dl) dl.innerHTML = allTables.map(t => `<option value="${escapeAttr(t)}">`).join('');
 
     const searchInput = document.getElementById('doorTableSearchInput');
     const rawSearch = String(searchInput ? searchInput.value : '').trim();
@@ -1434,12 +1274,8 @@
       ? allTables.filter(tId => {
           const k = normalizeTableId(tId);
           const { waiterInfo } = tableMetaMap[k] || {};
-          if (isNumericSearch) {
-            return normalizeSearchText(k) === searchQuery;
-          }
-          const tableMatch = normalizeSearchText(k).includes(searchQuery);
-          const waiterMatch = normalizeSearchText(waiterInfo ? waiterInfo.waiterName : '').includes(searchQuery);
-          return tableMatch || waiterMatch;
+          if (isNumericSearch) return normalizeSearchText(k) === searchQuery;
+          return normalizeSearchText(k).includes(searchQuery) || normalizeSearchText(waiterInfo ? waiterInfo.waiterName : '').includes(searchQuery);
         })
       : allTables;
 
@@ -1470,9 +1306,10 @@
 
     const focusedEl = document.activeElement;
     const focusedId = focusedEl ? focusedEl.id : '';
-    const focusedVal = (focusedId && (focusedId.startsWith('doorPrice_') || focusedId.startsWith('doorNote_')))
-      ? focusedEl.value
-      : null;
+    const isTableFieldFocused = Boolean(focusedId && (focusedId.startsWith('doorPrice_') || focusedId.startsWith('doorNote_')));
+    const focusedVal = isTableFieldFocused ? focusedEl.value : null;
+    const selStart = isTableFieldFocused && typeof focusedEl.selectionStart === 'number' ? focusedEl.selectionStart : null;
+    const selEnd = isTableFieldFocused && typeof focusedEl.selectionEnd === 'number' ? focusedEl.selectionEnd : null;
 
     const grid = document.getElementById('doorTablesGrid');
     if (grid) {
@@ -1492,13 +1329,8 @@
         const maxUses = Number(tObj.maxUses) || MAX_DEVICES_PER_CODE;
         const isActive = tObj.status === 'active';
 
-        const currentPriceVal = (focusedId === 'doorPrice_' + k && focusedVal !== null)
-          ? focusedVal
-          : (Number(tObj.tablePrice) || 0);
-
-        const currentNoteVal = (focusedId === 'doorNote_' + k && focusedVal !== null)
-          ? focusedVal
-          : String(tObj.paymentNote || '');
+        const currentPriceVal = (focusedId === 'doorPrice_' + k && focusedVal !== null) ? focusedVal : (Number(tObj.tablePrice) || 0);
+        const currentNoteVal = (focusedId === 'doorNote_' + k && focusedVal !== null) ? focusedVal : String(tObj.paymentNote || '');
 
         const openerHtml = isActive && (tObj.activatedBy || tObj.activatedByPin)
           ? `<div class="opener-banner">
@@ -1515,24 +1347,24 @@
             <div style="background:#141418; border:1px solid #2a2a35; border-radius:10px; padding:8px; display:flex; flex-direction:column; gap:6px;">
               <div>
                 <label style="font-size:11px; color:#a1a1aa;">السعر (AED)</label>
-                <input id="doorPrice_${k}" type="number" min="0" value="${escapeAttr(currentPriceVal)}" placeholder="اكتب السعر..." onfocus="handlePriceFocus(this)" onblur="handlePriceBlur(this)" onkeydown="if(event.key==='Enter') updateTablePriceOnly('${k}')">
+                <input id="doorPrice_${escapeAttr(k)}" type="number" min="0" value="${escapeAttr(currentPriceVal)}" placeholder="اكتب السعر..." onfocus="handlePriceFocus(this)" onblur="handlePriceBlur(this)" onkeydown="if(event.key==='Enter') updateTablePriceOnly('${escapeAttr(k)}')">
               </div>
               <div>
                 <label style="font-size:11px; color:#fde047;">تفاصيل الدفع / ملاحظة للويتر</label>
-                <input id="doorNote_${k}" type="text" value="${escapeAttr(currentNoteVal)}" placeholder="مثال: دافع 500 والباقي كاش جوا أو ملاحظة..." onkeydown="if(event.key==='Enter') updateTablePriceOnly('${k}')">
+                <input id="doorNote_${escapeAttr(k)}" type="text" value="${escapeAttr(currentNoteVal)}" placeholder="مثال: دافع 500 والباقي كاش جوا أو ملاحظة..." onkeydown="if(event.key==='Enter') updateTablePriceOnly('${escapeAttr(k)}')">
               </div>
             </div>`;
         } else if (sMode === 'drinks') {
           paymentDetailsHtml = `
             <div style="background:#1a1224; border:1px solid #6b21a8; border-radius:10px; padding:8px;">
               <label style="font-size:11px; color:#e9d5ff;">ملاحظة ع مشاريب • By Order (للوتر)</label>
-              <input id="doorNote_${k}" type="text" value="${escapeAttr(currentNoteVal)}" placeholder="اكتب ملاحظة للويتر أو اتركها على المشاريب..." onkeydown="if(event.key==='Enter') updateTablePriceOnly('${k}')">
+              <input id="doorNote_${escapeAttr(k)}" type="text" value="${escapeAttr(currentNoteVal)}" placeholder="اكتب ملاحظة للويتر أو اتركها على المشاريب..." onkeydown="if(event.key==='Enter') updateTablePriceOnly('${escapeAttr(k)}')">
             </div>`;
         } else {
           paymentDetailsHtml = `
             <div style="background:#0a1c26; border:1px solid #0284c7; border-radius:10px; padding:8px;">
               <label style="font-size:11px; color:#7dd3fc;">ملاحظة فري • FREE Note (للوتر)</label>
-              <input id="doorNote_${k}" type="text" value="${escapeAttr(currentNoteVal)}" placeholder="اكتب ملاحظة للطاولة الفري للويتر..." onkeydown="if(event.key==='Enter') updateTablePriceOnly('${k}')">
+              <input id="doorNote_${escapeAttr(k)}" type="text" value="${escapeAttr(currentNoteVal)}" placeholder="اكتب ملاحظة للطاولة الفري للويتر..." onkeydown="if(event.key==='Enter') updateTablePriceOnly('${escapeAttr(k)}')">
             </div>`;
         }
 
@@ -1543,22 +1375,18 @@
           <div class="tbl-card ${isActive ? modeMeta.cardClass : ''}">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
               <div>
-                <strong class="gold" style="font-size:16px;">طاولة #${k}</strong>
+                <strong class="gold" style="font-size:16px;">طاولة #${escapeAttr(k)}</strong>
                 <span style="font-size:12px; color:${modeMeta.waiterColor}; font-weight:800; margin-right:6px;">الويتر: ${escapeAttr(waiterInfo.waiterName)}</span>
               </div>
               <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
-                <span class="badge" style="background:${modeMeta.badgeBg}; color:${modeMeta.badgeColor};">
-                  ${modeMeta.label}
-                </span>
-                <span class="badge" style="background:${isActive ? '#14532d' : '#27272f'}; color:${isActive ? '#86efac' : '#e4e4e7'};">
-                  ${isActive ? '✔ مفعّلة' : 'جاهزة/مغلقة'}
-                </span>
+                <span class="badge" style="background:${modeMeta.badgeBg}; color:${modeMeta.badgeColor};">${modeMeta.label}</span>
+                <span class="badge" style="background:${isActive ? '#14532d' : '#27272f'}; color:${isActive ? '#86efac' : '#e4e4e7'};">${isActive ? '✔ مفعّلة' : 'جاهزة/مغلقة'}</span>
               </div>
             </div>
 
             ${openerHtml}
 
-            <div class="code-box">الكود: ${tObj.code || '----'}</div>
+            <div class="code-box">الكود: ${escapeAttr(tObj.code || '----')}</div>
 
             <div style="display:flex; justify-content:space-between; font-size:12px; color:#a1a1aa;">
               <span>الأجهزة الداخلة: <strong style="color:${usedCount >= maxUses ? '#f87171' : '#4ade80'};">${usedCount} / ${maxUses}</strong></span>
@@ -1566,19 +1394,17 @@
             </div>
 
             <div class="mode-segmented">
-              <button type="button" class="mode-seg-btn ${sMode === 'paid' ? 'active-paid' : ''}" onclick="selectDoorTableMode('${k}', 'paid')">مدفوعة</button>
-              <button type="button" class="mode-seg-btn ${sMode === 'free' ? 'active-free' : ''}" onclick="selectDoorTableMode('${k}', 'free')">فري</button>
-              <button type="button" class="mode-seg-btn ${sMode === 'drinks' ? 'active-drinks' : ''}" onclick="selectDoorTableMode('${k}', 'drinks')">ع مشاريب</button>
+              <button type="button" class="mode-seg-btn ${sMode === 'paid' ? 'active-paid' : ''}" onclick="selectDoorTableMode('${escapeAttr(k)}', 'paid')">مدفوعة</button>
+              <button type="button" class="mode-seg-btn ${sMode === 'free' ? 'active-free' : ''}" onclick="selectDoorTableMode('${escapeAttr(k)}', 'free')">فري</button>
+              <button type="button" class="mode-seg-btn ${sMode === 'drinks' ? 'active-drinks' : ''}" onclick="selectDoorTableMode('${escapeAttr(k)}', 'drinks')">ع مشاريب</button>
             </div>
 
             ${paymentDetailsHtml}
 
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button class="btn ${actionBtnClass} btn-sm" style="flex:1;" onclick="activateAndSaveTable('${k}')">
-                ${actionBtnLabel}
-              </button>
-              <button class="btn btn-danger btn-sm" onclick="callWaiterForTableFromDoor('${k}')">🔔 استدعاء الويتر</button>
-              ${isActive ? `<button class="btn btn-dark btn-sm" onclick="closeTableSession('${k}')">إغلاق</button>` : ''}
+              <button class="btn ${actionBtnClass} btn-sm" style="flex:1;" onclick="activateAndSaveTable('${escapeAttr(k)}')">${actionBtnLabel}</button>
+              <button class="btn btn-danger btn-sm" onclick="callWaiterForTableFromDoor('${escapeAttr(k)}')">🔔 استدعاء الويتر</button>
+              ${isActive ? `<button class="btn btn-dark btn-sm" onclick="closeTableSession('${escapeAttr(k)}')">إغلاق</button>` : ''}
             </div>
           </div>`;
       });
@@ -1586,6 +1412,9 @@
       if (focusedId && document.getElementById(focusedId)) {
         const el = document.getElementById(focusedId);
         el.focus();
+        if (selStart !== null && selEnd !== null && typeof el.setSelectionRange === 'function') {
+          try { el.setSelectionRange(selStart, selEnd); } catch(e) {}
+        }
       }
     }
   };
@@ -1593,9 +1422,13 @@
   setInterval(() => {
     const el = document.getElementById('doorClock');
     if (el) el.innerText = getUAEDateObj().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
-    ensureDailyCodesForAllTables(true);
+    const currentNight = getCurrentNightKey();
+    if (lastSyncedNightKey && lastSyncedNightKey !== currentNight) {
+      ensureDailyCodesForAllTables(true);
+    }
   }, 1000);
 
+  setDoorGreetingBgMode('transparent');
   window.onPhantomUpdate();
 </script>
 </body>
