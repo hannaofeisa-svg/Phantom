@@ -95,7 +95,7 @@
       <div style="font-size:13px; color:#a1a1aa;">توقيت الإمارات: <span id="uaeClock" style="color:#fff; font-weight:700;"></span> | حالة النظام: <span id="clubStatusBadge"></span> | مزامنة Firebase: <span id="adminFbStatus" style="color:#4ade80; font-weight:700;">متصل</span></div>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="btn btn-info" onclick="rotateSectionsDaily()">🔄 تدوير السكاشن العادية</button>
+      <button class="btn btn-info" onclick="rotateSectionsDaily(true)">🔄 تدوير السكاشن العادية</button>
       <button class="btn btn-info" onclick="rotateFreeSectionsDaily(true)">🔁 تدوير سكاشن الفري</button>
       <button class="btn btn-dark" onclick="resetToExactRoster()">استعادة التوزيع الأساسي</button>
       <button class="btn btn-danger" onclick="confirmReset()">تصفير الليلة وإغلاق الطاولات</button>
@@ -213,7 +213,6 @@
 
   <!-- القسم الثاني: الطاولات وأسعارها والسكاشن والفري -->
   <div id="tabPanel_tables" class="tab-panel">
-    <!-- إدارة أسماء وأكواد أجهزة صفحة الإدارة -->
     <div class="card" style="margin-bottom:16px; border-color:#38bdf8;">
       <div class="card-header">
         <div>
@@ -238,7 +237,6 @@
       </div>
     </div>
 
-    <!-- أسعار الطاولات وحالتها ونوع الجلسة (سعر / فري) + البحث -->
     <div class="card" style="margin-bottom:16px; border-color:#d4af37;">
       <div class="card-header">
         <div>
@@ -256,7 +254,6 @@
       </div>
     </div>
 
-    <!-- السكاشن العادية وتوزيع الطاولات -->
     <div class="card" style="margin-bottom:16px; border-color:#d4af37;">
       <div class="card-header">
         <div>
@@ -293,12 +290,11 @@
       </div>
     </div>
 
-    <!-- سكاشن الفري (1-5) وتدويرها وإدارتها -->
     <div class="card" style="margin-bottom:16px; border-color:#38bdf8;">
       <div class="card-header">
         <div>
           <h3 style="margin:0; color:#38bdf8;">🆓 سكاشن الفري (1–5) وتدويرها وإدارة طاولاتها</h3>
-          <div style="font-size:12px; color:#a1a1aa;">إضافة أو إزالة أو تعديل سكشن/طاولة/ويتر فري وتدويرها يومياً مع مزامنة Firebase.</div>
+          <div style="font-size:12px; color:#a1a1aa;">إضافة أو إزالة أو تعديل سكشن/طاولة/ويتر فري وتدويرها يدوياً مع مزامنة Firebase.</div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-info btn-sm" onclick="rotateFreeSectionsDaily(true)">🔁 تدوير سكاشن الفري الآن</button>
@@ -327,7 +323,6 @@
       </div>
     </div>
 
-    <!-- إضافة وحذف الطاولات وإدارة الويترية (عادي + فري) -->
     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap:16px; margin-bottom:16px;">
       <div class="card" style="border-color:#22c55e;">
         <div class="card-header">
@@ -395,7 +390,6 @@
       </div>
     </div>
 
-    <!-- نقل طاولة محددة بين الويترية -->
     <div class="card" style="margin-bottom:16px; border-color:#38bdf8;">
       <div class="card-header">
         <h3 style="margin:0; color:#38bdf8;">نقل طاولة محددة من ويتر إلى ويتر آخر</h3>
@@ -420,7 +414,6 @@
       </div>
     </div>
 
-    <!-- تبديل مباشر بين سكشن عادي وسكشن فري (تبادل الويتر والنمط والطاولات) -->
     <div class="card" style="margin-bottom:16px; border-color:#a855f7;">
       <div class="card-header">
         <div>
@@ -445,7 +438,6 @@
       </div>
     </div>
 
-    <!-- التحكم بالتوقيت والرموز -->
     <div class="card" style="margin-bottom:16px;">
       <div class="card-header">
         <h3 style="margin:0; color:#d4af37;">التحكم بالتوقيت والرموز (الإدارة • الويتر)</h3>
@@ -474,7 +466,6 @@
       </div>
     </div>
 
-    <!-- قائمة الويترية مع زر تبديل (عادي ↔ فري) -->
     <div class="card">
       <div class="card-header" style="margin-bottom:10px;">
         <h3 style="margin:0; color:#d4af37;">قائمة الويترية (عادي / فري) وطاولاتهم اليوم</h3>
@@ -807,6 +798,7 @@
     }
   };
 
+  // مزامنة Firebase فقط (بدون أي تدوير تلقائي للسكاشن)
   fbRoomRef.on('value', (snap) => {
     hasInitialFirebaseSync = true;
     const remote = snap.val();
@@ -1562,28 +1554,42 @@
     window.onPhantomUpdate();
   }
 
-  function rotateFreeSectionsDaily(force = false) {
-    const freeSecs = Object.values(window.PhantomState.sections)
+  // تدوير يدوي فقط عند الضغط على الزر
+  function rotateFreeSectionsDaily(manualClick = true) {
+    if (!manualClick) return;
+    const freeSecs = Object.values(window.PhantomState.sections || {})
       .filter(s => s && isFreeSectionItem(s) && s.active !== false)
-      .sort((a,b) => (Number(a.num) || 0) - (Number(b.num) || 0));
-    if (freeSecs.length < 2) return alert('يلزم وجود سكشني فري نشطين على الأقل للتدوير.');
-    if (!force && !confirm('تدوير سكاشن الفري لليوم التالي بحيث ينتقل ويتر كل سكشن إلى السكشن التالي؟')) return;
+      .sort((a, b) => (Number(a.num) || 0) - (Number(b.num) || 0));
 
-    const prevWaiters = freeSecs.map(s => s.waiterId || '');
+    if (freeSecs.length < 2) {
+      return alert('يلزم وجود سكشني فري نشطين على الأقل للتدوير.');
+    }
+    if (!confirm('تدوير سكاشن الفري الآن بحيث ينتقل ويتر كل سكشن إلى السكشن التالي؟')) {
+      return;
+    }
+
+    const prevWaiters = freeSecs.map(s => String(s.waiterId || '').trim());
+    const nowTs = Date.now();
+
     freeSecs.forEach((sec, idx) => {
       const prevIdx = (idx - 1 + freeSecs.length) % freeSecs.length;
       const nextW = prevWaiters[prevIdx];
-      sec.waiterId = nextW;
-      window.PhantomState.sections[sec.id].waiterId = nextW;
-      fbPatchItem('sections', sec.id, { waiterId: nextW, updatedAt: Date.now() });
+      window.PhantomState.sections[sec.id] = { ...sec, waiterId: nextW, updatedAt: nowTs };
+      fbPatchItem('sections', sec.id, { waiterId: nextW, updatedAt: nowTs });
+
+      if (nextW && window.PhantomState.waiters[nextW]) {
+        const wObj = window.PhantomState.waiters[nextW];
+        if (getWaiterMode(wObj) !== 'free') {
+          const patchedW = { ...wObj, mode: 'free', type: 'free', isFree: true, updatedAt: nowTs };
+          window.PhantomState.waiters[nextW] = patchedW;
+          fbPatchItem('waiters', nextW, { mode: 'free', type: 'free', isFree: true, updatedAt: nowTs });
+        }
+      }
     });
 
-    const nightKey = getCurrentNightKey();
-    window.PhantomState.settings.freeSectionsRotatedNight = nightKey;
-    fbSetSettings({ freeSectionsRotatedNight: nightKey });
     saveLocal(true);
-    window.onPhantomUpdate();
-    if (force) alert('تم تدوير سكاشن الفري بنجاح ومزامنتها!');
+    if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
+    alert('تم تدوير سكاشن الفري بنجاح ومزامنتها!');
   }
 
   function setWaiterModeDirect(waiterId, nextMode) {
@@ -1701,16 +1707,6 @@
       isFree: nextMode === 'free'
     };
     window.PhantomAPI.setWaiter(waiterId, updated);
-  }
-
-  function getCurrentNightKey() {
-    const now = new Date();
-    const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
-    const uae = new Date(utc + (3600000 * 4));
-    const mins = uae.getHours() * 60 + uae.getMinutes();
-    const shift = new Date(uae.getTime());
-    if (mins < 210) shift.setDate(shift.getDate() - 1);
-    return `${shift.getFullYear()}-${String(shift.getMonth() + 1).padStart(2, '0')}-${String(shift.getDate()).padStart(2, '0')}`;
   }
 
   function saveSectionEdit(secId) {
@@ -1907,11 +1903,14 @@
     window.PhantomAPI.assignSectionWaiter(secId, newWaiterId, true, scope);
   }
 
-  function rotateSectionsDaily() {
-    if (!confirm('سيتم تدوير جميع السكاشن العادية بحيث ينتقل ويتر كل سكشن إلى السكشن التالي لهذا اليوم. هل تريد المتابعة؟')) return;
+  // تدوير يدوي فقط عند الضغط على الزر
+  function rotateSectionsDaily(manualClick = true) {
+    if (!manualClick) return;
+    if (!confirm('سيتم تدوير جميع السكاشن العادية بحيث ينتقل ويتر كل سكشن إلى السكشن التالي. هل تريد المتابعة؟')) return;
     const secs = Object.values(window.PhantomState.sections).filter(s => s && s.active !== false && !isFreeSectionItem(s)).sort((a,b) => Number(a.num) - Number(b.num));
     if (secs.length < 2) return;
     const currentWaiters = secs.map(s => s.waiterId);
+    const nowTs = Date.now();
     secs.forEach((sec, idx) => {
       const prevIdx = (idx - 1 + currentWaiters.length) % currentWaiters.length;
       const nextWaiterId = currentWaiters[prevIdx];
@@ -1919,13 +1918,13 @@
         sec.tables.forEach(tId => {
           const k = normalizeTableId(tId);
           const existing = window.PhantomState.tables[k] || { table: k, status: 'idle', price: '' };
-          const patchedTbl = { ...existing, waiterId: nextWaiterId, sectionId: sec.id, manualTransfer: false, transferredFrom: '', updatedAt: Date.now() };
+          const patchedTbl = { ...existing, waiterId: nextWaiterId, sectionId: sec.id, manualTransfer: false, transferredFrom: '', updatedAt: nowTs };
           window.PhantomState.tables[k] = patchedTbl;
           fbPatchItem('tables', k, { waiterId: nextWaiterId, sectionId: sec.id, manualTransfer: false, transferredFrom: '', updatedAt: patchedTbl.updatedAt });
         });
       }
-      window.PhantomState.sections[sec.id] = { ...sec, waiterId: nextWaiterId, updatedAt: Date.now() };
-      fbPatchItem('sections', sec.id, { waiterId: nextWaiterId, updatedAt: window.PhantomState.sections[sec.id].updatedAt });
+      window.PhantomState.sections[sec.id] = { ...sec, waiterId: nextWaiterId, updatedAt: nowTs };
+      fbPatchItem('sections', sec.id, { waiterId: nextWaiterId, updatedAt: nowTs });
     });
     saveLocal(true);
     window.onPhantomUpdate();
