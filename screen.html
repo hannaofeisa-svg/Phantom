@@ -421,7 +421,11 @@
   }
   const fbDb = firebase.database();
   const fbRoomRef = fbDb.ref('phantom_club_state');
-  const bc = new BroadcastChannel(PHANTOM_ROOM);
+
+  let bc = null;
+  try {
+    if ('BroadcastChannel' in window) bc = new BroadcastChannel(PHANTOM_ROOM);
+  } catch (e) {}
 
   function normalizeTableId(raw) {
     return String(raw == null ? '' : raw).trim().toUpperCase();
@@ -481,15 +485,25 @@
     if (cached.greetings) window.PhantomState.greetings = cached.greetings;
     if (cached.screenAlerts) window.PhantomState.screenAlerts = cached.screenAlerts;
     if (cached.screenWaiterChats) window.PhantomState.screenWaiterChats = cached.screenWaiterChats;
-  } catch(e) {}
+  } catch (e) {}
 
   function saveLocal(broadcast = true) {
-    localStorage.setItem(PHANTOM_ROOM, JSON.stringify(window.PhantomState));
-    if (broadcast) bc.postMessage({ type: 'SYNC', state: window.PhantomState });
+    try {
+      localStorage.setItem(PHANTOM_ROOM, JSON.stringify(window.PhantomState));
+    } catch (e) {}
+    if (broadcast && bc) {
+      try {
+        bc.postMessage({ type: 'SYNC', state: window.PhantomState });
+      } catch (e) {}
+    }
   }
 
-  function fbSetItem(col, key, val) { fbRoomRef.child(col).child(String(key)).set(val); }
-  function fbPatchItem(col, key, patch) { fbRoomRef.child(col).child(String(key)).update(patch); }
+  function fbSetItem(col, key, val) {
+    try { fbRoomRef.child(col).child(String(key)).set(val); } catch (e) {}
+  }
+  function fbPatchItem(col, key, patch) {
+    try { fbRoomRef.child(col).child(String(key)).update(patch); } catch (e) {}
+  }
 
   function getUAETimeString() {
     const now = new Date();
@@ -498,12 +512,14 @@
     return uae.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
   }
 
-  bc.onmessage = (ev) => {
-    if (ev.data && (ev.data.type === 'SYNC' || ev.data.type === 'HARD_RESET')) {
-      if (ev.data.state) window.PhantomState = ev.data.state;
-      if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
-    }
-  };
+  if (bc) {
+    bc.onmessage = (ev) => {
+      if (ev.data && (ev.data.type === 'SYNC' || ev.data.type === 'HARD_RESET')) {
+        if (ev.data.state) window.PhantomState = ev.data.state;
+        if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
+      }
+    };
+  }
 
   fbRoomRef.on('value', (snap) => {
     const remote = snap.val();
@@ -1180,6 +1196,10 @@
     return hasArabicCharacters(text);
   }
 
+  function hasRegionalFlagEmoji(str) {
+    return /[\u{1F1E6}-\u{1F1FF}]{2}/u.test(String(str || ''));
+  }
+
   function measureSpacedTextWidth(ctx, str, letterSpacing, wordSpacing) {
     const clean = String(str || '');
     if (!clean) return 0;
@@ -1298,7 +1318,7 @@
     const lineHeightFactor = Number(st.lineHeight ?? 1.45);
     const verTag = g.editedAt || '';
 
-    const cacheKey = `${g.id}_${verTag}_${cleanText}_${fontStyle}_${textBg}_${textColor}_${letterSpacing}_${wordSpacing}_${lineHeightFactor}_snap_v4`;
+    const cacheKey = `${g.id}_${verTag}_${cleanText}_${fontStyle}_${textBg}_${textColor}_${letterSpacing}_${wordSpacing}_${lineHeightFactor}_snap_v5`;
     if (screenshotCache[cacheKey]) return screenshotCache[cacheKey];
 
     const W = 720;
@@ -1356,7 +1376,7 @@
       e.dataTransfer.setData('text/plain', String(g.text || ''));
       try {
         e.dataTransfer.setData('DownloadURL', `image/png:${filename}:${dataUrl}`);
-      } catch(err) {}
+      } catch (err) {}
     });
   }
 
@@ -1419,6 +1439,17 @@
     document.getElementById('stageActions').style.display = 'none';
   }
 
+  // تفويض أحداث تنبيهات الأعلى لتجنب حقن المعرّفات داخل HTML
+  document.getElementById('delayAlertsBox')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-alert-id]');
+    if (!btn) return;
+    const alertId = btn.getAttribute('data-alert-id');
+    const isEdit = btn.getAttribute('data-is-edit') === '1';
+    if (!alertId) return;
+    if (isEdit) dismissGreetingEditNotice(alertId);
+    else window.PhantomAPI.dismissScreenAlert(alertId);
+  });
+
   window.onPhantomUpdate = function() {
     updatePcAlertStatusUI();
     populateScreenTablesDatalist();
@@ -1453,7 +1484,7 @@
     if (alertsBox) {
       const activeDelayAlerts = Object.values(window.PhantomState.screenAlerts || {})
         .filter(a => a && a.status === 'active')
-        .sort((a, b) => b.createdAt - a.createdAt);
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
       const combinedTopAlerts = [];
       updateNotices.forEach(n => {
@@ -1483,7 +1514,7 @@
               <div style="font-weight:900; color:${item.isEditNotice ? '#7dd3fc' : '#fbbf24'}; font-size:15px;">${escapeHtml(item.title)} • ${escapeHtml(item.timeStr)}</div>
               <div style="font-size:14px; color:#fff; margin-top:3px; white-space:pre-wrap;">${escapeHtml(item.body)}</div>
             </div>
-            <button class="btn ${item.isEditNotice ? 'btn-info' : 'btn-danger'}" style="padding:7px 12px; font-size:12px;" onclick="${item.isEditNotice ? `dismissGreetingEditNotice('${item.id}')` : `window.PhantomAPI.dismissScreenAlert('${item.id}')`}">تمت الرؤية</button>
+            <button type="button" class="btn ${item.isEditNotice ? 'btn-info' : 'btn-danger'}" style="padding:7px 12px; font-size:12px;" data-alert-id="${escapeHtml(item.id)}" data-is-edit="${item.isEditNotice ? '1' : '0'}">تمت الرؤية</button>
           </div>
         `).join('');
       } else {
@@ -1496,7 +1527,7 @@
     q.innerHTML = '';
     const list = rawEntries
       .filter(item => !isGreetingUpdateNotice(item))
-      .sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
     const currentIds = new Set(list.map(item => item.id));
     if (seenGreetingIds === null) {
