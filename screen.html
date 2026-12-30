@@ -1,7 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">  
-
-  
+<html lang="ar" dir="rtl">
 <head>
   <link rel="manifest" href="./manifest-screen.json">
   <script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {})); }</script>
@@ -580,8 +578,6 @@
   let dismissedEditNoticeIds = new Set();
   let visualAlertIds = new Set();
   const screenshotCache = {};
-  const flagImageCache = {};
-  let flagRedrawTimer = null;
   let currentScreenBgMode = 'white';
   let currentEditBgMode = 'white';
 
@@ -603,53 +599,6 @@
 
   function hasRegionalFlagEmoji(str) {
     return /[\u{1F1E6}-\u{1F1FF}]{2}/u.test(String(str || ''));
-  }
-
-  function flagPairToIsoCode(pair) {
-    const chars = [...String(pair || '')];
-    if (chars.length !== 2) return '';
-    const c1 = chars[0].codePointAt(0) - 0x1F1E6 + 65;
-    const c2 = chars[1].codePointAt(0) - 0x1F1E6 + 65;
-    if (c1 < 65 || c1 > 90 || c2 < 65 || c2 > 90) return '';
-    return (String.fromCharCode(c1) + String.fromCharCode(c2)).toLowerCase();
-  }
-
-  function scheduleFlagRedraw() {
-    Object.keys(screenshotCache).forEach(k => delete screenshotCache[k]);
-    if (flagRedrawTimer) return;
-    flagRedrawTimer = setTimeout(() => {
-      flagRedrawTimer = null;
-      if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
-    }, 80);
-  }
-
-  function getFlagImage(isoCode) {
-    if (!isoCode) return null;
-    if (flagImageCache[isoCode]) return flagImageCache[isoCode];
-
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      scheduleFlagRedraw();
-    };
-    img.onerror = () => {
-      img._failed = true;
-      scheduleFlagRedraw();
-    };
-    img.src = `https://flagcdn.com/w80/${isoCode}.png`;
-    flagImageCache[isoCode] = img;
-    return img;
-  }
-
-  function splitLineWithFlags(str) {
-    const regex = /([\u{1F1E6}-\u{1F1FF}]{2})/gu;
-    const parts = String(str || '').split(regex);
-    return parts.filter(Boolean).map(part => {
-      if (/^[\u{1F1E6}-\u{1F1FF}]{2}$/u.test(part)) {
-        return { type: 'flag', iso: flagPairToIsoCode(part), raw: part };
-      }
-      return { type: 'text', value: part };
-    });
   }
 
   function escapeHtml(str) {
@@ -1247,6 +1196,10 @@
     return hasArabicCharacters(text);
   }
 
+  function hasRegionalFlagEmoji(str) {
+    return /[\u{1F1E6}-\u{1F1FF}]{2}/u.test(String(str || ''));
+  }
+
   function measureSpacedTextWidth(ctx, str, letterSpacing, wordSpacing) {
     const clean = String(str || '');
     if (!clean) return 0;
@@ -1261,21 +1214,7 @@
     return baseW + charExtra + spaceCount * effWord;
   }
 
-  function measureLineWithFlagsWidth(ctx, lineText, fontSize, letterSpacing, wordSpacing) {
-    const flagW = Math.round(fontSize * 1.15);
-    const segments = splitLineWithFlags(lineText);
-    let totalW = 0;
-    segments.forEach(seg => {
-      if (seg.type === 'flag') {
-        totalW += flagW + 8;
-      } else {
-        totalW += measureSpacedTextWidth(ctx, seg.value, letterSpacing, wordSpacing);
-      }
-    });
-    return totalW;
-  }
-
-  function wrapSingleParagraph(ctx, paraText, maxWidth, letterSpacing, wordSpacing, fontSize) {
+  function wrapSingleParagraph(ctx, paraText, maxWidth, letterSpacing, wordSpacing) {
     if (!paraText || !paraText.trim()) return [''];
     const words = paraText.split(/\s+/).filter(Boolean);
     const lines = [];
@@ -1284,10 +1223,7 @@
     for (let i = 0; i < words.length; i++) {
       const word = words[i];
       const testLine = currentLine ? currentLine + ' ' + word : word;
-      const w = hasRegionalFlagEmoji(testLine)
-        ? measureLineWithFlagsWidth(ctx, testLine, fontSize, letterSpacing, wordSpacing)
-        : measureSpacedTextWidth(ctx, testLine, letterSpacing, wordSpacing);
-      if (w > maxWidth && currentLine) {
+      if (measureSpacedTextWidth(ctx, testLine, letterSpacing, wordSpacing) > maxWidth && currentLine) {
         lines.push(currentLine);
         currentLine = word;
       } else {
@@ -1298,11 +1234,11 @@
     return lines.length ? lines : [''];
   }
 
-  function buildWrappedLinesWithBreaks(ctx, text, maxWidth, letterSpacing, wordSpacing, fontSize) {
+  function buildWrappedLinesWithBreaks(ctx, text, maxWidth, letterSpacing, wordSpacing) {
     const paragraphs = String(text || '').replace(/\r\n/g, '\n').split('\n');
     const allLines = [];
     paragraphs.forEach(p => {
-      const wrapped = wrapSingleParagraph(ctx, p, maxWidth, letterSpacing, wordSpacing, fontSize);
+      const wrapped = wrapSingleParagraph(ctx, p, maxWidth, letterSpacing, wordSpacing);
       wrapped.forEach(l => allLines.push(l));
     });
     return allLines;
@@ -1312,15 +1248,12 @@
     const trimmed = String(lineText || '');
     if (!trimmed.trim()) return;
 
-    const hasFlag = hasRegionalFlagEmoji(trimmed);
     const arabicLine = isAr || hasArabicCharacters(trimmed);
+    const hasFlag = hasRegionalFlagEmoji(trimmed);
     const effectiveLetterSpacing = (arabicLine || hasFlag) ? 0 : Math.max(0, Number(letterSpacing) || 0);
     const effectiveWordSpacing = hasFlag ? 0 : Math.max(0, Number(wordSpacing) || 0);
 
-    const lineW = hasFlag
-      ? measureLineWithFlagsWidth(ctx, trimmed, fontSize, effectiveLetterSpacing, effectiveWordSpacing)
-      : measureSpacedTextWidth(ctx, trimmed, effectiveLetterSpacing, effectiveWordSpacing);
-
+    const lineW = measureSpacedTextWidth(ctx, trimmed, effectiveLetterSpacing, effectiveWordSpacing);
     const padX = Math.max(14, Math.round(fontSize * 0.28));
     const boxH = Math.round(fontSize * 1.18);
     const boxY = y - boxH / 2;
@@ -1341,41 +1274,13 @@
     ctx.fillStyle = textColor || '#ffffff';
     ctx.textBaseline = 'middle';
 
-    if (hasFlag) {
-      const flagH = Math.round(fontSize * 0.85);
-      const flagW = Math.round(fontSize * 1.15);
-      const segments = splitLineWithFlags(trimmed);
-      let cursorX = centerX - lineW / 2;
-
-      ctx.direction = 'ltr';
-      ctx.textAlign = 'left';
-
-      segments.forEach(seg => {
-        if (seg.type === 'flag') {
-          const img = getFlagImage(seg.iso);
-          if (img && img.complete && img.naturalWidth > 0 && !img._failed) {
-            ctx.drawImage(img, cursorX + 4, y - flagH / 2, flagW, flagH);
-          } else {
-            ctx.fillText(seg.iso.toUpperCase(), cursorX + 4, y);
-          }
-          cursorX += flagW + 8;
-        } else {
-          ctx.fillText(seg.value, cursorX, y);
-          cursorX += ctx.measureText(seg.value).width;
-        }
-      });
-
-      ctx.restore();
-      return;
-    }
-
-    if (arabicLine || (effectiveLetterSpacing <= 0 && effectiveWordSpacing <= 0)) {
+    if (arabicLine || hasFlag || (effectiveLetterSpacing <= 0 && effectiveWordSpacing <= 0)) {
       ctx.direction = arabicLine ? 'rtl' : 'ltr';
       ctx.textAlign = 'center';
-      if ('letterSpacing' in ctx) {
+      if (!hasFlag && 'letterSpacing' in ctx) {
         ctx.letterSpacing = arabicLine ? '0px' : `${effectiveLetterSpacing}px`;
       }
-      if ('wordSpacing' in ctx) {
+      if (!hasFlag && 'wordSpacing' in ctx) {
         ctx.wordSpacing = `${effectiveWordSpacing}px`;
       }
       ctx.fillText(trimmed, centerX, y);
@@ -1413,7 +1318,7 @@
     const lineHeightFactor = Number(st.lineHeight ?? 1.45);
     const verTag = g.editedAt || '';
 
-    const cacheKey = `${g.id}_${verTag}_${cleanText}_${fontStyle}_${textBg}_${textColor}_${letterSpacing}_${wordSpacing}_${lineHeightFactor}_snap_v7`;
+    const cacheKey = `${g.id}_${verTag}_${cleanText}_${fontStyle}_${textBg}_${textColor}_${letterSpacing}_${wordSpacing}_${lineHeightFactor}_snap_v5`;
     if (screenshotCache[cacheKey]) return screenshotCache[cacheKey];
 
     const W = 720;
@@ -1434,7 +1339,7 @@
     const familyVal = st.fontFamily || fontPreset.family;
     ctx.font = `${italicPrefix}${weightVal} ${fontSize}px ${familyVal}, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
 
-    const lines = buildWrappedLinesWithBreaks(ctx, cleanText, maxTextWidth, letterSpacing, wordSpacing, fontSize);
+    const lines = buildWrappedLinesWithBreaks(ctx, cleanText, maxTextWidth, letterSpacing, wordSpacing);
     const lineStep = fontSize * lineHeightFactor;
     const totalHeight = Math.max(lineStep, lines.length * lineStep);
     let currentY = (H - totalHeight) / 2 + lineStep / 2;
@@ -1534,6 +1439,7 @@
     document.getElementById('stageActions').style.display = 'none';
   }
 
+  // تفويض أحداث تنبيهات الأعلى لتجنب حقن المعرّفات داخل HTML
   document.getElementById('delayAlertsBox')?.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-alert-id]');
     if (!btn) return;
