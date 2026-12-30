@@ -134,6 +134,7 @@
       word-break: break-word;
       padding: 4px 10px;
       border-radius: 8px;
+      font-family: 'Cairo', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
       -webkit-box-decoration-break: clone;
       box-decoration-break: clone;
     }
@@ -601,6 +602,20 @@
     return /[\u{1F1E6}-\u{1F1FF}]{2}/u.test(String(str || ''));
   }
 
+  function extractFlagsAndCleanText(rawText) {
+    const src = String(rawText || '').replace(/\r\n/g, '\n');
+    const flagMatches = src.match(/[\u{1F1E6}-\u{1F1FF}]{2}/gu) || [];
+    const uniqueFlags = [...new Set(flagMatches)];
+    const cleaned = src
+      .replace(/[\u{1F1E6}-\u{1F1FF}]{2}/gu, ' ')
+      .split('\n')
+      .map(line => line.replace(/[ \t]+/g, ' ').trim())
+      .filter((line, idx, arr) => line !== '' || (idx > 0 && arr[idx - 1] !== ''))
+      .join('\n')
+      .trim();
+    return { cleanedText: cleaned || src.trim(), flags: flagMatches, uniqueFlags };
+  }
+
   function escapeHtml(str) {
     return String(str || '')
       .replace(/&/g, '&amp;')
@@ -747,7 +762,6 @@
     const letterSpacing = Number(document.getElementById('scrGreetingLetterSpacing')?.value ?? 0);
     const wordSpacing = Number(document.getElementById('scrGreetingWordSpacing')?.value ?? 4);
     const lineHeight = Number(document.getElementById('scrGreetingLineHeight')?.value ?? 1.55);
-
     const bgColor = currentScreenBgMode === 'transparent' ? 'transparent' : '#ffffff';
 
     return {
@@ -796,7 +810,6 @@
     const letterSpacing = Number(document.getElementById('editGreetingLetterSpacing')?.value ?? 0);
     const wordSpacing = Number(document.getElementById('editGreetingWordSpacing')?.value ?? 4);
     const lineHeight = Number(document.getElementById('editGreetingLineHeight')?.value ?? 1.55);
-
     const bgColor = currentEditBgMode === 'transparent' ? 'transparent' : '#ffffff';
 
     return {
@@ -825,7 +838,7 @@
 
     if (prevEl) {
       prevEl.textContent = rawText || 'معاينة التعديل';
-      prevEl.style.fontFamily = preset.family;
+      prevEl.style.fontFamily = `${preset.family}, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
       prevEl.style.fontWeight = preset.weight;
       prevEl.style.fontStyle = preset.italic ? 'italic' : 'normal';
       prevEl.style.color = cfg.textColor;
@@ -1196,10 +1209,6 @@
     return hasArabicCharacters(text);
   }
 
-  function hasRegionalFlagEmoji(str) {
-    return /[\u{1F1E6}-\u{1F1FF}]{2}/u.test(String(str || ''));
-  }
-
   function measureSpacedTextWidth(ctx, str, letterSpacing, wordSpacing) {
     const clean = String(str || '');
     if (!clean) return 0;
@@ -1304,9 +1313,39 @@
     ctx.restore();
   }
 
+  function drawFlagsRow(ctx, flags, centerX, y, flagSize, bgMode) {
+    if (!flags || !flags.length) return;
+    const gap = Math.max(18, Math.round(flagSize * 0.35));
+    const totalW = flags.length * flagSize + Math.max(0, flags.length - 1) * gap;
+    const padX = 18;
+    const boxH = Math.round(flagSize * 1.15);
+
+    if (bgMode && bgMode !== 'transparent') {
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(centerX - (totalW + padX * 2) / 2, y - boxH / 2, totalW + padX * 2, boxH, 14);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.font = `${flagSize}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    ctx.direction = 'ltr';
+    let curX = centerX - totalW / 2 + flagSize / 2;
+    flags.forEach(fl => {
+      ctx.fillText(fl, curX, y);
+      curX += flagSize + gap;
+    });
+    ctx.restore();
+  }
+
   function buildPhoneScreenshotDataUrl(g) {
-    const cleanText = String(g.text || '').replace(/\r\n/g, '\n').trim();
-    const isAr = isArabicMessage(cleanText);
+    const rawText = String(g.text || '').replace(/\r\n/g, '\n').trim();
+    const { cleanedText, flags } = extractFlagsAndCleanText(rawText);
+    const isAr = isArabicMessage(cleanedText);
     const st = g.style || {};
     const fontStyle = st.fontStyle || 'cairo_bold';
     const fontPreset = FONT_PRESETS[fontStyle] || FONT_PRESETS.cairo_bold;
@@ -1318,11 +1357,29 @@
     const lineHeightFactor = Number(st.lineHeight ?? 1.45);
     const verTag = g.editedAt || '';
 
-    const cacheKey = `${g.id}_${verTag}_${cleanText}_${fontStyle}_${textBg}_${textColor}_${letterSpacing}_${wordSpacing}_${lineHeightFactor}_snap_v5`;
+    const cacheKey = `${g.id}_${verTag}_${rawText}_${fontStyle}_${textBg}_${textColor}_${letterSpacing}_${wordSpacing}_${lineHeightFactor}_snap_v6_flags`;
     if (screenshotCache[cacheKey]) return screenshotCache[cacheKey];
 
     const W = 720;
-    const H = 1280;
+    const baseH = 1280;
+    const maxTextWidth = W - 120;
+    const textLen = cleanedText.length;
+    const fontSize = textLen > 120 ? 34 : (textLen > 70 ? 42 : (textLen > 35 ? 50 : 58));
+    const italicPrefix = (st.fontItalic === 'italic' || fontPreset.italic) ? 'italic ' : '';
+    const weightVal = st.fontWeight || fontPreset.weight;
+    const familyVal = st.fontFamily || fontPreset.family;
+
+    const measureCanvas = document.createElement('canvas');
+    const mctx = measureCanvas.getContext('2d');
+    mctx.font = `${italicPrefix}${weightVal} ${fontSize}px ${familyVal}, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+
+    const lines = buildWrappedLinesWithBreaks(mctx, cleanedText, maxTextWidth, letterSpacing, wordSpacing);
+    const lineStep = fontSize * lineHeightFactor;
+    const flagSize = Math.min(72, Math.round(fontSize * 1.15));
+    const flagRowHeight = flags.length ? Math.round(flagSize * 1.45) : 0;
+    const totalContentHeight = Math.max(lineStep, lines.length * lineStep) + flagRowHeight;
+    const H = Math.max(baseH, totalContentHeight + 220);
+
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
@@ -1330,19 +1387,9 @@
 
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, W, H);
-
-    const maxTextWidth = W - 120;
-    const textLen = cleanText.length;
-    const fontSize = textLen > 120 ? 34 : (textLen > 70 ? 42 : (textLen > 35 ? 50 : 58));
-    const italicPrefix = (st.fontItalic === 'italic' || fontPreset.italic) ? 'italic ' : '';
-    const weightVal = st.fontWeight || fontPreset.weight;
-    const familyVal = st.fontFamily || fontPreset.family;
     ctx.font = `${italicPrefix}${weightVal} ${fontSize}px ${familyVal}, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
 
-    const lines = buildWrappedLinesWithBreaks(ctx, cleanText, maxTextWidth, letterSpacing, wordSpacing);
-    const lineStep = fontSize * lineHeightFactor;
-    const totalHeight = Math.max(lineStep, lines.length * lineStep);
-    let currentY = (H - totalHeight) / 2 + lineStep / 2;
+    let currentY = (H - totalContentHeight) / 2 + lineStep / 2;
 
     lines.forEach(line => {
       drawSpacedLine(
@@ -1360,6 +1407,10 @@
       );
       currentY += lineStep;
     });
+
+    if (flags.length) {
+      drawFlagsRow(ctx, flags, W / 2, currentY - lineStep / 2 + flagRowHeight / 2, flagSize, textBg);
+    }
 
     const dataUrl = canvas.toDataURL('image/png');
     screenshotCache[cacheKey] = dataUrl;
@@ -1439,7 +1490,6 @@
     document.getElementById('stageActions').style.display = 'none';
   }
 
-  // تفويض أحداث تنبيهات الأعلى لتجنب حقن المعرّفات داخل HTML
   document.getElementById('delayAlertsBox')?.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-alert-id]');
     if (!btn) return;
@@ -1659,4 +1709,3 @@
 </script>
 </body>
 </html>
-هاد الكود كامل عدلي عليه
