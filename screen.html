@@ -44,6 +44,13 @@
     .snap-pill { padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid #32323e; background: #18181f; color: #e4e4e7; cursor: pointer; }
     .snap-pill.active { background: #d4af37; color: #09090b; border-color: #d4af37; }
 
+    .flags-picker-box { background: #141418; border: 1px solid #27272f; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .flags-top-bar { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; }
+    .flags-quick-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .flag-chip { background: #1d1d26; border: 1px solid #353545; color: #fff; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .flag-chip:hover { border-color: #d4af37; }
+    .flag-chip img { width: 18px; height: 13px; object-fit: cover; border-radius: 2px; }
+
     .meta-strip {
       display: flex;
       flex-wrap: wrap;
@@ -56,14 +63,7 @@
       padding: 8px 12px;
       font-size: 12px;
     }
-    .meta-pill {
-      background: #1a1a22;
-      border: 1px solid #32323e;
-      border-radius: 999px;
-      padding: 3px 10px;
-      font-weight: 700;
-      color: #f4f4f5;
-    }
+    .meta-pill { background: #1a1a22; border: 1px solid #32323e; border-radius: 999px; padding: 3px 10px; font-weight: 700; color: #f4f4f5; }
     .meta-pill.table-pill { border-color: #d4af37; color: #d4af37; background: #241f10; }
     .meta-pill.free-pill { border-color: #38bdf8; color: #7dd3fc; background: #0c2230; }
     .meta-pill.paid-pill { border-color: #a1a1aa; color: #e4e4e7; background: #18181b; }
@@ -72,18 +72,8 @@
     .meta-pill.screen-pill { border-color: #f59e0b; color: #fde68a; background: #291d07; }
     .meta-pill.waiter-pill { border-color: #4ade80; color: #bbf7d0; background: #0f2417; }
     .meta-pill.edited-pill { border-color: #fbbf24; color: #fde047; background: #2b1d06; }
-    .screenshot-frame {
-      width: 100%;
-      max-width: 260px;
-      border-radius: 12px;
-      border: none;
-      box-shadow: none;
-      cursor: grab;
-      display: block;
-      margin: 0 auto;
-      user-select: none;
-      -webkit-user-drag: element;
-    }
+
+    .screenshot-frame { width: 100%; max-width: 260px; border-radius: 12px; border: none; cursor: grab; display: block; margin: 0 auto; user-select: none; }
     .screenshot-frame:active { cursor: grabbing; }
 
     @keyframes visualPulseBorder {
@@ -91,106 +81,21 @@
       50%  { box-shadow: 0 0 24px 4px rgba(212, 175, 55, 0.55); border-color: #d4af37; }
       100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); border-color: #d4af37; }
     }
-    .visual-new-alert {
-      animation: visualPulseBorder 1.1s ease-in-out 3;
-      border-color: #fde047 !important;
-    }
-    .new-badge-visual {
-      background: #d4af37;
-      color: #09090b;
-      font-weight: 900;
-      font-size: 11px;
-      padding: 2px 9px;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
+    .visual-new-alert { animation: visualPulseBorder 1.1s ease-in-out 3; border-color: #fde047 !important; }
+    .new-badge-visual { background: #d4af37; color: #09090b; font-weight: 900; font-size: 11px; padding: 2px 9px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; }
 
-    .edit-modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.82);
-      z-index: 9999;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
+    .edit-modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82); z-index: 9999; align-items: center; justify-content: center; padding: 16px; }
     .edit-modal-backdrop.open { display: flex; }
-    .edit-modal-card {
-      background: #141418;
-      border: 1px solid #d4af37;
-      border-radius: 16px;
-      padding: 18px;
-      width: 100%;
-      max-width: 540px;
-      max-height: 92vh;
-      overflow-y: auto;
-    }
-    .edit-live-preview {
-      display: inline;
-      white-space: pre-wrap;
-      word-break: break-word;
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-family: 'Cairo', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
-      -webkit-box-decoration-break: clone;
-      box-decoration-break: clone;
-    }
+    .edit-modal-card { background: #141418; border: 1px solid #d4af37; border-radius: 16px; padding: 18px; width: 100%; max-width: 540px; max-height: 92vh; overflow-y: auto; }
+    .edit-live-preview { display: inline; white-space: pre-wrap; word-break: break-word; padding: 4px 10px; border-radius: 8px; font-family: 'Cairo', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
-    .chat-messages-box {
-      background: #0b0b0f;
-      border: 1px solid #27272f;
-      border-radius: 12px;
-      padding: 12px;
-      max-height: 240px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .chat-msg {
-      max-width: 92%;
-      padding: 8px 12px;
-      border-radius: 12px;
-      font-size: 13px;
-      line-height: 1.5;
-    }
-    .chat-msg.from-screen {
-      align-self: stretch;
-      background: #231336;
-      border: 1px solid #9333ea;
-      color: #f3e8ff;
-    }
-    .chat-msg-meta {
-      font-size: 10px;
-      opacity: 0.8;
-      margin-top: 3px;
-    }
-    .quick-replies-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-    .quick-reply-chip {
-      background: #1c1c24;
-      border: 1px solid #383846;
-      color: #fde047;
-      border-radius: 999px;
-      padding: 6px 11px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .quick-reply-chip:hover { border-color: #d4af37; }
-    .quick-reply-chip.not-allowed-chip {
-      background: #2a1215;
-      border-color: #ef4444;
-      color: #fca5a5;
-    }
+    .chat-messages-box { background: #0b0b0f; border: 1px solid #27272f; border-radius: 12px; padding: 12px; max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .chat-msg { max-width: 92%; padding: 8px 12px; border-radius: 12px; font-size: 13px; line-height: 1.5; }
+    .chat-msg.from-screen { align-self: stretch; background: #231336; border: 1px solid #9333ea; color: #f3e8ff; }
+    .chat-msg-meta { font-size: 10px; opacity: 0.8; margin-top: 3px; }
+    .quick-replies-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .quick-reply-chip { background: #1c1c24; border: 1px solid #383846; color: #fde047; border-radius: 999px; padding: 6px 11px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .quick-reply-chip.not-allowed-chip { background: #2a1215; border-color: #ef4444; color: #fca5a5; }
   </style>
   <title>Phantom Club | شاشة التحيات</title>
 </head>
@@ -199,7 +104,7 @@
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #27272f; padding-bottom:12px; margin-bottom:16px;">
     <div>
       <h2 class="gold" style="margin:0;">PHANTOM CLUB — شاشة التحيات</h2>
-      <div style="font-size:13px; color:#a1a1aa;">تصل التحية كصورة بخلفية سوداء داكنة مع تنسيق النص وخلفية الكلام والأسطر والتباعد</div>
+      <div style="font-size:13px; color:#a1a1aa;">تصل التحية كصورة بخلفية سوداء داكنة مع دعم كامل لأعلام العالم</div>
     </div>
     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
       <button id="enablePcAlertsBtn" class="btn btn-info" onclick="enablePcNotificationsAndSound()">🔊 تفعيل تنبيه الكمبيوتر</button>
@@ -211,10 +116,8 @@
     </div>
   </div>
 
-  <!-- تنبيهات تعديل التحية وتأخر التحيات -->
   <div id="delayAlertsBox" style="display:none; flex-direction:column; gap:8px; margin-bottom:16px;"></div>
 
-  <!-- نموذج سريع لإرسال تحية مباشرة من داخل صفحة الشاشة -->
   <div class="card" style="margin-bottom:16px; border-color:#d4af37;">
     <div style="font-size:14px; font-weight:800; color:#d4af37; margin-bottom:10px;">✨ إرسال تحية مباشرة إلى الشاشة</div>
     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:10px; align-items:end;">
@@ -224,13 +127,22 @@
         <datalist id="screenTablesDatalist"></datalist>
       </div>
       <div style="grid-column: span 2;">
-        <label style="font-size:12px; color:#a1a1aa; display:block; margin-bottom:4px;">نص التحية (يدعم تعدد الأسطر)</label>
-        <textarea id="screenGreetingText" rows="2" placeholder="اكتب نص التحية هنا... يمكنك النزول لسطر جديد والكتابة تحته" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendDirectScreenGreeting(); }"></textarea>
+        <label style="font-size:12px; color:#a1a1aa; display:block; margin-bottom:4px;">نص التحية (يدعم تعدد الأسطر وأعلام العالم)</label>
+        <textarea id="screenGreetingText" rows="2" placeholder="اكتب نص التحية هنا أو اختر علماً من الأسفل..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendDirectScreenGreeting(); }"></textarea>
       </div>
       <button class="btn btn-primary" onclick="sendDirectScreenGreeting()">✨ إرسال تحية</button>
     </div>
 
     <div class="snap-studio-box">
+      <div class="flags-picker-box">
+        <div class="flags-top-bar">
+          <input type="text" id="flagSearchInput" placeholder="ابحث عن دولة (عربي / English / كود)..." oninput="filterWorldFlagsSelect()" style="padding:7px 10px; font-size:12px;">
+          <select id="worldFlagsSelect" style="padding:7px 10px; font-size:12px;"></select>
+          <button type="button" class="btn btn-primary" style="padding:7px 12px; font-size:12px;" onclick="insertSelectedWorldFlag()">🏳️ إضافة العلم</button>
+        </div>
+        <div id="quickFlagsRow" class="flags-quick-row"></div>
+      </div>
+
       <div class="snap-bg-pills">
         <button type="button" class="snap-pill active" id="scrBgPillWhite" onclick="setScreenGreetingBgMode('white')">⬜ خلفية نص بيضاء</button>
         <button type="button" class="snap-pill" id="scrBgPillClear" onclick="setScreenGreetingBgMode('transparent')">🚫 بدون خلفية نص</button>
@@ -284,7 +196,6 @@
     <div id="screenGreetingFeedback" style="font-size:12px; color:#4ade80; margin-top:8px; min-height:18px;"></div>
   </div>
 
-  <!-- بطاقة العرض المباشر للصورة على الشاشة -->
   <div id="liveStage" class="card" style="text-align:center; padding:24px 16px; border:2px solid #d4af37; background:#0b0b0e; margin-bottom:20px;">
     <div style="font-size:14px; color:#d4af37; letter-spacing:1px; margin-bottom:10px;">✨ المعاينة المباشرة لصورة التحية (اسحب الصورة لنقلها لأي صفحة) ✨</div>
     <div id="stageMetaHolder" style="max-width:460px; margin:0 auto 12px;"></div>
@@ -304,27 +215,23 @@
   <div id="greetingsQueue" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:14px;"></div>
 </div>
 
-<!-- مودال تعديل الكتابة على صورة التحية -->
+<!-- مودال تعديل الكتابة -->
 <div id="greetingEditModal" class="edit-modal-backdrop" onclick="if(event.target===this) closeGreetingTextEditor()">
   <div class="edit-modal-card">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
       <h3 class="gold" style="margin:0; font-size:16px;">✏️ تعديل الكتابة على صورة التحية</h3>
       <button type="button" class="btn btn-dark" style="padding:5px 10px;" onclick="closeGreetingTextEditor()">✕</button>
     </div>
-
     <input type="hidden" id="editGreetingId">
-
     <div style="margin-bottom:10px;">
       <label style="font-size:12px; color:#a1a1aa; display:block; margin-bottom:4px;">النص المكتوب على الصورة</label>
-      <textarea id="editGreetingText" rows="3" placeholder="عدّل نص التحية هنا..." oninput="updateGreetingEditorPreview()"></textarea>
+      <textarea id="editGreetingText" rows="3" oninput="updateGreetingEditorPreview()"></textarea>
     </div>
-
     <div class="snap-bg-pills" style="margin-bottom:10px;">
       <button type="button" class="snap-pill" id="editBgPillWhite" onclick="setEditGreetingBgMode('white')">⬜ خلفية نص بيضاء</button>
       <button type="button" class="snap-pill" id="editBgPillClear" onclick="setEditGreetingBgMode('transparent')">🚫 بدون خلفية نص</button>
       <button type="button" class="snap-pill" onclick="insertEditGreetingNewLine()">↵ سطر جديد</button>
     </div>
-
     <div class="snap-controls-grid" style="margin-bottom:12px;">
       <div class="snap-control-item">
         <div class="snap-control-label"><span>شكل الخط</span></div>
@@ -335,7 +242,6 @@
           <option value="modern_wide">عصري مائل • Modern</option>
         </select>
       </div>
-
       <div class="snap-control-item">
         <div class="snap-control-label"><span>لون الكتابة</span></div>
         <select id="editGreetingTextColor" style="padding:6px 8px; font-size:12px;" onchange="updateGreetingEditorPreview()">
@@ -351,27 +257,22 @@
           <option value="#ec4899">وردي • Pink</option>
         </select>
       </div>
-
       <div class="snap-control-item">
         <div class="snap-control-label"><span>بين الحروف</span><span id="editLetterSpacingVal">0px</span></div>
         <input type="range" id="editGreetingLetterSpacing" min="0" max="8" step="0.5" value="0" oninput="updateGreetingEditorPreview()">
       </div>
-
       <div class="snap-control-item">
         <div class="snap-control-label"><span>بين الكلمات</span><span id="editWordSpacingVal">4px</span></div>
         <input type="range" id="editGreetingWordSpacing" min="0" max="20" step="1" value="4" oninput="updateGreetingEditorPreview()">
       </div>
-
       <div class="snap-control-item">
         <div class="snap-control-label"><span>الفراغ بين الأسطر</span><span id="editLineHeightVal">1.55</span></div>
         <input type="range" id="editGreetingLineHeight" min="1.15" max="2.4" step="0.05" value="1.55" oninput="updateGreetingEditorPreview()">
       </div>
     </div>
-
     <div style="background:#000000; border:1px dashed #3f3f4e; border-radius:12px; padding:16px 12px; min-height:84px; display:flex; align-items:center; justify-content:center; text-align:center; margin-bottom:14px;">
       <span id="editGreetingPreviewText" class="edit-live-preview">معاينة التعديل</span>
     </div>
-
     <div style="display:flex; gap:8px; justify-content:flex-end;">
       <button type="button" class="btn btn-dark" onclick="closeGreetingTextEditor()">إلغاء</button>
       <button type="button" class="btn btn-primary" onclick="saveGreetingTextEdit()">💾 حفظ وتحديث الصورة</button>
@@ -379,7 +280,7 @@
   </div>
 </div>
 
-<!-- نافذة إرسال رسالة/تنبيه من صفحة الشاشة إلى صفحة الويتر فقط -->
+<!-- مودال تنبيه الويتر -->
 <div id="screenWaiterChatModal" class="edit-modal-backdrop" onclick="if(event.target===this) closeScreenWaiterChat()">
   <div class="edit-modal-card">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
@@ -389,9 +290,7 @@
       </div>
       <button type="button" class="btn btn-dark" style="padding:5px 10px;" onclick="closeScreenWaiterChat()">✕</button>
     </div>
-
     <input type="hidden" id="activeChatGreetingId">
-
     <div class="quick-replies-row">
       <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('انتظر شوي • Wait a moment')">⏱️ انتظر شوي • Wait a moment</button>
       <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('رح تتأخر شوي • Will be delayed')">⏳ رح تتأخر شوي • Will be delayed</button>
@@ -399,9 +298,7 @@
       <button type="button" class="quick-reply-chip" onclick="sendQuickScreenChat('في عرض شغال، انتظر • Show playing, wait')">🎬 في عرض شغال، انتظر • Show playing, wait</button>
       <button type="button" class="quick-reply-chip not-allowed-chip" onclick="sendQuickScreenChat('غير مسموح • Not allowed')">🚫 غير مسموح • Not allowed</button>
     </div>
-
     <div id="screenWaiterChatMessages" class="chat-messages-box"></div>
-
     <div style="display:flex; gap:8px;">
       <input type="text" id="screenChatInput" placeholder="اكتب رسالة للويتر (عربي / English)..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); sendScreenChatMessage(); }">
       <button type="button" class="btn btn-primary" onclick="sendScreenChatMessage()">إرسال</button>
@@ -413,103 +310,50 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
   const PHANTOM_ROOM = 'phantom_club_abudhabi_live_v3_roster12_2026';
-  const FIREBASE_CONFIG = {
-    databaseURL: 'https://phantom-e79ca-default-rtdb.firebaseio.com'
-  };
-
-  if (!firebase.apps.length) {
-    firebase.initializeApp(FIREBASE_CONFIG);
-  }
+  const FIREBASE_CONFIG = { databaseURL: 'https://phantom-e79ca-default-rtdb.firebaseio.com' };
+  if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
   const fbDb = firebase.database();
   const fbRoomRef = fbDb.ref('phantom_club_state');
 
   let bc = null;
-  try {
-    if ('BroadcastChannel' in window) bc = new BroadcastChannel(PHANTOM_ROOM);
-  } catch (e) {}
+  try { if ('BroadcastChannel' in window) bc = new BroadcastChannel(PHANTOM_ROOM); } catch (e) {}
 
-  function normalizeTableId(raw) {
-    return String(raw == null ? '' : raw).trim().toUpperCase();
-  }
-
+  function normalizeTableId(raw) { return String(raw == null ? '' : raw).trim().toUpperCase(); }
   function compareTableIds(a, b) {
-    const ka = normalizeTableId(a);
-    const kb = normalizeTableId(b);
-    const na = Number(ka);
-    const nb = Number(kb);
-    const aIsNum = !isNaN(na) && String(na) === ka;
-    const bIsNum = !isNaN(nb) && String(nb) === kb;
-    if (aIsNum && bIsNum) return na - nb;
-    if (aIsNum && !bIsNum) return -1;
-    if (!aIsNum && bIsNum) return 1;
+    const ka = normalizeTableId(a), kb = normalizeTableId(b);
+    const na = Number(ka), nb = Number(kb);
+    const aNum = !isNaN(na) && String(na) === ka, bNum = !isNaN(nb) && String(nb) === kb;
+    if (aNum && bNum) return na - nb;
+    if (aNum && !bNum) return -1;
+    if (!aNum && bNum) return 1;
     return ka.localeCompare(kb, 'en', { numeric: true });
   }
 
   const BILINGUAL_WAITER_NAMES = {
-    'W1': 'Amira • أميرة',
-    'W2': 'Hussen • حسين',
-    'W3': 'Haydar Mahmoud • حيدر محمود',
-    'W4': 'Vina • فينا',
-    'W5': 'Nada • ندى',
-    'W6': 'Samara • سمارة',
-    'W7': 'Adel • عادل',
-    'W8': 'Makdeis • مقديس',
-    'W9': 'Haidar • حيدر',
-    'W10': 'Rita • ريتا',
-    'W11': 'Somar • سومر',
-    'W12': 'Karim • كريم',
-    'FW1': 'Abeba • أبيبا (Free)',
-    'FW2': 'Zinat • زينات (Free)',
-    'FW3': 'Abel • أبل (Free)',
-    'FW4': 'Mahi • ماهي (Free)',
-    'FW5': 'Salam • سلام (Free)'
+    'W1': 'Amira • أميرة', 'W2': 'Hussen • حسين', 'W3': 'Haydar Mahmoud • حيدر محمود',
+    'W4': 'Vina • فينا', 'W5': 'Nada • ندى', 'W6': 'Samara • سمارة',
+    'W7': 'Adel • عادل', 'W8': 'Makdeis • مقديس', 'W9': 'Haidar • حيدر',
+    'W10': 'Rita • ريتا', 'W11': 'Somar • سومر', 'W12': 'Karim • كريم',
+    'FW1': 'Abeba • أبيبا (Free)', 'FW2': 'Zinat • زينات (Free)', 'FW3': 'Abel • أبل (Free)',
+    'FW4': 'Mahi • ماهي (Free)', 'FW5': 'Salam • سلام (Free)'
   };
 
-  window.PhantomState = {
-    settings: { adminPin: '0000', waiterPin: '9999' },
-    waiters: {},
-    sections: {},
-    tables: {},
-    requests: {},
-    greetings: {},
-    screenAlerts: {},
-    screenWaiterChats: {}
-  };
-
+  window.PhantomState = { settings: { adminPin: '0000', waiterPin: '9999' }, waiters: {}, sections: {}, tables: {}, requests: {}, greetings: {}, screenAlerts: {}, screenWaiterChats: {} };
   try {
     const cached = JSON.parse(localStorage.getItem(PHANTOM_ROOM) || '{}');
     if (cached.settings) Object.assign(window.PhantomState.settings, cached.settings);
-    if (cached.waiters) window.PhantomState.waiters = cached.waiters;
-    if (cached.sections) window.PhantomState.sections = cached.sections;
-    if (cached.tables) window.PhantomState.tables = cached.tables;
-    if (cached.requests) window.PhantomState.requests = cached.requests;
-    if (cached.greetings) window.PhantomState.greetings = cached.greetings;
-    if (cached.screenAlerts) window.PhantomState.screenAlerts = cached.screenAlerts;
-    if (cached.screenWaiterChats) window.PhantomState.screenWaiterChats = cached.screenWaiterChats;
+    ['waiters','sections','tables','requests','greetings','screenAlerts','screenWaiterChats'].forEach(k => { if (cached[k]) window.PhantomState[k] = cached[k]; });
   } catch (e) {}
 
   function saveLocal(broadcast = true) {
-    try {
-      localStorage.setItem(PHANTOM_ROOM, JSON.stringify(window.PhantomState));
-    } catch (e) {}
-    if (broadcast && bc) {
-      try {
-        bc.postMessage({ type: 'SYNC', state: window.PhantomState });
-      } catch (e) {}
-    }
+    try { localStorage.setItem(PHANTOM_ROOM, JSON.stringify(window.PhantomState)); } catch (e) {}
+    if (broadcast && bc) { try { bc.postMessage({ type: 'SYNC', state: window.PhantomState }); } catch (e) {} }
   }
-
-  function fbSetItem(col, key, val) {
-    try { fbRoomRef.child(col).child(String(key)).set(val); } catch (e) {}
-  }
-  function fbPatchItem(col, key, patch) {
-    try { fbRoomRef.child(col).child(String(key)).update(patch); } catch (e) {}
-  }
-
+  function fbSetItem(col, key, val) { try { fbRoomRef.child(col).child(String(key)).set(val); } catch (e) {} }
+  function fbPatchItem(col, key, patch) { try { fbRoomRef.child(col).child(String(key)).update(patch); } catch (e) {} }
   function getUAETimeString() {
     const now = new Date();
-    const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
-    const uae = new Date(utc + (3600000 * 4));
+    const uae = new Date(now.getTime() + now.getTimezoneOffset() * 60000 + 3600000 * 4);
     return uae.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
   }
 
@@ -528,11 +372,7 @@
     if (remote.settings) Object.assign(window.PhantomState.settings, remote.settings);
     if (remote.waiters) window.PhantomState.waiters = remote.waiters;
     if (remote.sections) window.PhantomState.sections = remote.sections;
-    window.PhantomState.tables = remote.tables || {};
-    window.PhantomState.requests = remote.requests || {};
-    window.PhantomState.greetings = remote.greetings || {};
-    window.PhantomState.screenAlerts = remote.screenAlerts || {};
-    window.PhantomState.screenWaiterChats = remote.screenWaiterChats || {};
+    ['tables','requests','greetings','screenAlerts','screenWaiterChats'].forEach(k => { window.PhantomState[k] = remote[k] || {}; });
     saveLocal(false);
     if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
   });
@@ -546,41 +386,174 @@
       }
       return null;
     },
-    addGreeting(gr) {
-      window.PhantomState.greetings[gr.id] = gr;
-      fbSetItem('greetings', gr.id, gr);
-      saveLocal(true);
-      if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
-    },
-    updateGreeting(id, patch) {
-      if (window.PhantomState.greetings[id]) {
-        Object.assign(window.PhantomState.greetings[id], patch);
-        fbPatchItem('greetings', id, patch);
-        saveLocal(true);
-        if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
-      }
-    },
-    dismissScreenAlert(id) {
-      if (window.PhantomState.screenAlerts && window.PhantomState.screenAlerts[id]) {
-        window.PhantomState.screenAlerts[id].status = 'dismissed';
-        fbPatchItem('screenAlerts', id, { status: 'dismissed' });
-        saveLocal(true);
-        if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
-      }
-    }
+    addGreeting(gr) { window.PhantomState.greetings[gr.id] = gr; fbSetItem('greetings', gr.id, gr); saveLocal(true); if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate(); },
+    updateGreeting(id, patch) { if (window.PhantomState.greetings[id]) { Object.assign(window.PhantomState.greetings[id], patch); fbPatchItem('greetings', id, patch); saveLocal(true); if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate(); } },
+    dismissScreenAlert(id) { if (window.PhantomState.screenAlerts && window.PhantomState.screenAlerts[id]) { window.PhantomState.screenAlerts[id].status = 'dismissed'; fbPatchItem('screenAlerts', id, { status: 'dismissed' }); saveLocal(true); if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate(); } }
   };
 </script>
 
 <script>
-  let currentDisplayedId = null;
-  let seenGreetingIds = null;
-  let seenGreetingEditVersions = {};
-  let seenUpdateNoticeIds = null;
-  let dismissedEditNoticeIds = new Set();
-  let visualAlertIds = new Set();
-  const screenshotCache = {};
-  let currentScreenBgMode = 'white';
-  let currentEditBgMode = 'white';
+  // قاموس أعلام العالم (ISO 3166-1 alpha-2)
+  const WORLD_FLAGS_DATA = [
+    ['AE','الإمارات','UAE'],['BH','البحرين','Bahrain'],['LB','لبنان','Lebanon'],['SA','السعودية','Saudi Arabia'],
+    ['KW','الكويت','Kuwait'],['QA','قطر','Qatar'],['OM','عُمان','Oman'],['JO','الأردن','Jordan'],
+    ['EG','مصر','Egypt'],['IQ','العراق','Iraq'],['SY','سوريا','Syria'],['PS','فلسطين','Palestine'],
+    ['TN','تونس','Tunisia'],['DZ','الجزائر','Algeria'],['MA','المغرب','Morocco'],['LY','ليبيا','Libya'],
+    ['SD','السودان','Sudan'],['YE','اليمن','Yemen'],['MR','موريتانيا','Mauritania'],['SO','الصومال','Somalia'],
+    ['DJ','جيبوتي','Djibouti'],['KM','جزر القمر','Comoros'],
+    ['US','أمريكا','USA'],['GB','بريطانيا','UK'],['FR','فرنسا','France'],['DE','ألمانيا','Germany'],
+    ['IT','إيطاليا','Italy'],['ES','إسبانيا','Spain'],['PT','البرتغال','Portugal'],['NL','هولندا','Netherlands'],
+    ['BE','بلجيكا','Belgium'],['CH','سويسرا','Switzerland'],['AT','النمسا','Austria'],['SE','السويد','Sweden'],
+    ['NO','النرويج','Norway'],['DK','الدنمارك','Denmark'],['FI','فنلندا','Finland'],['IE','إيرلندا','Ireland'],
+    ['GR','اليونان','Greece'],['TR','تركيا','Turkey'],['RU','روسيا','Russia'],['UA','أوكرانيا','Ukraine'],
+    ['PL','بولندا','Poland'],['RO','رومانيا','Romania'],['CZ','التشيك','Czechia'],['HU','المجر','Hungary'],
+    ['BG','بلغاريا','Bulgaria'],['HR','كرواتيا','Croatia'],['RS','صربيا','Serbia'],['BA','البوسنة','Bosnia'],
+    ['AL','ألبانيا','Albania'],['CY','قبرص','Cyprus'],['MT','مالطا','Malta'],['IS','آيسلندا','Iceland'],
+    ['CA','كندا','Canada'],['MX','المكسيك','Mexico'],['BR','البرازيل','Brazil'],['AR','الأرجنتين','Argentina'],
+    ['CO','كولومبيا','Colombia'],['CL','تشيلي','Chile'],['PE','بيرو','Peru'],['VE','فنزويلا','Venezuela'],
+    ['UY','أوروغواي','Uruguay'],['EC','الإكوادور','Ecuador'],['BO','بوليفيا','Bolivia'],['PY','باراغواي','Paraguay'],
+    ['CU','كوبا','Cuba'],['DO','الدومينيكان','Dominican Republic'],['JM','جامايكا','Jamaica'],['PA','بنما','Panama'],
+    ['CR','كوستاريكا','Costa Rica'],['IN','الهند','India'],['PK','باكستان','Pakistan'],['BD','بنغلاديش','Bangladesh'],
+    ['LK','سريلانكا','Sri Lanka'],['NP','نيبال','Nepal'],['AF','أفغانستان','Afghanistan'],['IR','إيران','Iran'],
+    ['CN','الصين','China'],['JP','اليابان','Japan'],['KR','كوريا الجنوبية','South Korea'],['KP','كوريا الشمالية','North Korea'],
+    ['ID','إندونيسيا','Indonesia'],['MY','ماليزيا','Malaysia'],['SG','سنغافورة','Singapore'],['TH','تايلاند','Thailand'],
+    ['VN','فيتنام','Vietnam'],['PH','الفلبين','Philippines'],['TW','تايوان','Taiwan'],['HK','هونغ كونغ','Hong Kong'],
+    ['KZ','كازاخستان','Kazakhstan'],['UZ','أوزبكستان','Uzbekistan'],['AZ','أذربيجان','Azerbaijan'],['GE','جورجيا','Georgia'],
+    ['AM','أرمينيا','Armenia'],['IL','إسرائيل','Israel'],['AU','أستراليا','Australia'],['NZ','نيوزيلندا','New Zealand'],
+    ['ZA','جنوب أفريقيا','South Africa'],['NG','نيجيريا','Nigeria'],['KE','كينيا','Kenya'],['ET','إثيوبيا','Ethiopia'],
+    ['GH','غانا','Ghana'],['SN','السنغال','Senegal'],['CM','الكاميرون','Cameroon'],['CI','ساحل العاج','Ivory Coast'],
+    ['TZ','تنزانيا','Tanzania'],['UG','أوغندا','Uganda'],['AO','أنغولا','Angola'],['CD','الكونغو','DR Congo'],
+    ['AD','أندورا','Andorra'],['AG','أنتيغوا وباربودا','Antigua and Barbuda'],['AI','أنغيلا','Anguilla'],['AQ','القارة القطبية','Antarctica'],
+    ['AS','ساموا الأمريكية','American Samoa'],['AW','أروبا','Aruba'],['AX','جزر آلاند','Aland Islands'],['BB','بربادوس','Barbados'],
+    ['BE','بلجيكا','Belgium'],['BF','بوركينا فاسو','Burkina Faso'],['BI','بوروندي','Burundi'],['BJ','بنين','Benin'],
+    ['BL','سان بارتيليمي','St. Barthelemy'],['BM','برمودا','Bermuda'],['BN','بروناي','Brunei'],['BQ','الكاريبي الهولندي','Caribbean Netherlands'],
+    ['BS','الباهاما','Bahamas'],['BT','بوتان','Bhutan'],['BV','جزيرة بوفيه','Bouvet Island'],['BW','بوتسوانا','Botswana'],
+    ['BY','بيلاروسيا','Belarus'],['BZ','بليز','Belize'],['CC','جزر كوكوس','Cocos Islands'],['CF','أفريقيا الوسطى','Central African Republic'],
+    ['CG','الكونغو برازافيل','Congo - Brazzaville'],['CK','جزر كوك','Cook Islands'],['CM','الكاميرون','Cameroon'],['CV','الرأس الأخضر','Cape Verde'],
+    ['CW','كوراساو','Curacao'],['CX','جزيرة الكريسماس','Christmas Island'],['DM','دومينيكا','Dominica'],['EE','إستونيا','Estonia'],
+    ['EH','الصحراء الغربية','Western Sahara'],['ER','إريتريا','Eritrea'],['FJ','فيجي','Fiji'],['FK','فوكلاند','Falkland Islands'],
+    ['FM','ميكرونيزيا','Micronesia'],['FO','جزر الفارو','Faroe Islands'],['GA','الغابون','Gabon'],['GD','غرينادا','Grenada'],
+    ['GF','غويانا الفرنسية','French Guiana'],['GG','غيرنزي','Guernsey'],['GI','جبل طارق','Gibraltar'],['GL','غرينلاند','Greenland'],
+    ['GM','غامبيا','Gambia'],['GN','غينيا','Guinea'],['GP','غوادلوب','Guadeloupe'],['GQ','غينيا الاستوائية','Equatorial Guinea'],
+    ['GS','جورجيا الجنوبية','South Georgia'],['GT','غواتيمالا','Guatemala'],['GU','غوام','Guam'],['GW','غينيا بيساو','Guinea-Bissau'],
+    ['GY','غويانا','Guyana'],['HN','هندوراس','Honduras'],['HT','هايتي','Haiti'],['ID','إندونيسيا','Indonesia'],
+    ['IM','جزيرة مان','Isle of Man'],['IO','المحيط الهندي البريطاني','British Indian Ocean Territory'],['JE','جيرسي','Jersey'],
+    ['KG','قيرغيزستان','Kyrgyzstan'],['KH','كمبوديا','Cambodia'],['KI','كيريباتي','Kiribati'],['KN','سانت كيتس ونيفيس','St. Kitts and Nevis'],
+    ['KY','جزر كايمان','Cayman Islands'],['LA','لاوس','Laos'],['LC','سانت لوسيا','St. Lucia'],['LI','ليختنشتاين','Liechtenstein'],
+    ['LR','ليبيريا','Liberia'],['LS','ليسوتو','Lesotho'],['LT','ليتوانيا','Lithuania'],['LU','لوكسمبورغ','Luxembourg'],
+    ['LV','لاتفيا','Latvia'],['MC','موناكو','Monaco'],['MD','مولدوفا','Moldova'],['ME','الجبل الأسود','Montenegro'],
+    ['MF','سانت مارتن','St. Martin'],['MG','مدغشقر','Madagascar'],['MH','جزر مارشال','Marshall Islands'],['MK','مقدونيا الشمالية','North Macedonia'],
+    ['ML','مالي','Mali'],['MM','ميانمار','Myanmar'],['MN','منغوليا','Mongolia'],['MO','ماكاو','Macao'],
+    ['MP','ماريانا الشمالية','Northern Mariana Islands'],['MQ','مارتينيك','Martinique'],['MS','مونتسيرات','Montserrat'],['MU','موريشيوس','Mauritius'],
+    ['MV','المالديف','Maldives'],['MW','ملاوي','Malawi'],['MZ','موزمبيق','Mozambique'],['NA','ناميبيا','Namibia'],
+    ['NC','كاليدونيا الجديدة','New Caledonia'],['NE','النيجر','Niger'],['NF','جزيرة نورفولك','Norfolk Island'],['NI','نيكاراغوا','Nicaragua'],
+    ['NR','ناورو','Nauru'],['NU','نيوي','Niue'],['PF','بولينيزيا الفرنسية','French Polynesia'],['PG','بابوا غينيا الجديدة','Papua New Guinea'],
+    ['PM','سان بيير وميكلون','St. Pierre and Miquelon'],['PN','بيتكيرن','Pitcairn Islands'],['PR','بورتوريكو','Puerto Rico'],['PW','بالاو','Palau'],
+    ['RE','ريونيون','Reunion'],['RW','رواندا','Rwanda'],['SB','جزر سليمان','Solomon Islands'],['SC','سيشل','Seychelles'],
+    ['SH','سانت هيلانة','St. Helena'],['SI','سلوفينيا','Slovenia'],['SJ','سفالبارد ويان ماين','Svalbard and Jan Mayen'],['SK','سلوفاكيا','Slovakia'],
+    ['SL','سيراليون','Sierra Leone'],['SM','سان مارينو','San Marino'],['SR','سورينام','Suriname'],['SS','جنوب السودان','South Sudan'],
+    ['ST','ساو تومي وبرينسيبي','Sao Tome and Principe'],['SV','السلفادور','El Salvador'],['SX','سانت مارتن الهولندي','Sint Maarten'],['SZ','إسواتيني','Eswatini'],
+    ['TC','جزر تركس وكايكوس','Turks and Caicos Islands'],['TD','تشاد','Chad'],['TF','الأقاليم الجنوبية الفرنسية','French Southern Territories'],['TG','توغو','Togo'],
+    ['TJ','طاجيكستان','Tajikistan'],['TK','توكيلاو','Tokelau'],['TL','تيمور الشرقية','Timor-Leste'],['TM','تركمانستان','Turkmenistan'],
+    ['TO','تونغا','Tonga'],['TT','ترينيداد وتوباغو','Trinidad and Tobago'],['TV','توفالو','Tuvalu'],['UG','أوغندا','Uganda'],
+    ['UM','جزر الولايات المتحدة الصغيرة','U.S. Outlying Islands'],['UZ','أوزبكستان','Uzbekistan'],['VA','الفاتيكان','Vatican City'],['VC','سانت فنسنت والغرينادين','St. Vincent and Grenadines'],
+    ['VG','العذراء البريطانية','British Virgin Islands'],['VI','العذراء الأمريكية','U.S. Virgin Islands'],['VU','فانواتو','Vanuatu'],['WF','واليس وفوتونا','Wallis and Futuna'],
+    ['WS','ساموا','Samoa'],['XK','كوسوفو','Kosovo'],['YT','مايوت','Mayotte'],['ZM','زامبيا','Zambia'],['ZW','زيمبابوي','Zimbabwe']
+  ];
+
+  const WORLD_FLAGS_BY_CODE = {};
+  const WORLD_FLAGS_BY_EMOJI = {};
+  WORLD_FLAGS_DATA.forEach(([code, ar, en]) => {
+    const c = String(code).toUpperCase();
+    const emoji = [...c].map(ch => String.fromCodePoint(0x1F1E6 + ch.charCodeAt(0) - 65)).join('');
+    const obj = { code: c, ar, en, emoji, imgUrl: `https://flagcdn.com/w160/${c.toLowerCase()}.png` };
+    WORLD_FLAGS_BY_CODE[c] = obj;
+    WORLD_FLAGS_BY_EMOJI[emoji] = obj;
+  });
+
+  const QUICK_FLAG_CODES = ['AE','BH','LB','SA','KW','QA','OM','JO','EG','IQ','SY','PS','TN','DZ','MA','US','GB','FR','TR'];
+
+  function initWorldFlagsUI() {
+    const quickRow = document.getElementById('quickFlagsRow');
+    if (quickRow) {
+      quickRow.innerHTML = QUICK_FLAG_CODES.map(c => {
+        const f = WORLD_FLAGS_BY_CODE[c];
+        if (!f) return '';
+        return `<button type="button" class="flag-chip" onclick="appendFlagCodeToInput('${f.code}')"><img src="https://flagcdn.com/w40/${f.code.toLowerCase()}.png" alt="${f.code}"><span>${f.ar}</span></button>`;
+      }).join('');
+    }
+    filterWorldFlagsSelect();
+  }
+
+  function filterWorldFlagsSelect() {
+    const q = (document.getElementById('flagSearchInput')?.value || '').trim().toLowerCase();
+    const sel = document.getElementById('worldFlagsSelect');
+    if (!sel) return;
+    const seen = new Set();
+    const list = WORLD_FLAGS_DATA.filter(([code, ar, en]) => {
+      if (seen.has(code)) return false;
+      seen.add(code);
+      if (!q) return true;
+      return code.toLowerCase().includes(q) || ar.toLowerCase().includes(q) || en.toLowerCase().includes(q);
+    });
+    sel.innerHTML = list.map(([code, ar, en]) => `<option value="${code}">${WORLD_FLAGS_BY_CODE[code].emoji} ${ar} — ${en} (${code})</option>`).join('');
+  }
+
+  function appendFlagCodeToInput(code) {
+    const f = WORLD_FLAGS_BY_CODE[String(code || '').toUpperCase()];
+    if (!f) return;
+    const ta = document.getElementById('screenGreetingText');
+    if (!ta) return;
+    const sep = ta.value && !ta.value.endsWith(' ') && !ta.value.endsWith('\n') ? ' ' : '';
+    ta.value = `${ta.value}${sep}${f.emoji}`;
+    ta.focus();
+  }
+
+  function insertSelectedWorldFlag() {
+    const code = document.getElementById('worldFlagsSelect')?.value;
+    appendFlagCodeToInput(code);
+  }
+
+  function extractFlagsAndCleanText(rawText) {
+    const src = String(rawText || '').replace(/\r\n/g, '\n');
+    const found = [];
+    const seen = new Set();
+
+    const addFlagByCode = (code) => {
+      const f = WORLD_FLAGS_BY_CODE[String(code || '').toUpperCase()];
+      if (f && !seen.has(f.code)) { seen.add(f.code); found.push(f); }
+    };
+
+    const emojiMatches = src.match(/[\u{1F1E6}-\u{1F1FF}]{2}/gu) || [];
+    emojiMatches.forEach(em => {
+      const obj = WORLD_FLAGS_BY_EMOJI[em];
+      if (obj) addFlagByCode(obj.code);
+      else {
+        const code = [...em].map(ch => String.fromCharCode(65 + (ch.codePointAt(0) - 0x1F1E6))).join('');
+        addFlagByCode(code);
+      }
+    });
+
+    const tagMatches = src.match(/\[FLAG:([A-Z]{2})\]/gi) || [];
+    tagMatches.forEach(t => addFlagByCode(t.slice(6, -1)));
+
+    const cleaned = src
+      .replace(/[\u{1F1E6}-\u{1F1FF}]{2}/gu, ' ')
+      .replace(/\[FLAG:[A-Z]{2}\]/gi, ' ')
+      .split('\n')
+      .map(line => line.replace(/[ \t]+/g, ' ').trim())
+      .filter((line, idx, arr) => line !== '' || (idx > 0 && arr[idx - 1] !== ''))
+      .join('\n')
+      .trim();
+
+    return { cleanedText: cleaned || src.trim(), flags: found };
+  }
+
+  // بقية منطق العرض والـ Canvas مع تحميل صور الأعلام
+  let currentDisplayedId = null, seenGreetingIds = null, seenGreetingEditVersions = {}, seenUpdateNoticeIds = null;
+  let dismissedEditNoticeIds = new Set(), visualAlertIds = new Set();
+  const screenshotCache = {}, flagImageCache = {};
+  let currentScreenBgMode = 'white', currentEditBgMode = 'white';
 
   const FONT_PRESETS = {
     cairo_bold: { family: 'Cairo, sans-serif', weight: '900', italic: false },
@@ -589,827 +562,320 @@
     modern_wide: { family: 'Cairo, sans-serif', weight: '800', italic: true }
   };
 
-  function isGreetingUpdateNotice(item) {
-    if (!item || typeof item !== 'object') return false;
-    return Boolean(item.isUpdateNotice === true || item.type === 'greeting_updated');
-  }
-
-  function hasArabicCharacters(str) {
-    return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(String(str || ''));
-  }
-
-  function hasRegionalFlagEmoji(str) {
-    return /[\u{1F1E6}-\u{1F1FF}]{2}/u.test(String(str || ''));
-  }
-
-  function extractFlagsAndCleanText(rawText) {
-    const src = String(rawText || '').replace(/\r\n/g, '\n');
-    const flagMatches = src.match(/[\u{1F1E6}-\u{1F1FF}]{2}/gu) || [];
-    const uniqueFlags = [...new Set(flagMatches)];
-    const cleaned = src
-      .replace(/[\u{1F1E6}-\u{1F1FF}]{2}/gu, ' ')
-      .split('\n')
-      .map(line => line.replace(/[ \t]+/g, ' ').trim())
-      .filter((line, idx, arr) => line !== '' || (idx > 0 && arr[idx - 1] !== ''))
-      .join('\n')
-      .trim();
-    return { cleanedText: cleaned || src.trim(), flags: flagMatches, uniqueFlags };
-  }
-
-  function escapeHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
-  function getChatThreadKeyForGreeting(g) {
-    if (!g) return '';
-    return g.id || ('TBL_' + normalizeTableId(g.table));
-  }
-
-  function openScreenWaiterChat(greetingId) {
-    const id = greetingId || currentDisplayedId;
-    const g = id ? (window.PhantomState.greetings || {})[id] : null;
-    if (!g) return;
-
-    const threadKey = getChatThreadKeyForGreeting(g);
-    const meta = resolveGreetingMeta(g);
-    document.getElementById('activeChatGreetingId').value = id;
-    document.getElementById('chatModalTitle').innerText = `📢 إرسال تنبيه إلى الويتر • ${meta.tableLabel}`;
-    document.getElementById('chatModalSubtitle').innerText = `${meta.senderText} — التحية: "${String(g.text || '').replace(/\s+/g, ' ').slice(0, 45)}"`;
-
-    renderScreenWaiterChatMessages(threadKey);
-    document.getElementById('screenWaiterChatModal').classList.add('open');
-    setTimeout(() => document.getElementById('screenChatInput')?.focus(), 50);
-  }
-
-  function closeScreenWaiterChat() {
-    document.getElementById('screenWaiterChatModal')?.classList.remove('open');
-    document.getElementById('activeChatGreetingId').value = '';
-  }
-
-  function renderScreenWaiterChatMessages(threadKey) {
-    const box = document.getElementById('screenWaiterChatMessages');
-    if (!box || !threadKey) return;
-    const thread = (window.PhantomState.screenWaiterChats || {})[threadKey];
-    const msgs = thread && thread.messages
-      ? Object.values(thread.messages).filter(m => m && m.sender === 'screen').sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
-      : [];
-
-    if (!msgs.length) {
-      box.innerHTML = '<div style="text-align:center; color:#71717a; font-size:12px; padding:16px;">اختر تنبيهاً جاهزاً (عربي + إنجليزي) أو اكتب رسالة لإرسالها إلى صفحة الويتر.</div>';
-      return;
-    }
-
-    box.innerHTML = msgs.map(m => `
-      <div class="chat-msg from-screen">
-        <div>${escapeHtml(m.text)}</div>
-        <div class="chat-msg-meta">📺 أُرسلت للويتر • ${escapeHtml(m.timeStr || '')}</div>
-      </div>
-    `).join('');
-    box.scrollTop = box.scrollHeight;
-  }
-
-  function sendScreenChatMessage(customText = null) {
-    const id = document.getElementById('activeChatGreetingId')?.value || currentDisplayedId;
-    const g = id ? (window.PhantomState.greetings || {})[id] : null;
-    if (!g) return;
-
-    const inputEl = document.getElementById('screenChatInput');
-    const text = String(customText != null ? customText : (inputEl ? inputEl.value : '')).trim();
-    if (!text) return;
-
-    const threadKey = getChatThreadKeyForGreeting(g);
-    const msgId = 'MSG_SCR_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
-    const msgObj = {
-      id: msgId,
-      greetingId: g.id || '',
-      table: normalizeTableId(g.table) || 'SCREEN',
-      waiterId: String(g.waiterId || '').trim(),
-      sender: 'screen',
-      senderName: 'صفحة الشاشة • Screen',
-      text,
-      readByWaiter: false,
-      readByScreen: true,
-      createdAt: Date.now(),
-      timeStr: getUAETimeString()
-    };
-
-    if (!window.PhantomState.screenWaiterChats) window.PhantomState.screenWaiterChats = {};
-    if (!window.PhantomState.screenWaiterChats[threadKey]) {
-      window.PhantomState.screenWaiterChats[threadKey] = {
-        key: threadKey,
-        greetingId: g.id || '',
-        table: normalizeTableId(g.table) || 'SCREEN',
-        waiterId: String(g.waiterId || '').trim(),
-        messages: {}
-      };
-    }
-    window.PhantomState.screenWaiterChats[threadKey].table = normalizeTableId(g.table) || 'SCREEN';
-    window.PhantomState.screenWaiterChats[threadKey].waiterId = String(g.waiterId || '').trim();
-    window.PhantomState.screenWaiterChats[threadKey].updatedAt = Date.now();
-    window.PhantomState.screenWaiterChats[threadKey].messages = window.PhantomState.screenWaiterChats[threadKey].messages || {};
-    window.PhantomState.screenWaiterChats[threadKey].messages[msgId] = msgObj;
-
-    fbPatchItem('screenWaiterChats', threadKey, {
-      key: threadKey,
-      greetingId: g.id || '',
-      table: normalizeTableId(g.table) || 'SCREEN',
-      waiterId: String(g.waiterId || '').trim(),
-      updatedAt: Date.now()
+  function loadFlagImage(flagObj) {
+    if (!flagObj || !flagObj.code) return Promise.resolve(null);
+    const code = flagObj.code;
+    if (flagImageCache[code]) return flagImageCache[code];
+    flagImageCache[code] = new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = flagObj.imgUrl;
     });
-    fbSetItem(`screenWaiterChats/${threadKey}/messages`, msgId, msgObj);
-
-    if (customText == null && inputEl) inputEl.value = '';
-    saveLocal(true);
-    renderScreenWaiterChatMessages(threadKey);
-    if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
+    return flagImageCache[code];
   }
 
-  function sendQuickScreenChat(phrase) {
-    sendScreenChatMessage(phrase);
-  }
+  function isGreetingUpdateNotice(item) { return Boolean(item && typeof item === 'object' && (item.isUpdateNotice === true || item.type === 'greeting_updated')); }
+  function hasArabicCharacters(str) { return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(String(str || '')); }
+  function escapeHtml(str) { return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
   function setScreenGreetingBgMode(mode) {
     currentScreenBgMode = mode === 'transparent' ? 'transparent' : 'white';
-    const colorSel = document.getElementById('scrGreetingTextColor');
-    if (currentScreenBgMode === 'white' && colorSel && colorSel.value === '#ffffff') {
-      colorSel.value = '#09090b';
-    } else if (currentScreenBgMode === 'transparent' && colorSel && colorSel.value === '#09090b') {
-      colorSel.value = '#ffffff';
-    }
     document.getElementById('scrBgPillWhite')?.classList.toggle('active', currentScreenBgMode === 'white');
     document.getElementById('scrBgPillClear')?.classList.toggle('active', currentScreenBgMode === 'transparent');
   }
-
   function insertScreenGreetingNewLine() {
-    const inputEl = document.getElementById('screenGreetingText');
-    if (!inputEl) return;
-    const start = inputEl.selectionStart ?? inputEl.value.length;
-    const end = inputEl.selectionEnd ?? inputEl.value.length;
-    inputEl.value = inputEl.value.slice(0, start) + '\n' + inputEl.value.slice(end);
-    inputEl.focus();
-    const nextPos = start + 1;
-    inputEl.setSelectionRange(nextPos, nextPos);
+    const el = document.getElementById('screenGreetingText');
+    if (!el) return;
+    const s = el.selectionStart ?? el.value.length, e = el.selectionEnd ?? el.value.length;
+    el.value = el.value.slice(0, s) + '\n' + el.value.slice(e);
+    el.focus(); el.setSelectionRange(s + 1, s + 1);
   }
-
   function getScreenGreetingStyleConfig() {
     const fontStyle = document.getElementById('scrGreetingFontStyle')?.value || 'cairo_bold';
-    const fontPreset = FONT_PRESETS[fontStyle] || FONT_PRESETS.cairo_bold;
-    const textColor = document.getElementById('scrGreetingTextColor')?.value || '#09090b';
-    const letterSpacing = Number(document.getElementById('scrGreetingLetterSpacing')?.value ?? 0);
-    const wordSpacing = Number(document.getElementById('scrGreetingWordSpacing')?.value ?? 4);
-    const lineHeight = Number(document.getElementById('scrGreetingLineHeight')?.value ?? 1.55);
-    const bgColor = currentScreenBgMode === 'transparent' ? 'transparent' : '#ffffff';
-
+    const fp = FONT_PRESETS[fontStyle] || FONT_PRESETS.cairo_bold;
     return {
       textBg: currentScreenBgMode,
-      bgColor,
-      textColor,
-      fontStyle,
-      fontFamily: fontPreset.family,
-      fontWeight: fontPreset.weight,
-      fontItalic: fontPreset.italic ? 'italic' : 'normal',
-      letterSpacing,
-      wordSpacing,
-      lineHeight
+      bgColor: currentScreenBgMode === 'transparent' ? 'transparent' : '#ffffff',
+      textColor: document.getElementById('scrGreetingTextColor')?.value || '#09090b',
+      fontStyle, fontFamily: fp.family, fontWeight: fp.weight, fontItalic: fp.italic ? 'italic' : 'normal',
+      letterSpacing: Number(document.getElementById('scrGreetingLetterSpacing')?.value ?? 0),
+      wordSpacing: Number(document.getElementById('scrGreetingWordSpacing')?.value ?? 4),
+      lineHeight: Number(document.getElementById('scrGreetingLineHeight')?.value ?? 1.55)
     };
   }
 
   function setEditGreetingBgMode(mode) {
     currentEditBgMode = mode === 'transparent' ? 'transparent' : 'white';
-    const colorSel = document.getElementById('editGreetingTextColor');
-    if (currentEditBgMode === 'white' && colorSel && colorSel.value === '#ffffff') {
-      colorSel.value = '#09090b';
-    } else if (currentEditBgMode === 'transparent' && colorSel && colorSel.value === '#09090b') {
-      colorSel.value = '#ffffff';
-    }
     document.getElementById('editBgPillWhite')?.classList.toggle('active', currentEditBgMode === 'white');
     document.getElementById('editBgPillClear')?.classList.toggle('active', currentEditBgMode === 'transparent');
     updateGreetingEditorPreview();
   }
-
   function insertEditGreetingNewLine() {
-    const inputEl = document.getElementById('editGreetingText');
-    if (!inputEl) return;
-    const start = inputEl.selectionStart ?? inputEl.value.length;
-    const end = inputEl.selectionEnd ?? inputEl.value.length;
-    inputEl.value = inputEl.value.slice(0, start) + '\n' + inputEl.value.slice(end);
-    inputEl.focus();
-    const nextPos = start + 1;
-    inputEl.setSelectionRange(nextPos, nextPos);
+    const el = document.getElementById('editGreetingText');
+    if (!el) return;
+    const s = el.selectionStart ?? el.value.length, e = el.selectionEnd ?? el.value.length;
+    el.value = el.value.slice(0, s) + '\n' + el.value.slice(e);
+    el.focus(); el.setSelectionRange(s + 1, s + 1);
     updateGreetingEditorPreview();
   }
-
   function getEditGreetingStyleConfig() {
     const fontStyle = document.getElementById('editGreetingFontStyle')?.value || 'cairo_bold';
-    const fontPreset = FONT_PRESETS[fontStyle] || FONT_PRESETS.cairo_bold;
-    const textColor = document.getElementById('editGreetingTextColor')?.value || '#09090b';
-    const letterSpacing = Number(document.getElementById('editGreetingLetterSpacing')?.value ?? 0);
-    const wordSpacing = Number(document.getElementById('editGreetingWordSpacing')?.value ?? 4);
-    const lineHeight = Number(document.getElementById('editGreetingLineHeight')?.value ?? 1.55);
-    const bgColor = currentEditBgMode === 'transparent' ? 'transparent' : '#ffffff';
-
+    const fp = FONT_PRESETS[fontStyle] || FONT_PRESETS.cairo_bold;
     return {
       textBg: currentEditBgMode,
-      bgColor,
-      textColor,
-      fontStyle,
-      fontFamily: fontPreset.family,
-      fontWeight: fontPreset.weight,
-      fontItalic: fontPreset.italic ? 'italic' : 'normal',
-      letterSpacing,
-      wordSpacing,
-      lineHeight
+      bgColor: currentEditBgMode === 'transparent' ? 'transparent' : '#ffffff',
+      textColor: document.getElementById('editGreetingTextColor')?.value || '#09090b',
+      fontStyle, fontFamily: fp.family, fontWeight: fp.weight, fontItalic: fp.italic ? 'italic' : 'normal',
+      letterSpacing: Number(document.getElementById('editGreetingLetterSpacing')?.value ?? 0),
+      wordSpacing: Number(document.getElementById('editGreetingWordSpacing')?.value ?? 4),
+      lineHeight: Number(document.getElementById('editGreetingLineHeight')?.value ?? 1.55)
     };
   }
-
   function updateGreetingEditorPreview() {
     const rawText = (document.getElementById('editGreetingText')?.value || '').replace(/\r\n/g, '\n').trim();
     const cfg = getEditGreetingStyleConfig();
-    const preset = FONT_PRESETS[cfg.fontStyle] || FONT_PRESETS.cairo_bold;
     const prevEl = document.getElementById('editGreetingPreviewText');
-
     document.getElementById('editLetterSpacingVal').innerText = `${cfg.letterSpacing}px`;
     document.getElementById('editWordSpacingVal').innerText = `${cfg.wordSpacing}px`;
     document.getElementById('editLineHeightVal').innerText = `${cfg.lineHeight}`;
-
     if (prevEl) {
       prevEl.textContent = rawText || 'معاينة التعديل';
-      prevEl.style.fontFamily = `${preset.family}, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
-      prevEl.style.fontWeight = preset.weight;
-      prevEl.style.fontStyle = preset.italic ? 'italic' : 'normal';
+      prevEl.style.fontFamily = `${cfg.fontFamily}, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+      prevEl.style.fontWeight = cfg.fontWeight;
+      prevEl.style.fontStyle = cfg.fontItalic;
       prevEl.style.color = cfg.textColor;
-      prevEl.style.letterSpacing = (hasArabicCharacters(rawText) || hasRegionalFlagEmoji(rawText)) ? '0px' : `${cfg.letterSpacing}px`;
-      prevEl.style.wordSpacing = hasRegionalFlagEmoji(rawText) ? '0px' : `${cfg.wordSpacing}px`;
       prevEl.style.lineHeight = String(cfg.lineHeight);
       prevEl.style.backgroundColor = cfg.bgColor;
     }
   }
-
   function openGreetingTextEditor(greetingId) {
     const id = greetingId || currentDisplayedId;
-    if (!id) return;
-    const g = (window.PhantomState.greetings || {})[id];
+    const g = id ? (window.PhantomState.greetings || {})[id] : null;
     if (!g) return;
-
     const st = g.style || {};
     document.getElementById('editGreetingId').value = id;
     document.getElementById('editGreetingText').value = String(g.text || '');
     document.getElementById('editGreetingFontStyle').value = st.fontStyle || 'cairo_bold';
-    document.getElementById('editGreetingTextColor').value = st.textColor || ((st.textBg === 'transparent') ? '#ffffff' : '#09090b');
+    document.getElementById('editGreetingTextColor').value = st.textColor || '#09090b';
     document.getElementById('editGreetingLetterSpacing').value = String(st.letterSpacing ?? 0);
     document.getElementById('editGreetingWordSpacing').value = String(st.wordSpacing ?? 4);
     document.getElementById('editGreetingLineHeight').value = String(st.lineHeight ?? 1.55);
-
-    const bgMode = st.textBg === 'transparent' ? 'transparent' : 'white';
-    currentEditBgMode = bgMode;
-    document.getElementById('editBgPillWhite')?.classList.toggle('active', bgMode === 'white');
-    document.getElementById('editBgPillClear')?.classList.toggle('active', bgMode === 'transparent');
-
-    updateGreetingEditorPreview();
+    setEditGreetingBgMode(st.textBg === 'transparent' ? 'transparent' : 'white');
     document.getElementById('greetingEditModal').classList.add('open');
-    setTimeout(() => document.getElementById('editGreetingText')?.focus(), 50);
   }
-
-  function closeGreetingTextEditor() {
-    document.getElementById('greetingEditModal')?.classList.remove('open');
-  }
-
+  function closeGreetingTextEditor() { document.getElementById('greetingEditModal')?.classList.remove('open'); }
   function saveGreetingTextEdit() {
     const id = document.getElementById('editGreetingId')?.value;
     const nextText = (document.getElementById('editGreetingText')?.value || '').replace(/\r\n/g, '\n').trim();
-    if (!id) return;
-    if (!nextText) {
-      alert('يرجى إدخال نص التحية أولاً');
-      return;
-    }
-
-    const nextStyle = getEditGreetingStyleConfig();
-    const nowTime = getUAETimeString();
-    window.PhantomAPI.updateGreeting(id, {
-      text: nextText,
-      style: nextStyle,
-      edited: true,
-      editedAt: Date.now(),
-      editedAtStr: nowTime
-    });
-
+    if (!id || !nextText) return;
+    window.PhantomAPI.updateGreeting(id, { text: nextText, style: getEditGreetingStyleConfig(), edited: true, editedAt: Date.now(), editedAtStr: getUAETimeString() });
     currentDisplayedId = id;
     closeGreetingTextEditor();
   }
 
-  const ORIGINAL_PAGE_TITLE = document.title || 'Phantom Club | شاشة التحيات';
-  let titleBlinkTimer = null;
-  let pcAlertSoundReady = false;
+  function getChatThreadKeyForGreeting(g) { return g.id || ('TBL_' + normalizeTableId(g.table)); }
+  function openScreenWaiterChat(greetingId) {
+    const id = greetingId || currentDisplayedId;
+    const g = id ? (window.PhantomState.greetings || {})[id] : null;
+    if (!g) return;
+    document.getElementById('activeChatGreetingId').value = id;
+    document.getElementById('chatModalTitle').innerText = `📢 إرسال تنبيه إلى الويتر • طاولة #${normalizeTableId(g.table) || 'SCREEN'}`;
+    renderScreenWaiterChatMessages(getChatThreadKeyForGreeting(g));
+    document.getElementById('screenWaiterChatModal').classList.add('open');
+  }
+  function closeScreenWaiterChat() { document.getElementById('screenWaiterChatModal')?.classList.remove('open'); }
+  function renderScreenWaiterChatMessages(threadKey) {
+    const box = document.getElementById('screenWaiterChatMessages');
+    const thread = (window.PhantomState.screenWaiterChats || {})[threadKey];
+    const msgs = thread && thread.messages ? Object.values(thread.messages).filter(m => m && m.sender === 'screen').sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)) : [];
+    box.innerHTML = msgs.length ? msgs.map(m => `<div class="chat-msg from-screen"><div>${escapeHtml(m.text)}</div><div class="chat-msg-meta">📺 ${escapeHtml(m.timeStr||'')}</div></div>`).join('') : '<div style="text-align:center;color:#71717a;font-size:12px;">لا توجد رسائل بعد.</div>';
+  }
+  function sendScreenChatMessage(customText = null) {
+    const id = document.getElementById('activeChatGreetingId')?.value || currentDisplayedId;
+    const g = id ? (window.PhantomState.greetings || {})[id] : null;
+    if (!g) return;
+    const inputEl = document.getElementById('screenChatInput');
+    const text = String(customText != null ? customText : inputEl.value).trim();
+    if (!text) return;
+    const threadKey = getChatThreadKeyForGreeting(g);
+    const msgId = 'MSG_SCR_' + Date.now();
+    const msgObj = { id: msgId, greetingId: g.id, table: normalizeTableId(g.table)||'SCREEN', waiterId: g.waiterId||'', sender: 'screen', text, createdAt: Date.now(), timeStr: getUAETimeString() };
+    fbSetItem(`screenWaiterChats/${threadKey}/messages`, msgId, msgObj);
+    if (customText == null) inputEl.value = '';
+  }
+  function sendQuickScreenChat(p) { sendScreenChatMessage(p); }
 
+  let pcAlertSoundReady = false;
   function updatePcAlertStatusUI() {
     const badge = document.getElementById('pcAlertsStatusBadge');
-    if (!badge) return;
-    const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
-    if (perm === 'granted') {
-      badge.innerText = pcAlertSoundReady
-        ? '✅ إشعارات الكمبيوتر والصوت مفعّلة'
-        : '🔔 إشعارات النظام مفعّلة (انقر لتفعيل الصوت)';
-      badge.style.color = '#4ade80';
-    } else if (perm === 'denied') {
-      badge.innerText = '⚠️ الإشعارات محظورة من إعدادات المتصفح';
-      badge.style.color = '#f87171';
-    } else {
-      badge.innerText = 'اضغط لتفعيل الإشعارات والصوت';
-      badge.style.color = '#a1a1aa';
-    }
+    if (!badge || !('Notification' in window)) return;
+    if (Notification.permission === 'granted') { badge.innerText = pcAlertSoundReady ? '✅ الإشعارات والصوت مفعّلة' : '🔔 مفعّلة'; badge.style.color = '#4ade80'; }
   }
-
   function playPcNotificationChime() {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
       const ctx = new AudioCtx();
-      const notes = [659.25, 880, 1046.5];
-      notes.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.value = freq;
-        const start = ctx.currentTime + idx * 0.14;
-        gain.gain.setValueAtTime(0.001, start);
-        gain.gain.exponentialRampToValueAtTime(0.28, start + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.25);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(start);
-        osc.stop(start + 0.26);
+      [659.25, 880, 1046.5].forEach((freq, idx) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'triangle'; osc.frequency.value = freq;
+        const t = ctx.currentTime + idx * 0.14;
+        gain.gain.setValueAtTime(0.001, t); gain.gain.exponentialRampToValueAtTime(0.25, t + 0.02); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.connect(gain); gain.connect(ctx.destination); osc.start(t); osc.stop(t + 0.26);
       });
       pcAlertSoundReady = true;
     } catch (e) {}
   }
-
-  function startBackgroundTitleBlink(greeting) {
-    stopBackgroundTitleBlink();
-    const tbl = normalizeTableId(greeting && greeting.table) || 'تحية';
-    const msg = String((greeting && greeting.text) || '').replace(/\s+/g, ' ').slice(0, 35);
-    let flip = false;
-    titleBlinkTimer = setInterval(() => {
-      document.title = flip
-        ? `✨ تحية جديدة (#${tbl}): ${msg}`
-        : `🔔 رسالة جديدة — ${ORIGINAL_PAGE_TITLE}`;
-      flip = !flip;
-    }, 900);
-  }
-
-  function stopBackgroundTitleBlink() {
-    if (titleBlinkTimer) {
-      clearInterval(titleBlinkTimer);
-      titleBlinkTimer = null;
-    }
-    document.title = ORIGINAL_PAGE_TITLE;
-  }
-
-  window.addEventListener('focus', stopBackgroundTitleBlink);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) stopBackgroundTitleBlink();
-  });
-
-  async function sendDesktopAlertForGreeting(greeting) {
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    const rawTable = normalizeTableId(greeting.table);
-    const isEdit = Boolean(greeting.edited || greeting.alertBanner);
-    const title = isEdit
-      ? `✏️ تم تعديل التحية — ${rawTable ? 'طاولة #' + rawTable : 'تحية'}`
-      : (rawTable ? `✨ تحية جديدة — طاولة #${rawTable}` : '✨ تحية جديدة وصلت');
-    const body = `${String(greeting.text || '').replace(/\s+/g, ' ')}${greeting.senderLabel ? ' • ' + greeting.senderLabel : ''}`;
-    const notifOptions = {
-      body,
-      tag: 'phantom-greeting-' + (greeting.id || Date.now()),
-      renotify: true,
-      silent: false
-    };
-
-    try {
-      if ('serviceWorker' in navigator) {
-        const reg = await navigator.serviceWorker.getRegistration();
-        if (reg && typeof reg.showNotification === 'function') {
-          await reg.showNotification(title, notifOptions);
-          return;
-        }
-      }
-    } catch (e) {}
-
-    try {
-      const notif = new Notification(title, notifOptions);
-      notif.onclick = () => {
-        window.focus();
-        stopBackgroundTitleBlink();
-        notif.close();
-      };
-    } catch (e) {}
-  }
-
   async function enablePcNotificationsAndSound() {
     playPcNotificationChime();
-    if ('Notification' in window && Notification.permission === 'default') {
-      try {
-        await Notification.requestPermission();
-      } catch (e) {}
-    }
+    if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission().catch(()=>{});
     updatePcAlertStatusUI();
   }
-
-  function triggerNewGreetingAlerts(newGreetings, bannerLabel = '✨ تحية جديدة وصلت') {
-    if (!newGreetings || !newGreetings.length) return;
-    const newIds = newGreetings.map(g => g.id).filter(Boolean);
-    if (!newIds.length) return;
-
-    newIds.forEach(id => visualAlertIds.add(id));
-
-    const banner = document.getElementById('visualNewBanner');
-    const bannerText = document.getElementById('visualNewBannerText');
-    if (bannerText) bannerText.innerText = bannerLabel;
-    if (banner) banner.style.display = 'inline-flex';
-
-    const stage = document.getElementById('liveStage');
-    if (stage) {
-      stage.classList.remove('visual-new-alert');
-      void stage.offsetWidth;
-      stage.classList.add('visual-new-alert');
-    }
-
-    playPcNotificationChime();
-    newGreetings.forEach(g => {
-      sendDesktopAlertForGreeting(g);
-    });
-
-    if (document.hidden || !document.hasFocus()) {
-      startBackgroundTitleBlink(newGreetings[newGreetings.length - 1]);
-    }
-  }
-
-  function acknowledgeVisualAlert() {
-    visualAlertIds.clear();
-    stopBackgroundTitleBlink();
-    const banner = document.getElementById('visualNewBanner');
-    if (banner) banner.style.display = 'none';
-    const stage = document.getElementById('liveStage');
-    if (stage) stage.classList.remove('visual-new-alert');
-    if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
-  }
-
-  function dismissGreetingEditNotice(noticeId) {
-    if (!noticeId) return;
-    dismissedEditNoticeIds.add(noticeId);
-    if (typeof window.onPhantomUpdate === 'function') window.onPhantomUpdate();
-  }
+  function acknowledgeVisualAlert() { visualAlertIds.clear(); document.getElementById('visualNewBanner').style.display = 'none'; window.onPhantomUpdate(); }
 
   function populateScreenTablesDatalist() {
     const dl = document.getElementById('screenTablesDatalist');
     if (!dl) return;
     const set = new Set();
-    Object.values(window.PhantomState.sections || {}).forEach(sec => {
-      if (!sec || sec.active === false) return;
-      (sec.tables || []).forEach(t => {
-        const k = normalizeTableId(t);
-        if (k) set.add(k);
-      });
-    });
-    Object.entries(window.PhantomState.tables || {}).forEach(([key, tObj]) => {
-      const k = normalizeTableId(tObj && tObj.table ? tObj.table : key);
-      if (k) set.add(k);
-    });
-    const sorted = [...set].sort(compareTableIds);
-    dl.innerHTML = sorted.map(k => `<option value="${escapeHtml(k)}">`).join('');
+    Object.values(window.PhantomState.sections || {}).forEach(sec => (sec.tables || []).forEach(t => set.add(normalizeTableId(t))));
+    dl.innerHTML = [...set].sort(compareTableIds).map(k => `<option value="${escapeHtml(k)}">`).join('');
   }
-
   function sendDirectScreenGreeting() {
     const rawTable = normalizeTableId(document.getElementById('screenGreetingTable').value) || 'SCREEN';
     const text = (document.getElementById('screenGreetingText').value || '').replace(/\r\n/g, '\n').trim();
-    if (!text) {
-      const fb = document.getElementById('screenGreetingFeedback');
-      if (fb) fb.innerText = 'يرجى كتابة نص التحية أولاً.';
-      return;
-    }
+    if (!text) return;
     const grId = 'GR_SCR_' + Date.now();
-    window.PhantomAPI.addGreeting({
-      id: grId,
-      table: rawTable,
-      text,
-      style: getScreenGreetingStyleConfig(),
-      waiterId: 'SCREEN',
-      senderRole: 'screen',
-      senderLabel: 'مرسلة من: صفحة الشاشة • Screen',
-      status: 'approved',
-      createdAt: Date.now(),
-      timeStr: getUAETimeString()
-    });
+    window.PhantomAPI.addGreeting({ id: grId, table: rawTable, text, style: getScreenGreetingStyleConfig(), waiterId: 'SCREEN', senderRole: 'screen', senderLabel: 'مرسلة من: صفحة الشاشة • Screen', status: 'approved', createdAt: Date.now(), timeStr: getUAETimeString() });
     currentDisplayedId = grId;
     document.getElementById('screenGreetingText').value = '';
-    const fb = document.getElementById('screenGreetingFeedback');
-    if (fb) {
-      fb.innerText = `✅ تم إرسال التحية (${rawTable}) وعرضها على الشاشة.`;
-      setTimeout(() => { fb.innerText = ''; }, 3500);
-    }
   }
 
   function resolveGreetingMeta(g) {
     const rawTable = normalizeTableId(g.table);
-    const tableLabel = rawTable ? `طاولة #${rawTable}` : 'غير محدد';
-
-    const tObj = rawTable ? (window.PhantomState.tables || {})[rawTable] : null;
-    const mode = g.sessionMode || (tObj ? ((tObj.sessionMode === 'free' || tObj.isFree === true) ? 'free' : 'paid') : '');
-
     const wId = String(g.waiterId || '').trim();
-    const wObj = (window.PhantomState.waiters || {})[wId];
-    const wName = (wObj && wObj.name) ? wObj.name : (BILINGUAL_WAITER_NAMES[wId] || '');
-
-    let senderType = 'waiter';
-    let senderText = '';
-
-    if (g.senderRole === 'admin' || wId === 'ADMIN' || rawTable === 'ADMIN') {
-      senderType = 'admin';
-      senderText = g.senderLabel || 'مرسلة من: صفحة الأدمن • Admin';
-    } else if (g.senderRole === 'door' || wId === 'DOOR' || rawTable === 'DOOR') {
-      senderType = 'door';
-      senderText = g.senderLabel || 'مرسلة من: صفحة الباب • Door';
-    } else if (g.senderRole === 'screen' || wId === 'SCREEN' || rawTable === 'SCREEN') {
-      senderType = 'screen';
-      senderText = g.senderLabel || 'مرسلة من: صفحة الشاشة • Screen';
-    } else {
-      senderType = 'waiter';
-      senderText = wName ? `الويتر: ${wName}` : (wId ? `الويتر: ${wId}` : 'الويتر: غير محدد');
-    }
-
-    return {
-      tableLabel,
-      sessionMode: mode,
-      senderType,
-      senderText,
-      timeStr: g.timeStr || ''
-    };
+    const wName = (window.PhantomState.waiters?.[wId]?.name) || BILINGUAL_WAITER_NAMES[wId] || '';
+    const senderText = g.senderLabel || (wName ? `الويتر: ${wName}` : (wId ? `الويتر: ${wId}` : 'غير محدد'));
+    return { tableLabel: rawTable ? `طاولة #${rawTable}` : 'غير محدد', senderText, timeStr: g.timeStr || '' };
   }
-
   function buildMetaStripElement(g) {
     const meta = resolveGreetingMeta(g);
     const strip = document.createElement('div');
     strip.className = 'meta-strip';
-
-    const leftGroup = document.createElement('div');
-    leftGroup.style.display = 'flex';
-    leftGroup.style.flexWrap = 'wrap';
-    leftGroup.style.alignItems = 'center';
-    leftGroup.style.gap = '6px';
-
-    const tablePill = document.createElement('span');
-    tablePill.className = 'meta-pill table-pill';
-    tablePill.innerText = `🪑 ${meta.tableLabel}`;
-    leftGroup.appendChild(tablePill);
-
-    if (meta.sessionMode === 'free' || meta.sessionMode === 'paid') {
-      const modePill = document.createElement('span');
-      modePill.className = `meta-pill ${meta.sessionMode === 'free' ? 'free-pill' : 'paid-pill'}`;
-      modePill.innerText = meta.sessionMode === 'free' ? 'FREE' : 'PAID';
-      leftGroup.appendChild(modePill);
-    }
-
-    const senderPill = document.createElement('span');
-    senderPill.className = `meta-pill ${meta.senderType}-pill`;
-    const icon = meta.senderType === 'admin' ? '🛡️' : (meta.senderType === 'door' ? '🚪' : (meta.senderType === 'screen' ? '📺' : '🍽️'));
-    senderPill.innerText = `${icon} ${meta.senderText}`;
-    leftGroup.appendChild(senderPill);
-
-    if (g.edited) {
-      const editedPill = document.createElement('span');
-      editedPill.className = 'meta-pill edited-pill';
-      editedPill.innerText = `✏️ معدّلة${g.editedAtStr ? ' ' + g.editedAtStr : ''}`;
-      leftGroup.appendChild(editedPill);
-    }
-
-    strip.appendChild(leftGroup);
-
-    if (visualAlertIds.has(g.id)) {
-      const newTag = document.createElement('span');
-      newTag.className = 'new-badge-visual';
-      newTag.innerText = g.edited ? '✏️ تم التعديل' : '● جديد';
-      strip.appendChild(newTag);
-    }
-
-    if (meta.timeStr) {
-      const timeEl = document.createElement('span');
-      timeEl.style.color = '#a1a1aa';
-      timeEl.style.fontSize = '11px';
-      timeEl.innerText = meta.timeStr;
-      strip.appendChild(timeEl);
-    }
-
+    strip.innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap;"><span class="meta-pill table-pill">🪑 ${escapeHtml(meta.tableLabel)}</span><span class="meta-pill waiter-pill">${escapeHtml(meta.senderText)}</span>${g.edited ? '<span class="meta-pill edited-pill">✏️ معدّلة</span>' : ''}</div><span style="color:#a1a1aa;font-size:11px;">${escapeHtml(meta.timeStr)}</span>`;
     return strip;
-  }
-
-  function isArabicMessage(text) {
-    return hasArabicCharacters(text);
   }
 
   function measureSpacedTextWidth(ctx, str, letterSpacing, wordSpacing) {
     const clean = String(str || '');
     if (!clean) return 0;
     const isAr = hasArabicCharacters(clean);
-    const hasFlag = hasRegionalFlagEmoji(clean);
-    const effLetter = (isAr || hasFlag) ? 0 : Math.max(0, Number(letterSpacing) || 0);
-    const effWord = hasFlag ? 0 : Math.max(0, Number(wordSpacing) || 0);
-
-    const baseW = ctx.measureText(clean).width;
-    const charExtra = effLetter > 0 ? Math.max(0, clean.length - 1) * effLetter : 0;
-    const spaceCount = (clean.match(/\s/g) || []).length;
-    return baseW + charExtra + spaceCount * effWord;
+    const effLetter = isAr ? 0 : Math.max(0, Number(letterSpacing) || 0);
+    const effWord = Math.max(0, Number(wordSpacing) || 0);
+    return ctx.measureText(clean).width + (effLetter > 0 ? Math.max(0, clean.length - 1) * effLetter : 0) + ((clean.match(/\s/g) || []).length * effWord);
   }
-
   function wrapSingleParagraph(ctx, paraText, maxWidth, letterSpacing, wordSpacing) {
     if (!paraText || !paraText.trim()) return [''];
     const words = paraText.split(/\s+/).filter(Boolean);
     const lines = [];
-    let currentLine = '';
-
-    for (let i = 0; i < words.length; i++) {
-      const word = words[i];
-      const testLine = currentLine ? currentLine + ' ' + word : word;
-      if (measureSpacedTextWidth(ctx, testLine, letterSpacing, wordSpacing) > maxWidth && currentLine) {
-        lines.push(currentLine);
-        currentLine = word;
-      } else {
-        currentLine = testLine;
-      }
+    let cur = '';
+    for (const w of words) {
+      const test = cur ? cur + ' ' + w : w;
+      if (measureSpacedTextWidth(ctx, test, letterSpacing, wordSpacing) > maxWidth && cur) { lines.push(cur); cur = w; }
+      else cur = test;
     }
-    if (currentLine) lines.push(currentLine);
-    return lines.length ? lines : [''];
+    if (cur) lines.push(cur);
+    return lines;
   }
-
   function buildWrappedLinesWithBreaks(ctx, text, maxWidth, letterSpacing, wordSpacing) {
-    const paragraphs = String(text || '').replace(/\r\n/g, '\n').split('\n');
-    const allLines = [];
-    paragraphs.forEach(p => {
-      const wrapped = wrapSingleParagraph(ctx, p, maxWidth, letterSpacing, wordSpacing);
-      wrapped.forEach(l => allLines.push(l));
-    });
-    return allLines;
+    return String(text || '').replace(/\r\n/g, '\n').split('\n').flatMap(p => wrapSingleParagraph(ctx, p, maxWidth, letterSpacing, wordSpacing));
   }
-
-  function drawSpacedLine(ctx, lineText, centerX, y, fontSize, letterSpacing, wordSpacing, textColor, bgMode, bgColor, isAr) {
+  function drawSpacedLine(ctx, lineText, centerX, y, fontSize, letterSpacing, wordSpacing, textColor, bgMode, isAr) {
     const trimmed = String(lineText || '');
     if (!trimmed.trim()) return;
-
     const arabicLine = isAr || hasArabicCharacters(trimmed);
-    const hasFlag = hasRegionalFlagEmoji(trimmed);
-    const effectiveLetterSpacing = (arabicLine || hasFlag) ? 0 : Math.max(0, Number(letterSpacing) || 0);
-    const effectiveWordSpacing = hasFlag ? 0 : Math.max(0, Number(wordSpacing) || 0);
-
-    const lineW = measureSpacedTextWidth(ctx, trimmed, effectiveLetterSpacing, effectiveWordSpacing);
+    const effLetter = arabicLine ? 0 : Math.max(0, Number(letterSpacing) || 0);
+    const effWord = Math.max(0, Number(wordSpacing) || 0);
+    const lineW = measureSpacedTextWidth(ctx, trimmed, effLetter, effWord);
     const padX = Math.max(14, Math.round(fontSize * 0.28));
     const boxH = Math.round(fontSize * 1.18);
-    const boxY = y - boxH / 2;
-
     if (bgMode && bgMode !== 'transparent') {
-      ctx.save();
-      ctx.fillStyle = '#ffffff';
-      const boxW = lineW + padX * 2;
-      const boxX = centerX - boxW / 2;
-      const r = Math.min(12, boxH / 3);
-      ctx.beginPath();
-      ctx.roundRect(boxX, boxY, boxW, boxH, r);
-      ctx.fill();
-      ctx.restore();
+      ctx.save(); ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.roundRect(centerX - (lineW + padX * 2) / 2, y - boxH / 2, lineW + padX * 2, boxH, 12); ctx.fill(); ctx.restore();
     }
-
     ctx.save();
-    ctx.fillStyle = textColor || '#ffffff';
-    ctx.textBaseline = 'middle';
-
-    if (arabicLine || hasFlag || (effectiveLetterSpacing <= 0 && effectiveWordSpacing <= 0)) {
-      ctx.direction = arabicLine ? 'rtl' : 'ltr';
-      ctx.textAlign = 'center';
-      if (!hasFlag && 'letterSpacing' in ctx) {
-        ctx.letterSpacing = arabicLine ? '0px' : `${effectiveLetterSpacing}px`;
-      }
-      if (!hasFlag && 'wordSpacing' in ctx) {
-        ctx.wordSpacing = `${effectiveWordSpacing}px`;
-      }
-      ctx.fillText(trimmed, centerX, y);
-      ctx.restore();
-      return;
-    }
-
-    ctx.direction = 'ltr';
-    ctx.textAlign = 'left';
-    let cursorX = centerX - lineW / 2;
-    const chars = [...trimmed];
-
-    for (let i = 0; i < chars.length; i++) {
-      const ch = chars[i];
-      ctx.fillText(ch, cursorX, y);
-      const cw = ctx.measureText(ch).width;
-      const extraSpace = /\s/.test(ch) ? effectiveWordSpacing : 0;
-      const nextStep = i < chars.length - 1 ? effectiveLetterSpacing : 0;
-      cursorX += cw + extraSpace + nextStep;
-    }
+    ctx.fillStyle = textColor || '#ffffff'; ctx.textBaseline = 'middle';
+    ctx.direction = arabicLine ? 'rtl' : 'ltr'; ctx.textAlign = 'center';
+    if ('letterSpacing' in ctx) ctx.letterSpacing = arabicLine ? '0px' : `${effLetter}px`;
+    if ('wordSpacing' in ctx) ctx.wordSpacing = `${effWord}px`;
+    ctx.fillText(trimmed, centerX, y);
     ctx.restore();
   }
 
-  function drawFlagsRow(ctx, flags, centerX, y, flagSize, bgMode) {
-    if (!flags || !flags.length) return;
-    const gap = Math.max(18, Math.round(flagSize * 0.35));
-    const totalW = flags.length * flagSize + Math.max(0, flags.length - 1) * gap;
-    const padX = 18;
-    const boxH = Math.round(flagSize * 1.15);
-
-    if (bgMode && bgMode !== 'transparent') {
-      ctx.save();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.roundRect(centerX - (totalW + padX * 2) / 2, y - boxH / 2, totalW + padX * 2, boxH, 14);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    ctx.save();
-    ctx.font = `${flagSize}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'center';
-    ctx.direction = 'ltr';
-    let curX = centerX - totalW / 2 + flagSize / 2;
-    flags.forEach(fl => {
-      ctx.fillText(fl, curX, y);
-      curX += flagSize + gap;
-    });
-    ctx.restore();
-  }
-
-  function buildPhoneScreenshotDataUrl(g) {
+  async function buildPhoneScreenshotDataUrlAsync(g) {
     const rawText = String(g.text || '').replace(/\r\n/g, '\n').trim();
     const { cleanedText, flags } = extractFlagsAndCleanText(rawText);
-    const isAr = isArabicMessage(cleanedText);
+    const isAr = hasArabicCharacters(cleanedText);
     const st = g.style || {};
     const fontStyle = st.fontStyle || 'cairo_bold';
-    const fontPreset = FONT_PRESETS[fontStyle] || FONT_PRESETS.cairo_bold;
+    const fp = FONT_PRESETS[fontStyle] || FONT_PRESETS.cairo_bold;
     const textBg = st.textBg === 'transparent' ? 'transparent' : 'white';
-    const bgColor = textBg === 'transparent' ? 'transparent' : '#ffffff';
     const textColor = st.textColor || (textBg === 'white' ? '#09090b' : '#ffffff');
     const letterSpacing = Number(st.letterSpacing ?? 0);
     const wordSpacing = Number(st.wordSpacing ?? 0);
     const lineHeightFactor = Number(st.lineHeight ?? 1.45);
-    const verTag = g.editedAt || '';
-
-    const cacheKey = `${g.id}_${verTag}_${rawText}_${fontStyle}_${textBg}_${textColor}_${letterSpacing}_${wordSpacing}_${lineHeightFactor}_snap_v6_flags`;
+    const cacheKey = `${g.id}_${g.editedAt||''}_${rawText}_${fontStyle}_${textBg}_${textColor}_${letterSpacing}_${wordSpacing}_${lineHeightFactor}_snap_v8_world_flags`;
     if (screenshotCache[cacheKey]) return screenshotCache[cacheKey];
 
-    const W = 720;
-    const baseH = 1280;
-    const maxTextWidth = W - 120;
-    const textLen = cleanedText.length;
-    const fontSize = textLen > 120 ? 34 : (textLen > 70 ? 42 : (textLen > 35 ? 50 : 58));
-    const italicPrefix = (st.fontItalic === 'italic' || fontPreset.italic) ? 'italic ' : '';
-    const weightVal = st.fontWeight || fontPreset.weight;
-    const familyVal = st.fontFamily || fontPreset.family;
+    const flagImgs = await Promise.all(flags.map(loadFlagImage));
 
-    const measureCanvas = document.createElement('canvas');
-    const mctx = measureCanvas.getContext('2d');
-    mctx.font = `${italicPrefix}${weightVal} ${fontSize}px ${familyVal}, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    const W = 720, baseH = 1280, maxTextWidth = W - 120;
+    const fontSize = cleanedText.length > 120 ? 34 : (cleanedText.length > 70 ? 42 : (cleanedText.length > 35 ? 50 : 58));
+    const italicPrefix = (st.fontItalic === 'italic' || fp.italic) ? 'italic ' : '';
+    const fontStr = `${italicPrefix}${st.fontWeight || fp.weight} ${fontSize}px ${st.fontFamily || fp.family}, sans-serif`;
 
+    const mctx = document.createElement('canvas').getContext('2d');
+    mctx.font = fontStr;
     const lines = buildWrappedLinesWithBreaks(mctx, cleanedText, maxTextWidth, letterSpacing, wordSpacing);
     const lineStep = fontSize * lineHeightFactor;
-    const flagSize = Math.min(72, Math.round(fontSize * 1.15));
-    const flagRowHeight = flags.length ? Math.round(flagSize * 1.45) : 0;
+
+    const flagW = 96, flagH = 64, flagGap = 20;
+    const flagRowHeight = flags.length ? (flagH + 36) : 0;
     const totalContentHeight = Math.max(lineStep, lines.length * lineStep) + flagRowHeight;
     const H = Math.max(baseH, totalContentHeight + 220);
 
     const canvas = document.createElement('canvas');
-    canvas.width = W;
-    canvas.height = H;
+    canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d');
-
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, W, H);
-    ctx.font = `${italicPrefix}${weightVal} ${fontSize}px ${familyVal}, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H);
+    ctx.font = fontStr;
 
     let currentY = (H - totalContentHeight) / 2 + lineStep / 2;
-
     lines.forEach(line => {
-      drawSpacedLine(
-        ctx,
-        line,
-        W / 2,
-        currentY,
-        fontSize,
-        letterSpacing,
-        wordSpacing,
-        textColor,
-        textBg,
-        bgColor,
-        isAr
-      );
+      drawSpacedLine(ctx, line, W / 2, currentY, fontSize, letterSpacing, wordSpacing, textColor, textBg, isAr);
       currentY += lineStep;
     });
 
     if (flags.length) {
-      drawFlagsRow(ctx, flags, W / 2, currentY - lineStep / 2 + flagRowHeight / 2, flagSize, textBg);
+      const rowY = currentY - lineStep / 2 + 24;
+      const totalRowW = flags.length * flagW + Math.max(0, flags.length - 1) * flagGap;
+      let curX = W / 2 - totalRowW / 2;
+      flags.forEach((fl, idx) => {
+        const img = flagImgs[idx];
+        if (img) {
+          ctx.save();
+          ctx.beginPath(); ctx.roundRect(curX, rowY, flagW, flagH, 8); ctx.clip();
+          ctx.drawImage(img, curX, rowY, flagW, flagH);
+          ctx.restore();
+        } else {
+          ctx.save();
+          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 28px Cairo, sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(fl.code, curX + flagW / 2, rowY + flagH / 2);
+          ctx.restore();
+        }
+        curX += flagW + flagGap;
+      });
     }
 
     const dataUrl = canvas.toDataURL('image/png');
@@ -1417,52 +883,23 @@
     return dataUrl;
   }
 
-  function setupDraggableImage(imgEl, g, dataUrl) {
-    imgEl.draggable = true;
-    imgEl.addEventListener('dragstart', (e) => {
-      if (!e.dataTransfer) return;
-      const filename = `phantom_greeting_${g.id || 'msg'}.png`;
-      e.dataTransfer.effectAllowed = 'copy';
-      e.dataTransfer.setData('text/uri-list', dataUrl);
-      e.dataTransfer.setData('text/plain', String(g.text || ''));
-      try {
-        e.dataTransfer.setData('DownloadURL', `image/png:${filename}:${dataUrl}`);
-      } catch (err) {}
-    });
-  }
-
   async function copyImageDataUrlToClipboard(dataUrl) {
     try {
-      const res = await fetch(dataUrl);
-      const blob = await res.blob();
-      await navigator.clipboard.write([
-        new ClipboardItem({ 'image/png': blob })
-      ]);
-    } catch (err) {}
+      const blob = await (await fetch(dataUrl)).blob();
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    } catch (e) {}
   }
-
   function copyCurrentStageImage() {
     const img = document.querySelector('#stageImageHolder img');
-    if (img && img.src) copyImageDataUrlToClipboard(img.src);
+    if (img?.src) copyImageDataUrlToClipboard(img.src);
   }
 
-  function renderStageWithGreeting(g) {
+  async function renderStageWithGreeting(g) {
     const metaHolder = document.getElementById('stageMetaHolder');
     const holder = document.getElementById('stageImageHolder');
-    if (metaHolder) {
-      metaHolder.innerHTML = '';
-      metaHolder.appendChild(buildMetaStripElement(g));
-    }
-    const dataUrl = buildPhoneScreenshotDataUrl(g);
-    holder.innerHTML = '';
-    const img = document.createElement('img');
-    img.src = dataUrl;
-    img.alt = g.text || 'Greeting';
-    img.className = 'screenshot-frame';
-    img.style.maxWidth = '300px';
-    setupDraggableImage(img, g, dataUrl);
-    holder.appendChild(img);
-
+    if (metaHolder) { metaHolder.innerHTML = ''; metaHolder.appendChild(buildMetaStripElement(g)); }
+    const dataUrl = await buildPhoneScreenshotDataUrlAsync(g);
+    holder.innerHTML = `<img src="${dataUrl}" class="screenshot-frame" style="max-width:300px;" alt="Greeting">`;
     const dlBtn = document.getElementById('stageDownloadBtn');
     dlBtn.href = dataUrl;
     dlBtn.download = `phantom_greeting_${g.id || 'msg'}.png`;
@@ -1473,238 +910,54 @@
     const g = (window.PhantomState.greetings || {})[id];
     if (!g) return;
     currentDisplayedId = id;
-    visualAlertIds.delete(id);
-    if (visualAlertIds.size === 0) {
-      const banner = document.getElementById('visualNewBanner');
-      if (banner) banner.style.display = 'none';
-    }
     renderStageWithGreeting(g);
     window.PhantomAPI.updateGreeting(id, { status: 'displayed' });
   }
-
   function clearStage() {
     currentDisplayedId = null;
-    const metaHolder = document.getElementById('stageMetaHolder');
-    if (metaHolder) metaHolder.innerHTML = '';
-    document.getElementById('stageImageHolder').innerHTML = '<div style="color:#a1a1aa; font-size:16px;">بانتظار وصول تحية...</div>';
+    document.getElementById('stageMetaHolder').innerHTML = '';
+    document.getElementById('stageImageHolder').innerHTML = '<div style="color:#a1a1aa;font-size:16px;">بانتظار وصول تحية...</div>';
     document.getElementById('stageActions').style.display = 'none';
   }
 
-  document.getElementById('delayAlertsBox')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-alert-id]');
-    if (!btn) return;
-    const alertId = btn.getAttribute('data-alert-id');
-    const isEdit = btn.getAttribute('data-is-edit') === '1';
-    if (!alertId) return;
-    if (isEdit) dismissGreetingEditNotice(alertId);
-    else window.PhantomAPI.dismissScreenAlert(alertId);
-  });
-
-  window.onPhantomUpdate = function() {
+  window.onPhantomUpdate = async function() {
     updatePcAlertStatusUI();
     populateScreenTablesDatalist();
 
-    const activeModalId = document.getElementById('activeChatGreetingId')?.value;
-    if (activeModalId && document.getElementById('screenWaiterChatModal')?.classList.contains('open')) {
-      const activeG = (window.PhantomState.greetings || {})[activeModalId];
-      if (activeG) renderScreenWaiterChatMessages(getChatThreadKeyForGreeting(activeG));
-    }
-
     const rawEntries = Object.values(window.PhantomState.greetings || {}).filter(Boolean);
-    const updateNotices = rawEntries
-      .filter(item => isGreetingUpdateNotice(item) && !dismissedEditNoticeIds.has(item.id))
-      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
-    const currentNoticeIds = new Set(updateNotices.map(n => n.id));
-    if (seenUpdateNoticeIds === null) {
-      seenUpdateNoticeIds = currentNoticeIds;
-    } else {
-      const newlyAddedNotices = updateNotices.filter(n => !seenUpdateNoticeIds.has(n.id));
-      seenUpdateNoticeIds = currentNoticeIds;
-      if (newlyAddedNotices.length > 0) {
-        const latestNotice = newlyAddedNotices[0];
-        if (latestNotice.targetGreetingId && window.PhantomState.greetings[latestNotice.targetGreetingId]) {
-          currentDisplayedId = latestNotice.targetGreetingId;
-        }
-        triggerNewGreetingAlerts(newlyAddedNotices, latestNotice.alertBanner || '✏️ تنبيه: تم تعديل التحية');
-      }
-    }
-
-    const alertsBox = document.getElementById('delayAlertsBox');
-    if (alertsBox) {
-      const activeDelayAlerts = Object.values(window.PhantomState.screenAlerts || {})
-        .filter(a => a && a.status === 'active')
-        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
-      const combinedTopAlerts = [];
-      updateNotices.forEach(n => {
-        combinedTopAlerts.push({
-          id: n.id,
-          isEditNotice: true,
-          title: n.alertBanner || `✏️ تنبيه: تم تعديل التحية (${n.table || 'تحية'})`,
-          body: n.text || '',
-          timeStr: n.timeStr || ''
-        });
-      });
-      activeDelayAlerts.forEach(a => {
-        combinedTopAlerts.push({
-          id: a.id,
-          isEditNotice: false,
-          title: `⚠️ تنبيه تأخر تحية — طاولة #${a.table} (${a.waiterName || a.waiterId})`,
-          body: a.greetingText || a.message || '',
-          timeStr: a.timeStr || ''
-        });
-      });
-
-      if (combinedTopAlerts.length > 0) {
-        alertsBox.style.display = 'flex';
-        alertsBox.innerHTML = combinedTopAlerts.map(item => `
-          <div style="background:${item.isEditNotice ? '#172554' : '#451a03'}; border:2px solid ${item.isEditNotice ? '#38bdf8' : '#f59e0b'}; border-radius:14px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
-            <div>
-              <div style="font-weight:900; color:${item.isEditNotice ? '#7dd3fc' : '#fbbf24'}; font-size:15px;">${escapeHtml(item.title)} • ${escapeHtml(item.timeStr)}</div>
-              <div style="font-size:14px; color:#fff; margin-top:3px; white-space:pre-wrap;">${escapeHtml(item.body)}</div>
-            </div>
-            <button type="button" class="btn ${item.isEditNotice ? 'btn-info' : 'btn-danger'}" style="padding:7px 12px; font-size:12px;" data-alert-id="${escapeHtml(item.id)}" data-is-edit="${item.isEditNotice ? '1' : '0'}">تمت الرؤية</button>
-          </div>
-        `).join('');
-      } else {
-        alertsBox.style.display = 'none';
-        alertsBox.innerHTML = '';
-      }
-    }
+    const list = rawEntries.filter(item => !isGreetingUpdateNotice(item)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
 
     const q = document.getElementById('greetingsQueue');
     q.innerHTML = '';
-    const list = rawEntries
-      .filter(item => !isGreetingUpdateNotice(item))
-      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
-    const currentIds = new Set(list.map(item => item.id));
-    if (seenGreetingIds === null) {
-      seenGreetingIds = currentIds;
-      list.forEach(item => {
-        seenGreetingEditVersions[item.id] = `${item.editedAt || ''}|${item.text || ''}`;
-      });
-    } else {
-      const newlyArrived = list.filter(item => item && item.id && !seenGreetingIds.has(item.id));
-      const newlyEdited = list.filter(item => {
-        if (!item || !item.id || !seenGreetingIds.has(item.id)) return false;
-        const ver = `${item.editedAt || ''}|${item.text || ''}`;
-        const prevVer = seenGreetingEditVersions[item.id];
-        seenGreetingEditVersions[item.id] = ver;
-        return Boolean(item.edited && prevVer && prevVer !== ver);
-      });
-      seenGreetingIds = currentIds;
-      list.forEach(item => {
-        seenGreetingEditVersions[item.id] = `${item.editedAt || ''}|${item.text || ''}`;
-      });
-
-      if (newlyArrived.length > 0) {
-        triggerNewGreetingAlerts(newlyArrived, '✨ تحية جديدة وصلت');
-      }
-      if (newlyEdited.length > 0) {
-        const ed = newlyEdited[0];
-        currentDisplayedId = ed.id;
-        triggerNewGreetingAlerts(newlyEdited, `✏️ تنبيه: تم تعديل التحية (${ed.table || 'تحية'})`);
-      }
-    }
-
-    if (list.length === 0) {
+    if (!list.length) {
       clearStage();
-      q.innerHTML = '<div class="card" style="text-align:center; color:#71717a; grid-column: 1 / -1;">لا توجد تحيات في الانتظار</div>';
+      q.innerHTML = '<div class="card" style="text-align:center;color:#71717a;grid-column:1/-1;">لا توجد تحيات في الانتظار</div>';
       return;
     }
 
-    if (currentDisplayedId && !rawEntries.some(x => x.id === currentDisplayedId && !isGreetingUpdateNotice(x))) {
-      currentDisplayedId = null;
-    }
+    if (!currentDisplayedId) currentDisplayedId = list[0].id;
+    const activeGr = list.find(x => x.id === currentDisplayedId) || list[0];
+    await renderStageWithGreeting(activeGr);
 
-    if (!currentDisplayedId && list.length > 0) {
-      currentDisplayedId = list[0].id;
-      renderStageWithGreeting(list[0]);
-    } else if (currentDisplayedId) {
-      const activeGr = list.find(x => x.id === currentDisplayedId);
-      if (activeGr) renderStageWithGreeting(activeGr);
-    }
-
-    list.forEach(g => {
-      const isAr = isArabicMessage(g.text);
-      const isDisp = g.status === 'displayed' || currentDisplayedId === g.id;
-      const isNewlyAlerted = visualAlertIds.has(g.id);
-      const dataUrl = buildPhoneScreenshotDataUrl(g);
-
+    for (const g of list) {
+      const dataUrl = await buildPhoneScreenshotDataUrlAsync(g);
       const card = document.createElement('div');
-      card.className = `card${isNewlyAlerted ? ' visual-new-alert' : ''}`;
-      card.style.borderColor = isNewlyAlerted ? '#fde047' : (isDisp ? '#d4af37' : '#27272f');
-      card.style.display = 'flex';
-      card.style.flexDirection = 'column';
-      card.style.gap = '10px';
-
+      card.className = 'card';
+      card.style.cssText = `border-color:${currentDisplayedId===g.id?'#d4af37':'#27272f'};display:flex;flex-direction:column;gap:10px;`;
       card.appendChild(buildMetaStripElement(g));
-
-      const img = document.createElement('img');
-      img.src = dataUrl;
-      img.alt = g.text || 'Greeting';
-      img.className = 'screenshot-frame';
-      setupDraggableImage(img, g, dataUrl);
-      card.appendChild(img);
-
-      const dragHint = document.createElement('div');
-      dragHint.style.textAlign = 'center';
-      dragHint.style.fontSize = '11px';
-      dragHint.style.color = '#a1a1aa';
-      dragHint.innerText = isAr
-        ? '🖱️ اسحب الصورة لنقلها إلى صفحة ثانية'
-        : '🖱️ Drag the image to another window';
-      card.appendChild(dragHint);
-
-      const actions = document.createElement('div');
-      actions.style.display = 'flex';
-      actions.style.gap = '6px';
-      actions.style.flexWrap = 'wrap';
-
-      const showBtn = document.createElement('button');
-      showBtn.className = `btn ${isDisp ? 'btn-success' : 'btn-primary'}`;
-      showBtn.style.flex = '1';
-      showBtn.innerText = isDisp ? (isAr ? '✔ في المعاينة' : '✔ In Preview') : (isAr ? 'تكبير' : 'Preview');
-      showBtn.onclick = () => displayOnScreen(g.id);
-
-      const chatBtn = document.createElement('button');
-      chatBtn.className = 'btn btn-purple';
-      chatBtn.style.flex = '1';
-      chatBtn.innerText = isAr ? '📢 تنبيه الويتر' : '📢 Alert Waiter';
-      chatBtn.onclick = () => openScreenWaiterChat(g.id);
-
-      const editBtn = document.createElement('button');
-      editBtn.className = 'btn btn-success';
-      editBtn.style.flex = '1';
-      editBtn.innerText = isAr ? '✏️ تعديل' : '✏️ Edit';
-      editBtn.onclick = () => openGreetingTextEditor(g.id);
-
-      const copyBtn = document.createElement('button');
-      copyBtn.className = 'btn btn-info';
-      copyBtn.style.flex = '1';
-      copyBtn.innerText = isAr ? '📋 نسخ' : '📋 Copy';
-      copyBtn.onclick = () => copyImageDataUrlToClipboard(dataUrl);
-
-      const dlLink = document.createElement('a');
-      dlLink.className = 'btn btn-dark';
-      dlLink.style.flex = '1';
-      dlLink.href = dataUrl;
-      dlLink.download = `phantom_greeting_${g.id || 'msg'}.png`;
-      dlLink.innerText = '⬇️ PNG';
-
-      actions.appendChild(showBtn);
-      actions.appendChild(chatBtn);
-      actions.appendChild(editBtn);
-      actions.appendChild(copyBtn);
-      actions.appendChild(dlLink);
-      card.appendChild(actions);
-
+      card.innerHTML += `
+        <img src="${dataUrl}" class="screenshot-frame" alt="Greeting">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-primary" style="flex:1;" onclick="displayOnScreen('${g.id}')">تكبير</button>
+          <button class="btn btn-purple" style="flex:1;" onclick="openScreenWaiterChat('${g.id}')">📢 تنبيه</button>
+          <button class="btn btn-success" style="flex:1;" onclick="openGreetingTextEditor('${g.id}')">✏️ تعديل</button>
+          <a class="btn btn-dark" style="flex:1;" href="${dataUrl}" download="phantom_${g.id}.png">⬇️ PNG</a>
+        </div>`;
       q.appendChild(card);
-    });
+    }
   };
 
+  initWorldFlagsUI();
   window.onPhantomUpdate();
 </script>
 </body>
